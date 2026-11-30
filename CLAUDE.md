@@ -90,6 +90,17 @@ PORT=5180 python3 scripts/dev_server.py   # 5173을 다른 프로그램이 쓰�
 사진 위치 읽기(2026-11-30): `readExif`가 JPEG만 읽던 것을 HEIC도 읽게(`readHeifExif`: meta→iinf의 'Exif' 항목→iloc 위치→`exifTiff`). 맥·PC에서 아이폰 원본(HEIC)을 고르면 위치가 없다고 나오던 문제. 가짜 GPS 넣은 JPEG·HEIC로 확인. **웹은 앨범 전체를 스스로 훑을 수 없음** — 사용자가 고른 사진 안에서만 가게 근처 사진을 추림(앨범 자동 검색은 네이티브 앱이 돼야 가능).
 검색·가까운 순 화면(2026-11-30): `body.listfocus` — 아이폰은 지도 30%(가게 열면 26%), 넓은 화면은 목록 칸을 50vw(420~680px)로 넓힘. `renderList`에서 켜고 끔.
 
+## 다음에 이어서 할 일 (2026-11-30 밤 기준)
+
+1. **카톡 캘린더에 바로 넣기 (진행 중)** — 사용자가 '도전해 보기'로 결정. 약속을 만들 때 **나도 자동으로** 카톡 캘린더에 들어가고, 친구는 링크에서 '카톡 캘린더에 추가' → 카카오 동의 1번 → 들어감.
+   - 사용자 할 일(카카오 개발자 콘솔): 앱 '기름장' 만들기 → 플랫폼 Web `https://gireumjang.github.io` → 카카오 로그인 켜기 + Redirect URI `https://gireumjang.github.io/` → 동의항목 톡캘린더(`talk_calendar`) → 보안 Client Secret 사용 → **REST API 키**를 알려 주기(공개돼도 되는 값). Client Secret은 채팅에 쓰지 말고 Supabase 함수 secret으로 직접 넣게 안내.
+   - 만들 것: 버튼 → `kauth.kakao.com/oauth/authorize?client_id=REST키&redirect_uri=…&response_type=code&scope=talk_calendar&state=<약속 코드>` → 돌아오면 `?code=`를 Supabase 함수(새로 `kcal`)에 넘김 → 함수가 토큰 교환(REST 키+Client Secret) 후 `POST https://kapi.kakao.com/v2/api/calendar/create/event`(event: title·time{start_at,end_at,time_zone:Asia/Seoul}·location{name,address,latitude,longitude}·reminders[60]·description) → 토큰은 저장하지 않음.
+   - 카카오 '추가 기능 신청'에서 톡캘린더 권한 승인 전에는 앱 팀원만 사용 가능 → 친구는 팀원으로 등록해서 시험. 개인 앱 승인 여부는 문서에 없음.
+   - 지금 쓰는 방식(.ics·구글 캘린더 + 카톡 브라우저면 Safari로 넘기기)은 카톡 캘린더 버튼이 생겨도 그대로 둠.
+2. **한마디 106곳 다듬기 SQL 실행** — `data/notes/says_fix_2026-11-30.sql`(비공개 저장소 hanjeom-data). Supabase SQL Editor에서 실행. 확인 필요: 푸지미곱창 '들깨양' 뜻, 동화포차식당 '김치와 순두부찌개'. 원문↔수정 비교 페이지: https://claude.ai/artifact/Xf7ytEbMGKWMEF2Zb3ZoYx
+3. 아이폰 실사용 확인: 약속 링크 Safari에서 '캘린더에 추가', 가게 화면 '앨범에서 이 가게 사진 찾기'(HEIC 위치 읽기 추가함, 실패 시 뜨는 문구 확인).
+4. GH_PAT 2026-12-27 만료 전 교체.
+
 ## 할 일 (우선순위 순)
 
 - [x] **배포 완료 (2026-11-24):** https://gireumjang.github.io/ ← 저장소 https://github.com/gireumjang/gireumjang.github.io (공개, main. 2026-11-25에 msroe84-web/hanjeom 에서 조직 gireumjang 으로 옮김, 예전 주소는 안 열림). `app/` 이나 워크플로가 바뀐 push 때마다 GitHub Actions가 자동 배포. 액션은 upload-pages-artifact@v5 + deploy-pages@v5 짝, 올리기(build)·게시(deploy)는 반드시 다른 job (한 job이면 'No artifacts named github-pages'로 자주 실패)
