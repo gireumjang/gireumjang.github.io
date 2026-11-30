@@ -169,7 +169,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 5173), functools.partial(Handler, directory=str(APP)))
-    print("http://localhost:5173", flush=True)
+    import os
+    port = int(os.environ.get("PORT", "5173"))
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=str(APP)))
+    print(f"http://localhost:{port}", flush=True)
     threading.Thread(target=cloud_sync_loop, daemon=True).start()
     srv.serve_forever()
