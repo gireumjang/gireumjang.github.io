@@ -2917,7 +2917,7 @@ $("#mCreate").onclick = () => {
   closePlanNew(); $("#mWho").value = ""; $("#mNote").value = "";
   if (state.selected) select(null);
   openPlan(code);
-  sharePlanLink(code);
+  sharePlanLink(code).then(() => setTimeout(() => toast("나도 '📅 캘린더에 추가'로 넣어 두세요"), 400));
 };
 // 카톡에 같이 가는 글: 가게·일시·누구와·메모 + 링크
 function planMessage(code) {
@@ -2962,7 +2962,7 @@ function showPlan(code) {
         ${P.n ? `<div class="info"><span class="ii">📝</span><div class="iv"><small>메모</small><div>${esc(P.n)}</div></div></div>` : ""}
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
-      ${inKakao ? `<div class="mkakao">카톡 안에서는 캘린더 추가가 안 될 수 있어요. 안 되면 다른 브라우저로 열어 주세요.<button id="mExt">Safari·기본 브라우저로 열기 ›</button></div>` : ""}
+      ${inKakao ? `<div class="mkakao">카톡 안에서는 캘린더에 바로 못 넣어요. '캘린더에 추가'를 누르면 Safari로 열려요.<button id="mExt">지금 Safari로 열기 ›</button></div>` : ""}
       <button class="vbtn" id="mIcs">📅 캘린더에 추가</button>
       <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
@@ -2985,7 +2985,10 @@ function planICS({ code, P, p }) {
     "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT1H", `DESCRIPTION:${x(p.name)}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 const planTitle = (P, p) => `🍽️ ${p.name}${P.w ? ` · ${P.w}` : ""}`;
+const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+const toExternal = () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; };
 function addICS() {
+  if (IN_KAKAO) { toast("Safari에서 열어요. 거기서 '캘린더에 추가'를 한 번 더 눌러 주세요"); return setTimeout(toExternal, 600); }   // 카톡 브라우저는 캘린더 파일을 못 엶
   const ics = planICS(PL), name = `${PL.p.name.replace(/[\\/:*?"<>|]/g, " ")} 약속.ics`;
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) { location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); return; }   // 아이폰: 캘린더 추가 화면이 바로 뜸
   const a = document.createElement("a");
@@ -3008,7 +3011,7 @@ $("#planPage").addEventListener("click", async (e) => {
   if (!PL) return;
   if (t.id === "mIcs") return addICS();
   if (t.id === "mGcal") return addGcal();
-  if (t.id === "mExt") { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; return; }
+  if (t.id === "mExt") return toExternal();
   if (t.dataset.mroute) return openRoute(t.dataset.mroute, PL.p);
   if (t.id === "mPlace") { const p = PL.p; closePlan(); return setTimeout(() => select(p), 60); }
 });
