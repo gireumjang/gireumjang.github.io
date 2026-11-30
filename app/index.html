@@ -2919,12 +2919,21 @@ $("#mCreate").onclick = () => {
   openPlan(code);
   sharePlanLink(code);
 };
+// 카톡에 같이 가는 글: 가게·일시·누구와·메모 + 링크
+function planMessage(code) {
+  let P = null; try { P = b64d(code); } catch {}
+  const p = P && places.find((x) => x.id === P.p);
+  if (!p) return "";
+  return [`🍽️ ${p.name}`, `📅 ${fmtWhen(planStart(P).toISOString())}`, P.w && `👥 ${P.w}`, P.n && `📝 ${P.n}`, p.addr && `📍 ${p.addr}`, "", "👇 눌러서 캘린더에 추가하기"]
+    .filter((x) => x != null && x !== false).join("\n");
+}
 async function sharePlanLink(code) {
-  const url = planLink(code);
+  const url = planLink(code), text = planMessage(code);
   if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-    try { await navigator.share({ url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.share(text ? { text: `${text}\n${url}` } : { url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
   }
-  try { await navigator.clipboard.writeText(url); toast("약속 링크를 복사했어요. 카톡에 붙여 넣으세요"); } catch { window.prompt("이 링크를 복사해 보내 주세요", url); }
+  const all = text ? `${text}\n${url}` : url;
+  try { await navigator.clipboard.writeText(all); toast("약속 내용과 링크를 복사했어요. 카톡에 붙여 넣으세요"); } catch { window.prompt("이 내용을 복사해 보내 주세요", all); }
 }
 function openPlan(code) { history.pushState({ plan: code }, "", `#m=${code}`); showPlan(code); }
 function hidePlan() { $("#planPage").classList.remove("on"); }
