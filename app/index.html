@@ -2997,6 +2997,10 @@ async function kcalReturn() {
     if (btn) btn.textContent = "✓ 카톡 캘린더에 넣었어요";
     return toast("카톡 캘린더에 넣었어요 · 1시간 전에 알림");
   }
+  if (d.error === -402 || d.error === -3) {   // 동의 화면에서 톡캘린더 체크를 풀었음
+    if (btn) { btn.disabled = false; btn.textContent = "💬 카톡 캘린더에 추가"; }
+    return toast("동의 화면에서 '톡캘린더'에 체크하고 다시 눌러 주세요");
+  }
   if (btn) {
     btn.disabled = false; btn.textContent = "💬 카톡 캘린더에 추가";
     const box = document.createElement("div"); box.className = "mkakao"; box.style.cssText = "word-break:break-all;user-select:text;-webkit-user-select:text";
