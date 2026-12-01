@@ -51,22 +51,34 @@ Deno.serve(async (req) => {
   };
   const lat = Number(ev.lat), lng = Number(ev.lng);
   if (ev.place) event.location = { name: str(ev.place, 100), address: str(ev.addr, 200), ...(isFinite(lat) && isFinite(lng) && lat && lng ? { latitude: lat, longitude: lng } : {}) };
-  const create = (e: any) => fetch("https://kapi.kakao.com/v2/api/calendar/create/event", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${tk.access_token}`, "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
-    body: new URLSearchParams({ event: JSON.stringify(e) }),
-  }).then(async (x) => ({ status: x.status, d: await x.json().catch(() => ({})) })).catch((err) => ({ status: 0, d: { msg: String(err) } }));
+  // 카카오 문서 예시와 같게: calendar_id=primary & event=<JSON 문자열> (form)
+  const create = (e: any) => {
+    const body = `calendar_id=primary&event=${encodeURIComponent(JSON.stringify(e))}`;
+    console.log("kcal event", JSON.stringify(e));
+    return fetch("https://kapi.kakao.com/v2/api/calendar/create/event", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tk.access_token}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    }).then(async (x) => ({ status: x.status, d: await x.json().catch(() => ({})) })).catch((err) => ({ status: 0, d: { msg: String(err) } }));
+  };
 
-  // 값 형식 오류(-2)면 하나씩 빼고 다시: 색 → 위치 → 알림 → 설명
+  // 값 형식 오류(-2)면 하나씩 빼고 다시: 색 → 위치 → 알림 → 설명 → 마지막엔 이모지 뺀 제목 + 시간만
   const tries: string[] = [];
   let r = await create(event);
-  for (const drop of ["color", "location", "reminders", "description"]) {
+  const steps: [string, () => void][] = [
+    ["color", () => delete event.color],
+    ["location", () => delete event.location],
+    ["reminders", () => delete event.reminders],
+    ["description", () => delete event.description],
+    ["emoji·all_day·lunar", () => { event.title = event.title.replace(/[^\p{L}\p{N}\s·.,()&'-]/gu, "").trim() || "약속"; event.time = { start_at: ev.start, end_at: ev.end, time_zone: "Asia/Seoul" }; }],
+  ];
+  for (const [name, fn] of steps) {
     if (r.d.event_id || r.d.code !== -2) break;
-    if (!(drop in event)) continue;
-    tries.push(`${drop}: ${r.d.msg ?? ""}`);
-    delete event[drop];
+    tries.push(`${name} 빼기 전: ${r.d.msg ?? ""}`);
+    fn();
     r = await create(event);
   }
+  if (!r.d.event_id) console.log("kcal fail", r.status, JSON.stringify(r.d), tries);
 
   // 토큰은 바로 끊음 (저장 안 함)
   fetch("https://kapi.kakao.com/v1/user/logout", { method: "POST", headers: { Authorization: `Bearer ${tk.access_token}` } }).catch(() => {});
