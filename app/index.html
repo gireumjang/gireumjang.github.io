@@ -3038,6 +3038,7 @@ async function kcalReturn() {
     box.textContent = `오류 내용 (캡처해서 알려 주세요)\n${JSON.stringify({ step: d.step, status: d.status, error: d.error, msg: d.msg, tries: d.tries })}`;
     box.style.whiteSpace = "pre-wrap"; btn.after(box);
   }
+  setTimeout(() => alert(`카톡 캘린더 오류 (캡처해 주세요)\n\n${d.msg ?? ""}\n\n${(d.tries || []).join("\n")}`), 300);
   toast(d.step === "calendar" ? `카톡 캘린더에 못 넣었어요 (${d.error ?? d.status} ${d.msg ?? ""})` : `카카오 연결에 실패했어요 (${d.error ?? "?"}). 다시 눌러 주세요`);
 }
 $("#planPage").addEventListener("click", async (e) => {
