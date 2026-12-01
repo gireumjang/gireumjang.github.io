@@ -589,6 +589,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   transition: transform .2s cubic-bezier(.32,.72,0,1); }
 .vbtn:active { transform: scale(.97); }
 .vbtn.plain { background: var(--fill); color: var(--pin); }
+.vbtn.kakao { background: #FEE500; color: #191919; }
+.vbtn.kakao:disabled { opacity: .55; }
 .vbtn.quiet { background: none; color: var(--label2); font-weight: 500; font-size: 15px; height: 40px; }
 .vmsg { font-size: 13px; color: var(--season); min-height: 18px; margin-top: 8px; }
 .vnote { font-size: 13px; color: var(--label2); line-height: 1.45; margin: 4px 4px 16px; }
@@ -2917,7 +2919,7 @@ $("#mCreate").onclick = () => {
   closePlanNew(); $("#mWho").value = ""; $("#mNote").value = "";
   if (state.selected) select(null);
   openPlan(code);
-  sharePlanLink(code).then(() => setTimeout(() => toast("나도 '📅 캘린더에 추가'로 넣어 두세요"), 400));
+  sharePlanLink(code).then(() => setTimeout(() => toast(CFG.kakaoRestKey ? "나도 '💬 카톡 캘린더에 추가'로 넣어 두세요" : "나도 '📅 캘린더에 추가'로 넣어 두세요"), 400));
 };
 // 카톡에 같이 가는 글: 가게·일시·누구와·메모 + 링크
 function planMessage(code) {
@@ -2962,8 +2964,9 @@ function showPlan(code) {
         ${P.n ? `<div class="info"><span class="ii">📝</span><div class="iv"><small>메모</small><div>${esc(P.n)}</div></div></div>` : ""}
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
-      ${inKakao ? `<div class="mkakao">카톡 안에서는 캘린더에 바로 못 넣어요. '캘린더에 추가'를 누르면 Safari로 열려요.<button id="mExt">지금 Safari로 열기 ›</button></div>` : ""}
-      <button class="vbtn" id="mIcs">📅 캘린더에 추가</button>
+      ${CFG.kakaoRestKey && CFG.kcalProxy ? `<button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>` : ""}
+      ${inKakao ? `<div class="mkakao">아이폰 캘린더에 넣으려면 Safari에서 열어야 해요. '캘린더에 추가'를 누르면 Safari로 열려요.<button id="mExt">지금 Safari로 열기 ›</button></div>` : ""}
+      <button class="vbtn${CFG.kakaoRestKey ? " plain" : ""}" id="mIcs">📅 캘린더에 추가</button>
       <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
       <button class="vbtn quiet" id="mPlace">가게 자세히 보기</button>
@@ -3003,6 +3006,32 @@ function addGcal() {
     location: [p.name, p.addr].filter(Boolean).join(" "), details: [P.w && `함께: ${P.w}`, P.n, planLink(code)].filter(Boolean).join("\n") });
   window.open(`https://calendar.google.com/calendar/render?${q}`, "_blank");
 }
+// 카카오 톡캘린더: 카카오 동의 화면 → 이 주소로 ?code=…&state=<약속 코드> 돌아옴 → kcal 함수가 일정을 넣음 (토큰은 저장 안 함)
+const kcalRedirect = () => location.origin + location.pathname;
+function addKcal() {
+  const q = new URLSearchParams({ client_id: CFG.kakaoRestKey, redirect_uri: kcalRedirect(), response_type: "code", scope: "talk_calendar", state: PL.code });
+  location.href = `https://kauth.kakao.com/oauth/authorize?${q}`;
+}
+async function kcalReturn() {
+  const q = new URLSearchParams(location.search), st = q.get("state"), kc = q.get("code"), err = q.get("error");
+  if (!st || !/^[A-Za-z0-9_-]+$/.test(st) || !(kc || err)) return;
+  history.replaceState({ plan: st, root: true }, "", `${location.pathname}#m=${st}`);   // 주소창의 code는 바로 지움
+  showPlan(st);
+  if (!kc) return toast(err === "access_denied" ? "카카오 동의를 취소했어요" : "카카오 연결에 실패했어요");
+  if (!PL) return;
+  const { P, p } = PL, btn = $("#mKcal");
+  if (btn) { btn.disabled = true; btn.textContent = "카톡 캘린더에 넣는 중…"; }
+  const s = new Date(Math.floor(planStart(P).getTime() / 300e3) * 300e3), e = new Date(s.getTime() + 2 * 3600e3);   // 5분 단위
+  const z = (d) => d.toISOString().slice(0, 19) + "Z";
+  const event = { title: planTitle(P, p), start: z(s), end: z(e), desc: [P.w && `함께: ${P.w}`, P.n, planLink(PL.code)].filter(Boolean).join("\n"),
+    place: p.name, addr: p.addr || "", lat: p.lat, lng: p.lng };
+  let d = {};
+  try { d = await (await fetch(CFG.kcalProxy, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: kc, redirect: kcalRedirect(), event }) })).json(); } catch {}
+  if (d.ok) { if (btn) btn.textContent = "✓ 카톡 캘린더에 넣었어요"; return toast("카톡 캘린더에 넣었어요 · 1시간 전에 알림"); }
+  if (btn) { btn.disabled = false; btn.textContent = "💬 카톡 캘린더에 추가"; }
+  console.warn("kcal", d);
+  toast(d.step === "calendar" ? `카톡 캘린더에 못 넣었어요 (${d.error ?? d.status})` : "카카오 연결에 실패했어요. 다시 눌러 주세요");
+}
 $("#planPage").addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); toast("복사했어요"); } catch { toast("복사하지 못했어요"); } return; }
@@ -3011,6 +3040,7 @@ $("#planPage").addEventListener("click", async (e) => {
   if (!PL) return;
   if (t.id === "mIcs") return addICS();
   if (t.id === "mGcal") return addGcal();
+  if (t.id === "mKcal") return addKcal();
   if (t.id === "mExt") return toExternal();
   if (t.dataset.mroute) return openRoute(t.dataset.mroute, PL.p);
   if (t.id === "mPlace") { const p = PL.p; closePlan(); return setTimeout(() => select(p), 60); }
@@ -3107,6 +3137,7 @@ function planFromHash() {
   const m = location.hash.match(/^#m=([A-Za-z0-9_-]+)$/);
   if (m && !(PL && PL.code === m[1] && planOn())) { history.replaceState({ plan: m[1], root: true }, "", location.hash); showPlan(m[1]); }
 }
+kcalReturn();
 planFromHash();
 addEventListener("hashchange", planFromHash);
 // 첫 화면 '내 주변 지금 갈 만한 곳': 위치 권한을 이미 줬으면 바로 현재 위치로

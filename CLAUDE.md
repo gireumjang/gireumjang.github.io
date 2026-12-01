@@ -97,6 +97,7 @@ PORT=5180 python3 scripts/dev_server.py   # 5173을 다른 프로그램이 쓰�
    - 만들 것: 버튼 → `kauth.kakao.com/oauth/authorize?client_id=REST키&redirect_uri=…&response_type=code&scope=talk_calendar&state=<약속 코드>` → 돌아오면 `?code=`를 Supabase 함수(새로 `kcal`)에 넘김 → 함수가 토큰 교환(REST 키+Client Secret) 후 `POST https://kapi.kakao.com/v2/api/calendar/create/event`(event: title·time{start_at,end_at,time_zone:Asia/Seoul}·location{name,address,latitude,longitude}·reminders[60]·description) → 토큰은 저장하지 않음.
    - 카카오 '추가 기능 신청'에서 톡캘린더 권한 승인 전에는 앱 팀원만 사용 가능 → 친구는 팀원으로 등록해서 시험. 개인 앱 승인 여부는 문서에 없음.
    - 지금 쓰는 방식(.ics·구글 캘린더 + 카톡 브라우저면 Safari로 넘기기)은 카톡 캘린더 버튼이 생겨도 그대로 둠.
+   - 2026-12-01: 카카오 앱 '기름장'(ID 1673619) 만듦, REST 키는 `config.js`의 `kakaoRestKey`. 코드 작성: `supabase/functions/kcal`(secret `KAKAO_REST_KEY`·`KAKAO_CLIENT_SECRET`·`ALLOW_ORIGIN`, Verify JWT 끔) + 앱 `addKcal`·`kcalReturn`(약속 화면 노란 버튼). 함수 배포·카카오 콘솔 설정 확인 후 push.
 2. **한마디 106곳 다듬기 SQL 실행** — `data/notes/says_fix_2026-11-30.sql`(비공개 저장소 hanjeom-data). Supabase SQL Editor에서 실행. 확인 필요: 푸지미곱창 '들깨양' 뜻, 동화포차식당 '김치와 순두부찌개'. 원문↔수정 비교 페이지: https://claude.ai/artifact/Xf7ytEbMGKWMEF2Zb3ZoYx
 3. 아이폰 실사용 확인: 약속 링크 Safari에서 '캘린더에 추가', 가게 화면 '앨범에서 이 가게 사진 찾기'(HEIC 위치 읽기 추가함, 실패 시 뜨는 문구 확인).
 4. GH_PAT 2026-12-27 만료 전 교체.
