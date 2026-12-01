@@ -2954,7 +2954,7 @@ function showPlan(code) {
   else {
     PL = { code, P, p };
     const start = planStart(P), past = start.getTime() + 3 * 3600e3 < Date.now(), ph = photoNames(p)[0];
-    const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+    const inKakao = /KAKAOTALK/i.test(navigator.userAgent), br = IS_IOS ? "Safari" : "기본 브라우저";
     $("#mBody").innerHTML = bar + `
       <div class="mplace">${ph ? `<img src="${photoSrc(p, ph)}" alt="">` : ""}<div><div class="vtitle">${esc(p.name)}</div><div class="vsub" style="margin:0">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}</div></div></div>
       ${past ? `<div class="mpast">지난 약속이에요</div>` : ""}
@@ -2965,7 +2965,7 @@ function showPlan(code) {
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
       ${CFG.kakaoRestKey && CFG.kcalProxy ? `<button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>` : ""}
-      ${inKakao ? `<div class="mkakao">아이폰 캘린더에 넣으려면 Safari에서 열어야 해요. '캘린더에 추가'를 누르면 Safari로 열려요.<button id="mExt">지금 Safari로 열기 ›</button></div>` : ""}
+      ${inKakao ? `<div class="mkakao">휴대폰 캘린더에 넣으려면 ${br}에서 열어야 해요. '캘린더에 추가'를 누르면 ${br}로 열려요.<button id="mExt">지금 ${br}로 열기 ›</button></div>` : ""}
       <button class="vbtn${CFG.kakaoRestKey ? " plain" : ""}" id="mIcs">📅 캘린더에 추가</button>
       <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
@@ -2989,9 +2989,10 @@ function planICS({ code, P, p }) {
 }
 const planTitle = (P, p) => `🍽️ ${p.name}${P.w ? ` · ${P.w}` : ""}`;
 const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const toExternal = () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; };
 function addICS() {
-  if (IN_KAKAO) { toast("Safari에서 열어요. 거기서 '캘린더에 추가'를 한 번 더 눌러 주세요"); return setTimeout(toExternal, 600); }   // 카톡 브라우저는 캘린더 파일을 못 엶
+  if (IN_KAKAO) { toast(`${IS_IOS ? "Safari" : "기본 브라우저"}에서 열어요. 거기서 '캘린더에 추가'를 한 번 더 눌러 주세요`); return setTimeout(toExternal, 600); }   // 카톡 브라우저는 캘린더 파일을 못 엶
   const ics = planICS(PL), name = `${PL.p.name.replace(/[\\/:*?"<>|]/g, " ")} 약속.ics`;
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) { location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); return; }   // 아이폰: 캘린더 추가 화면이 바로 뜸
   const a = document.createElement("a");
