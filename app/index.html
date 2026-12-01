@@ -3009,8 +3009,9 @@ function addGcal() {
 }
 // 카카오 톡캘린더: 카카오 동의 화면 → 이 주소로 ?code=…&state=<약속 코드> 돌아옴 → kcal 함수가 일정을 넣음 (토큰은 저장 안 함)
 const kcalRedirect = () => location.origin + location.pathname;
-function addKcal() {
+function addKcal(relogin) {
   const q = new URLSearchParams({ client_id: CFG.kakaoRestKey, redirect_uri: kcalRedirect(), response_type: "code", scope: "talk_calendar", state: PL.code });
+  if (relogin) q.set("prompt", "login");   // 카톡에 로그인된 계정 말고 다른 카카오 계정으로
   location.href = `https://kauth.kakao.com/oauth/authorize?${q}`;
 }
 async function kcalReturn() {
@@ -3038,6 +3039,7 @@ async function kcalReturn() {
     const box = document.createElement("div"); box.className = "mkakao"; box.style.cssText = "word-break:break-all;user-select:text;-webkit-user-select:text";
     box.textContent = `오류 내용 (캡처해서 알려 주세요)\n${JSON.stringify({ step: d.step, status: d.status, error: d.error, msg: d.msg, tries: d.tries })}`;
     box.style.whiteSpace = "pre-wrap"; btn.after(box);
+    if (d.error === -5) { const rb = document.createElement("button"); rb.className = "vbtn kakao"; rb.id = "mKcal2"; rb.textContent = "다른 카카오 계정으로 다시"; box.after(rb); }
   }
   setTimeout(() => alert(`카톡 캘린더 오류 (캡처해 주세요)\n\n${d.msg ?? ""}\n\n${(d.tries || []).join("\n")}`), 300);
   toast(d.step === "calendar" ? `카톡 캘린더에 못 넣었어요 (${d.error ?? d.status} ${d.msg ?? ""})` : `카카오 연결에 실패했어요 (${d.error ?? "?"}). 다시 눌러 주세요`);
@@ -3051,6 +3053,7 @@ $("#planPage").addEventListener("click", async (e) => {
   if (t.id === "mIcs") return addICS();
   if (t.id === "mGcal") return addGcal();
   if (t.id === "mKcal") return addKcal();
+  if (t.id === "mKcal2") return addKcal(true);
   if (t.id === "mExt") return toExternal();
   if (t.dataset.mroute) return openRoute(t.dataset.mroute, PL.p);
   if (t.id === "mPlace") { const p = PL.p; closePlan(); return setTimeout(() => select(p), 60); }
