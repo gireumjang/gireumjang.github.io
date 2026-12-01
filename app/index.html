@@ -2264,7 +2264,7 @@ function renderDetail(p) {
       <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${g}등급">${g}</button>`).join("")}</div></div>
       <input class="sayin" id="sayIn" maxlength="120" placeholder="한마디 (친구에게도 보여요)" value="${esc((says[p.id] || {}).say || "")}">
       <input class="sayin" id="dishIn" maxlength="40" placeholder="꼭 시킬 메뉴 (친구에게도 보여요)" value="${esc((says[p.id] || {}).dish || "")}">
-      <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div>${photoNames(p).length < MAX_PHOTOS ? `<button class="pfind" id="photoFind">📍 앨범에서 이 가게 사진 찾기</button>` : ""}</div>
+      <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
       <textarea class="memo" id="memo" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
     </div>` : ""}
     ${p.types && p.types.length ? `<div class="ttags">${p.types.map((x) => TYPE[x] ? `<span>${TYPE[x].emoji} ${TYPE[x].label}</span>` : "").join("")}</div>` : ""}
@@ -2287,7 +2287,6 @@ function renderDetail(p) {
   $("#dshare").onclick = () => sharePlace(p);
   $("#dplan").onclick = () => openPlanNew(p);
   const pin = $("#photoIn"); if (pin) pin.onchange = () => { if (pin.files.length) uploadPhotos(p, pin.files); };
-  const pf = $("#photoFind"); if (pf) pf.onclick = () => openBulk(p);
   document.querySelectorAll("#pDetail [data-pdel]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); deletePhoto(p, b.dataset.pdel); }));
   const gal = $("#pgal"), dots = $("#pdots");
   if (gal && dots) gal.onscroll = () => { const k = Math.round(gal.scrollLeft / gal.clientWidth); [...dots.children].forEach((d, i) => d.classList.toggle("on", i === k)); };
