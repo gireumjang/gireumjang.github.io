@@ -51,15 +51,26 @@ Deno.serve(async (req) => {
   };
   const lat = Number(ev.lat), lng = Number(ev.lng);
   if (ev.place) event.location = { name: str(ev.place, 100), address: str(ev.addr, 200), ...(isFinite(lat) && isFinite(lng) && lat && lng ? { latitude: lat, longitude: lng } : {}) };
-  const r = await fetch("https://kapi.kakao.com/v2/api/calendar/create/event", {
+  const create = (e: any) => fetch("https://kapi.kakao.com/v2/api/calendar/create/event", {
     method: "POST",
     headers: { Authorization: `Bearer ${tk.access_token}`, "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
-    body: new URLSearchParams({ event: JSON.stringify(event) }),
-  }).then(async (x) => ({ status: x.status, d: await x.json().catch(() => ({})) })).catch((e) => ({ status: 0, d: { msg: String(e) } }));
+    body: new URLSearchParams({ event: JSON.stringify(e) }),
+  }).then(async (x) => ({ status: x.status, d: await x.json().catch(() => ({})) })).catch((err) => ({ status: 0, d: { msg: String(err) } }));
+
+  // 값 형식 오류(-2)면 하나씩 빼고 다시: 색 → 위치 → 알림 → 설명
+  const tries: string[] = [];
+  let r = await create(event);
+  for (const drop of ["color", "location", "reminders", "description"]) {
+    if (r.d.event_id || r.d.code !== -2) break;
+    if (!(drop in event)) continue;
+    tries.push(`${drop}: ${r.d.msg ?? ""}`);
+    delete event[drop];
+    r = await create(event);
+  }
 
   // 토큰은 바로 끊음 (저장 안 함)
   fetch("https://kapi.kakao.com/v1/user/logout", { method: "POST", headers: { Authorization: `Bearer ${tk.access_token}` } }).catch(() => {});
 
-  if (r.d.event_id) return out({ ok: true, event_id: r.d.event_id });
-  return out({ ok: false, step: "calendar", status: r.status, error: r.d.code, msg: r.d.msg }, 400);
+  if (r.d.event_id) return out({ ok: true, event_id: r.d.event_id, dropped: tries });
+  return out({ ok: false, step: "calendar", status: r.status, error: r.d.code, msg: r.d.msg, tries }, 400);
 });
