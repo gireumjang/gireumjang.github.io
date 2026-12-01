@@ -2918,14 +2918,14 @@ $("#mCreate").onclick = () => {
   closePlanNew(); $("#mWho").value = ""; $("#mNote").value = "";
   if (state.selected) select(null);
   openPlan(code);
-  sharePlanLink(code).then(() => setTimeout(() => toast(CFG.kakaoRestKey ? "나도 '💬 카톡 캘린더에 추가'로 넣어 두세요" : "나도 '📅 캘린더에 추가'로 넣어 두세요"), 400));
+  sharePlanLink(code).then(() => setTimeout(() => toast("나도 '💬 카톡 캘린더에 추가'로 넣어 두세요"), 400));
 };
 // 카톡에 같이 가는 글: 가게·일시·누구와·메모 + 링크
 function planMessage(code) {
   let P = null; try { P = b64d(code); } catch {}
   const p = P && places.find((x) => x.id === P.p);
   if (!p) return "";
-  return [`🍽️ ${p.name}`, `📅 ${fmtWhen(planStart(P).toISOString())}`, P.w && `👥 ${P.w}`, P.n && `📝 ${P.n}`, p.addr && `📍 ${p.addr}`, "", CFG.kakaoRestKey ? "👇 눌러서 카톡 캘린더에 추가하기" : "👇 눌러서 캘린더에 추가하기"]
+  return [`🍽️ ${p.name}`, `📅 ${fmtWhen(planStart(P).toISOString())}`, P.w && `👥 ${P.w}`, P.n && `📝 ${P.n}`, p.addr && `📍 ${p.addr}`, "", "👇 눌러서 카톡 캘린더에 추가하기"]
     .filter((x) => x != null && x !== false).join("\n");
 }
 async function sharePlanLink(code) {
@@ -2953,7 +2953,6 @@ function showPlan(code) {
   else {
     PL = { code, P, p };
     const start = planStart(P), past = start.getTime() + 3 * 3600e3 < Date.now(), ph = photoNames(p)[0];
-    const inKakao = /KAKAOTALK/i.test(navigator.userAgent), br = IS_IOS ? "Safari" : "기본 브라우저";
     $("#mBody").innerHTML = bar + `
       <div class="mplace">${ph ? `<img src="${photoSrc(p, ph)}" alt="">` : ""}<div><div class="vtitle">${esc(p.name)}</div><div class="vsub" style="margin:0">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}</div></div></div>
       ${past ? `<div class="mpast">지난 약속이에요</div>` : ""}
@@ -2963,48 +2962,14 @@ function showPlan(code) {
         ${P.n ? `<div class="info"><span class="ii">📝</span><div class="iv"><small>메모</small><div>${esc(P.n)}</div></div></div>` : ""}
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
-      ${CFG.kakaoRestKey && CFG.kcalProxy ? `<button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>` : ""}
-      <button class="vbtn${CFG.kakaoRestKey ? " plain" : ""}" id="mIcs">📅 ${inKakao ? `${IS_IOS ? "아이폰" : "휴대폰"} 캘린더에 추가 <small style="font-weight:400;opacity:.7">· ${br}로 열려요</small>` : "캘린더에 추가"}</button>
-      <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
+      <button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
       <button class="vbtn quiet" id="mPlace">가게 자세히 보기</button>
-      <div class="vnote">캘린더에 넣으면 1시간 전에 알림이 와요.</div>`;
+      <div class="vnote">카톡 캘린더에 넣으면 1시간 전에 알림이 와요.</div>`;
   }
   $("#planPage").classList.add("on"); $("#planPage").scrollTop = 0;
 }
-// .ics (아이폰·맥 캘린더, 아웃룩 등)
-function planICS({ code, P, p }) {
-  const s = planStart(P), e = new Date(s.getTime() + 2 * 3600e3);
-  const f = (d) => d.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const x = (t) => String(t).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
-  let hsh = 0; for (const ch of code) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
-  const desc = [P.w && `함께: ${P.w}`, P.n, planLink(code)].filter(Boolean).join("\n");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gireumjang//hanjeom//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-    `UID:${hsh.toString(36)}-${P.d}@gireumjang.github.io`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(e)}`,
-    `SUMMARY:${x(planTitle(P, p))}`, `LOCATION:${x([p.name, p.addr].filter(Boolean).join(" "))}`, ...(p.lat && p.lng ? [`GEO:${p.lat};${p.lng}`] : []),
-    `DESCRIPTION:${x(desc)}`, `URL:${planLink(code)}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT1H", `DESCRIPTION:${x(p.name)}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-}
 const planTitle = (P, p) => `🍽️ ${p.name}${P.w ? ` · ${P.w}` : ""}`;
-const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
-var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-const toExternal = () => { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`; };
-function addICS() {
-  if (IN_KAKAO) { toast(`${IS_IOS ? "Safari" : "기본 브라우저"}에서 열어요. 거기서 '캘린더에 추가'를 한 번 더 눌러 주세요`); return setTimeout(toExternal, 600); }   // 카톡 브라우저는 캘린더 파일을 못 엶
-  const ics = planICS(PL), name = `${PL.p.name.replace(/[\\/:*?"<>|]/g, " ")} 약속.ics`;
-  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) { location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); return; }   // 아이폰: 캘린더 추가 화면이 바로 뜸
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast("받은 파일을 열면 캘린더에 들어가요");
-}
-function addGcal() {
-  const { code, P, p } = PL, s = planStart(P), e = new Date(s.getTime() + 2 * 3600e3);
-  const f = (d) => d.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const q = new URLSearchParams({ action: "TEMPLATE", text: planTitle(P, p), dates: `${f(s)}/${f(e)}`, ctz: "Asia/Seoul",
-    location: [p.name, p.addr].filter(Boolean).join(" "), details: [P.w && `함께: ${P.w}`, P.n, planLink(code)].filter(Boolean).join("\n") });
-  window.open(`https://calendar.google.com/calendar/render?${q}`, "_blank");
-}
 // 카카오 톡캘린더: 카카오 동의 화면 → 이 주소로 ?code=…&state=<약속 코드> 돌아옴 → kcal 함수가 일정을 넣음 (토큰은 저장 안 함)
 const kcalRedirect = () => location.origin + location.pathname;
 function addKcal(relogin) {
@@ -3048,11 +3013,8 @@ $("#planPage").addEventListener("click", async (e) => {
   if (t.id === "mClose") return closePlan();
   if (t.id === "mShare" && PL) return sharePlanLink(PL.code);
   if (!PL) return;
-  if (t.id === "mIcs") return addICS();
-  if (t.id === "mGcal") return addGcal();
   if (t.id === "mKcal") return addKcal();
   if (t.id === "mKcal2") return addKcal(true);
-  if (t.id === "mExt") return toExternal();
   if (t.dataset.mroute) return openRoute(t.dataset.mroute, PL.p);
   if (t.id === "mPlace") { const p = PL.p; closePlan(); return setTimeout(() => select(p), 60); }
 });
