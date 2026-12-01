@@ -2925,7 +2925,7 @@ function planMessage(code) {
   let P = null; try { P = b64d(code); } catch {}
   const p = P && places.find((x) => x.id === P.p);
   if (!p) return "";
-  return [`🍽️ ${p.name}`, `📅 ${fmtWhen(planStart(P).toISOString())}`, P.w && `👥 ${P.w}`, P.n && `📝 ${P.n}`, p.addr && `📍 ${p.addr}`, "", "👇 눌러서 캘린더에 추가하기"]
+  return [`🍽️ ${p.name}`, `📅 ${fmtWhen(planStart(P).toISOString())}`, P.w && `👥 ${P.w}`, P.n && `📝 ${P.n}`, p.addr && `📍 ${p.addr}`, "", CFG.kakaoRestKey ? "👇 눌러서 카톡 캘린더에 추가하기" : "👇 눌러서 캘린더에 추가하기"]
     .filter((x) => x != null && x !== false).join("\n");
 }
 async function sharePlanLink(code) {
@@ -2964,12 +2964,11 @@ function showPlan(code) {
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
       ${CFG.kakaoRestKey && CFG.kcalProxy ? `<button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>` : ""}
-      ${inKakao ? `<div class="mkakao">휴대폰 캘린더에 넣으려면 ${br}에서 열어야 해요. '캘린더에 추가'를 누르면 ${br}로 열려요.<button id="mExt">지금 ${br}로 열기 ›</button></div>` : ""}
-      <button class="vbtn${CFG.kakaoRestKey ? " plain" : ""}" id="mIcs">📅 캘린더에 추가</button>
+      <button class="vbtn${CFG.kakaoRestKey ? " plain" : ""}" id="mIcs">📅 ${inKakao ? `${IS_IOS ? "아이폰" : "휴대폰"} 캘린더에 추가 <small style="font-weight:400;opacity:.7">· ${br}로 열려요</small>` : "캘린더에 추가"}</button>
       <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
       <button class="vbtn quiet" id="mPlace">가게 자세히 보기</button>
-      <div class="vnote">캘린더에 넣으면 1시간 전에 알림이 와요. 아이폰은 '캘린더에 추가'를 누르면 기본 캘린더 앱에 들어가요.</div>`;
+      <div class="vnote">캘린더에 넣으면 1시간 전에 알림이 와요.</div>`;
   }
   $("#planPage").classList.add("on"); $("#planPage").scrollTop = 0;
 }
