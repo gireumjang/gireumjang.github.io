@@ -3032,7 +3032,7 @@ async function kcalReturn() {
   console.log("kcal", d);
   if (d.ok) {
     if (btn) btn.textContent = "✓ 카톡 캘린더에 넣었어요";
-    return toast(d.dropped && d.dropped.length ? `카톡 캘린더에 넣었어요 (뺀 것: ${d.dropped.join(" / ")})` : "카톡 캘린더에 넣었어요 · 1시간 전에 알림");
+    return toast("카톡 캘린더에 넣었어요 · 1시간 전에 알림");
   }
   if (btn) {
     btn.disabled = false; btn.textContent = "💬 카톡 캘린더에 추가";

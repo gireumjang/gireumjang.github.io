@@ -47,8 +47,7 @@ Deno.serve(async (req) => {
     time: { start_at: ev.start, end_at: ev.end, time_zone: "Asia/Seoul", all_day: false, lunar: false },
     description: str(ev.desc, 5000),
     reminders: [60],
-    color: "YELLOW",
-  };
+  };   // color: "YELLOW"은 카카오가 못 받음(-2) → 색은 안 넣음 (캘린더 기본색)
   const lat = Number(ev.lat), lng = Number(ev.lng);
   if (ev.place) event.location = { name: str(ev.place, 100), address: str(ev.addr, 200), ...(isFinite(lat) && isFinite(lng) && lat && lng ? { latitude: lat, longitude: lng } : {}) };
   // 카카오 문서 예시와 같게: calendar_id=primary & event=<JSON 문자열> (form)
