@@ -2350,7 +2350,7 @@ function setFocusKeep(f) { const s = state.selected; setFocus(f); state.selected
 addEventListener("popstate", (e) => {
   const id = e.state && e.state.detail, vid = e.state && e.state.vote, mid = e.state && e.state.plan;
   if (mid) { if (state.selected) select(null, true); return showPlan(mid); }
-  if (planOn()) hidePlan();
+  if (planOn()) { const pp = PL && PL.p; hidePlan(); if (pp && !id && !vid) { if (voteOn()) hideVote(true); return select(pp); } }   // 약속에서 뒤로 → 그 가게 정보
   if (id) { if (voteOn()) hideVote(true); return select(places.find((x) => x.id === id) || null, true); }
   if (state.selected) select(null, true);
   if (vid) return showVote(vid);
@@ -2940,14 +2940,16 @@ function openPlan(code) { history.pushState({ plan: code }, "", `#m=${code}`); s
 function hidePlan() { $("#planPage").classList.remove("on"); }
 function closePlan() {
   if (history.state && history.state.plan && !history.state.root) return history.back();
+  const pp = PL && PL.p;
   history.replaceState({}, "", location.pathname + location.search);
   hidePlan();
+  if (pp) select(pp);   // 뒤로 가면 그 가게 정보로
 }
 let PL = null;   // 지금 보고 있는 약속 { code, P, p }
 function showPlan(code) {
   let P = null; try { P = b64d(code); } catch {}
   const p = P && places.find((x) => x.id === P.p);
-  const bar = `<div class="vbar dbar"><button class="back" id="mClose">‹ 지도로</button>${p ? `<button class="dshare" id="mShare">링크 보내기</button>` : ""}</div>`;
+  const bar = `<div class="vbar dbar"><button class="back" id="mClose">‹ ${p ? "가게 정보" : "지도로"}</button>${p ?`<button class="dshare" id="mShare">링크 보내기</button>` : ""}</div>`;
   if (!P || !P.d || !P.t) { PL = null; $("#mBody").innerHTML = bar + `<div class="vcalc"><div><b>약속 링크가 깨졌어요</b><small>받은 링크를 끝까지 복사했는지 확인해 주세요</small></div></div>`; }
   else if (!p) { PL = null; $("#mBody").innerHTML = bar + `<div class="vcalc"><div><b>지금 지도에 없는 가게예요</b><small>${esc(fmtWhen(planStart(P).toISOString()))} 약속</small></div></div>`; }
   else {
@@ -2963,6 +2965,7 @@ function showPlan(code) {
         <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(p.addr) || "-"}</div></div>${p.addr ? `<button class="copy" data-copy="${esc(p.addr)}">복사</button>` : ""}</div>
       </div>
       <button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>
+      <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
       ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
       <button class="vbtn quiet" id="mPlace">가게 자세히 보기</button>
       <div class="vnote">카톡 캘린더에 넣으면 1시간 전에 알림이 와요.</div>`;
@@ -2970,6 +2973,16 @@ function showPlan(code) {
   $("#planPage").classList.add("on"); $("#planPage").scrollTop = 0;
 }
 const planTitle = (P, p) => `🍽️ ${p.name}${P.w ? ` · ${P.w}` : ""}`;
+// 구글 캘린더: 일정 추가 화면을 미리 채워서 엶. 카톡 안 브라우저는 구글 로그인이 막혀서 밖의 브라우저로
+function addGcal() {
+  const { code, P, p } = PL, s = planStart(P), e = new Date(s.getTime() + 2 * 3600e3);
+  const f = (d) => d.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const q = new URLSearchParams({ action: "TEMPLATE", text: planTitle(P, p), dates: `${f(s)}/${f(e)}`, ctz: "Asia/Seoul",
+    location: [p.name, p.addr].filter(Boolean).join(" "), details: [P.w && `함께: ${P.w}`, P.n, planLink(code)].filter(Boolean).join("\n") });
+  const url = `https://calendar.google.com/calendar/render?${q}`;
+  if (/KAKAOTALK/i.test(navigator.userAgent)) { location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`; return; }
+  window.open(url, "_blank");
+}
 // 카카오 톡캘린더: 카카오 동의 화면 → 이 주소로 ?code=…&state=<약속 코드> 돌아옴 → kcal 함수가 일정을 넣음 (토큰은 저장 안 함)
 const kcalRedirect = () => location.origin + location.pathname;
 function addKcal(relogin) {
@@ -3018,9 +3031,10 @@ $("#planPage").addEventListener("click", async (e) => {
   if (t.id === "mShare" && PL) return sharePlanLink(PL.code);
   if (!PL) return;
   if (t.id === "mKcal") return addKcal();
+  if (t.id === "mGcal") return addGcal();
   if (t.id === "mKcal2") return addKcal(true);
   if (t.dataset.mroute) return openRoute(t.dataset.mroute, PL.p);
-  if (t.id === "mPlace") { const p = PL.p; closePlan(); return setTimeout(() => select(p), 60); }
+  if (t.id === "mPlace") return closePlan();   // 닫으면 그 가게 정보가 열림
 });
 
 // ---------- PC 마우스로 가로 줄 넘기기: 세로 휠을 가로로, 마우스로 끌어서 넘기기 ----------
