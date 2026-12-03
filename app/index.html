@@ -115,7 +115,9 @@ button { cursor: pointer; }
 .zoomlayer { opacity: 0; transition: opacity .3s; pointer-events: none; }
 #map.zoomed .zoomlayer { opacity: 1; }
 .zline { fill: none; stroke: var(--land-stroke); stroke-width: .6; stroke-linejoin: round; }
-.dline { fill: none; stroke: var(--season); stroke-opacity: .4; stroke-width: .7; stroke-linejoin: round; pointer-events: none; }
+.dline { fill: none; stroke: var(--season); stroke-opacity: .4; stroke-width: .7; stroke-linejoin: round; pointer-events: all; transition: fill .25s, fill-opacity .25s; }
+.dline.on { fill: var(--season); fill-opacity: .2; stroke-opacity: 1; stroke-width: 1.4; }
+.dlab.on { font-weight: 700; fill: var(--label); }
 .dlab { font-size: 10px; font-weight: 500; fill: var(--label2); text-anchor: middle; pointer-events: none; letter-spacing: -.3px;
   paint-order: stroke; stroke: var(--land); stroke-width: 3px; stroke-linejoin: round; }
 .attr { position: absolute; left: 12px; bottom: 44px; max-width: 70%; font-size: 10px; line-height: 1.3; color: var(--label3); pointer-events: none;
@@ -127,6 +129,7 @@ button { cursor: pointer; }
 .pin { fill: var(--pin); stroke: var(--land); stroke-width: 1; pointer-events: none; }
 #gMe, #gLabels { pointer-events: none; }
 .pin.season { fill: var(--season); }
+.pin.bad { opacity: .45; }
 .pin.off { fill: var(--dim); stroke: none; }
 .pin.sel { stroke: var(--label); stroke-width: 2; }
 /* 아이폰: 가까이 모인 핀은 숫자 동그라미로 묶음 (확대하면 풀림) */
@@ -296,11 +299,16 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   animation: flow 3s ease-in-out infinite alternate, glow 2s ease-in-out infinite, spop 2s ease-in-out infinite; }
 @keyframes spop { 50% { transform: scale(1.12); } }
 .grade.big.gS::before { content: "✦"; position: absolute; top: -11px; right: -10px; font-size: 15px; font-style: normal; color: #ffcc00; text-shadow: none; animation: twinkle 1.8s ease-in-out infinite; }
+/* 💣 비추: 이모지가 어두워서 바탕은 밝은 빨강(다크 모드도 같음), 심지 불꽃만 깜빡 */
+.grade.gX { background: #ffd9d5; font-style: normal; font-size: 12px; padding: 0 2px; }
+.grade.big.gX { font-size: 18px; }
+.grade.gX::after { content: ""; position: absolute; top: 1px; right: 1px; width: 22%; height: 22%; border-radius: 50%; background: radial-gradient(circle, #ffcc00 25%, #ff9500 60%, transparent 75%);
+  animation: twinkle 1.4s ease-in-out infinite; }
 .graderow { display: flex; align-items: center; gap: 10px; }
 .graderow > span { font-size: 15px; font-weight: 600; }
 .graderow small { display: block; font-size: 12px; font-weight: 400; color: var(--label2); }
-.gpick { display: flex; gap: 6px; margin-left: auto; }
-.gbtn { width: 42px; height: 38px; border-radius: 10px; background: var(--fill); font-size: 18px; font-weight: 900; font-style: italic; color: var(--label2);
+.gpick { display: flex; gap: 5px; margin-left: auto; flex: none; }
+.gbtn { width: 40px; height: 38px; border-radius: 10px; background: var(--fill); font-size: 18px; font-weight: 900; font-style: italic; color: var(--label2);
   transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
 .gbtn:active { transform: scale(.88); }
 .gbtn.on { color: #fff; transform: scale(1.06); }
@@ -308,6 +316,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .gbtn.on.gA { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #6b4200; }
 .gbtn.on.gB { background: var(--pin); }
 .gbtn.on.gC { background: var(--label3); }
+.gbtn[data-grade="X"] { font-style: normal; }
+.gbtn.on.gX { background: #ffd9d5; }
 @media (prefers-reduced-motion: reduce) { .grade, .grade::after, .grade::before { animation: none !important; } }
 /* 내 한마디 (친구도 봄) · 길찾기 */
 .saybox { background: var(--cell); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; border-left: 3px solid var(--pin); }
@@ -809,10 +819,12 @@ const munis = [...gus, ...window.GEO.munis.map((f) => ({ ...f, c: centroid(f.pol
 // 행정동 이름 + 흔히 부르는 이름: 자양3동 → 자양동, 성수1가1동 → 성수동·성수1가, 상계3·4동 → 상계동
 function dongNames(d) {
   if (!d) return [];
-  const out = [d], m = d.match(/^(.+?)제?\d[\d·.,]*(가\d*)?동$/);
+  const out = [d], m = d.match(/^(홍제|거제|.+?)제?\d[\d·.,]*(가\d*)?동$/);  // 홍제·거제의 '제'는 이름
   if (m) { out.push(m[1] + "동"); const g = d.match(/^(.+?\d+가)/); if (g) out.push(g[1]); }
   return out;
 }
+// 동으로 좁혀 보기에서 쓰는 묶음 이름: 중곡1~4동 → 중곡동, 가락본동 → 가락동, 읍·면은 그대로
+const dongGroup = (d) => (d ? (dongNames(d)[1] || d).replace(/^(.{2,})본동$/, "$1동") : "");
 for (const p of places) {
   // 검색용 텍스트 (이름, 업종, 유형, 메뉴, 후기 메뉴, 키워드, 주소)
   p.hay = [p.name, p.kind, p.cat, ...(p.types || []).map((t) => TYPE[t] && TYPE[t].label), ...(p.menus || []).map((m) => m.name),
@@ -824,7 +836,7 @@ const now = new Date();
 const state = {
   month: now.getMonth() + 1,
   season: false, type: null, q: "", food: null, grade: null,
-  focus: { type: "home" },   // home | prov{prov} | area{prov, area}
+  focus: { type: "home" },   // home | prov{prov} | area{prov, area, dong?} (dong은 묶음 이름)
   selected: null,
   me: store.get("me"),       // {lat,lng,label}
   sort: "default",           // default | near | rating
@@ -917,7 +929,7 @@ const backOut = (t) => { const c = 1.9; t -= 1; return 1 + t * t * ((c + 1) * t 
 
 // ---------- 필터 ----------
 const inRegion = (p, f = state.focus) =>
-  f.type === "home" ? true : f.type === "prov" ? p.region === f.prov : p.region === f.prov && p.area === f.area;
+  f.type === "home" ? true : f.type === "prov" ? p.region === f.prov : p.region === f.prov && p.area === f.area && (!f.dong || dongGroup(p.dong) === f.dong);
 const NEAR_KM = 0.8;
 const matchQ = (p) => {
   if (!state.q) return true;
@@ -928,7 +940,7 @@ const passType = (p) => (!state.type || (p.types || []).includes(state.type));
 const passToggles = (p) => (!state.grade || gradeOf(p) === state.grade) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
 // 검색어가 있으면 지도가 어느 지역을 보고 있든 결과는 전국에서 (가게 하나 고른 뒤 다음 검색이 갇히지 않게)
 const visible = (p) => (state.q || inRegion(p)) && matchQ(p) && passType(p) && passToggles(p);
-const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : p.tags.length ? 4.4 : 3);
+const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
 
 // ---------- 포커스(지역) ----------
 function lensFor(list, fallback) {
@@ -950,8 +962,9 @@ function setFocus(focus) {
   }
   if (focus.type === "area") {
     const ms = munis.filter((m) => m.prov === focus.prov && m.name.startsWith(focus.area));
-    const L = lensFor(places.filter((p) => inRegion(p, focus)), ms[0] ? ms[0].c : SEOUL);
+    const L = lensFor(places.filter((p) => inRegion(p, { ...focus, dong: null })), ms[0] ? ms[0].c : SEOUL);
     c = focus.prov === "서울" && ms[0] ? ms[0].c : L.c; r0 = focus.prov === "서울" ? 0.035 : L.r0;
+    if (focus.dong) c = lensFor(places.filter((p) => inRegion(p, focus)), c).c;
   }
   if (focus.type !== "home") d = Math.min(60, Math.max(2.5, 2 / r0));
   cam.lng.t = c[0]; cam.lat.t = c[1]; cam.d.t = d; cam.r0.t = r0;
@@ -966,10 +979,10 @@ function setFocus(focus) {
       muniEls.push({ m, el: el("path", { class: on ? "muni" : "muni sub", "data-prov": focus.prov, "data-area": areaOf(m.name, focus.prov) }, $("#gMuni")) });
     }
   }
-  $("#title").textContent = focus.type === "home" ? "전국" :focus.type === "prov" ? focus.prov : focus.area;
+  $("#title").textContent = focus.type === "home" ? "전국" :focus.type === "prov" ? focus.prov : focus.dong || focus.area;
   $("#crumb").classList.toggle("on", focus.type !== "home");
-  $("#crumbTxt").textContent = focus.type === "area" ? focus.prov : "전국";
-  $("#mapHint").textContent = focus.type === "home" ? "지역을 누르거나 휠·두 손가락으로 확대해 보세요" : focus.type === "prov" ? "구·시를 누르면 동까지 보여요" : "핀을 누르면 가게 정보가 나와요";
+  $("#crumbTxt").textContent = focus.dong ? focus.area : focus.type === "area" ? focus.prov : "전국";
+  $("#mapHint").textContent = focus.type === "home" ? "지역을 누르거나 휠·두 손가락으로 확대해 보세요" : focus.type === "prov" ? "구·시를 누르면 동까지 보여요" : !focus.dong ? "동을 누르면 그 동만 보여요" : "핀을 누르면 가게 정보가 나와요";
   pendingFit = focus.type === "area" ? focus : null;
   loadDongs(focus);
   refresh();
@@ -980,6 +993,7 @@ let pendingFit = null;
 function fitArea() {
   const f = pendingFit;
   if (!f || state.focus !== f) return;
+  if (f.dong && !dongs.length) return;   // 동 경계를 받는 중이면 다 받은 뒤에 (loadDongs가 다시 부름)
   // 돋보기 이동이 거의 끝나면 시작 (완전히 멈출 때까지 기다리면 한 박자 늦다)
   const near = (sp, eps) => Math.abs(sp.v - sp.t) < eps;  if (!(near(cam.lng, 3e-4) && near(cam.lat, 3e-4) && near(cam.d, cam.d.t * 0.04 + 0.05) && near(cam.r0, 0.003) && near(uz.z, 0.03))) return;
   pendingFit = null;
@@ -989,8 +1003,8 @@ function fitArea() {
   computeFit();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const s = uz.z.v, ox = uz.x.v, oy = uz.y.v;
-  for (const m of munis) {
-    if (m.prov !== f.prov || !m.name.startsWith(f.area)) continue;
+  const shapes = f.dong ? dongs.filter((d) => d.group === f.dong) : munis.filter((m) => m.prov === f.prov && m.name.startsWith(f.area));
+  for (const m of shapes) {
     for (const ring of m.polys) for (const [lng, lat] of ring) {
       const [X, Y] = P(lng, lat), x = (X - ox) / s, y = (Y - oy) / s;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -1007,7 +1021,7 @@ const dongCache = {};
 let dongs = [], dongKey = "";
 async function loadDongs(focus) {
   const key = focus.type === "area" ? `${focus.prov}:${focus.area}` : "";
-  if (key === dongKey) return;
+  if (key === dongKey) return markDongs();
   dongKey = key;
   for (const d of dongs) { d.el.remove(); d.lab.remove(); }
   dongs = [];
@@ -1021,11 +1035,16 @@ async function loadDongs(focus) {
     if (!muni.startsWith(focus.area)) continue;
     for (const [name, c, polys] of list) {
       const t = el("text", { class: "dlab" }, $("#gDongLab")); t.textContent = name;
-      dongs.push({ c, polys, el: el("path", { class: "dline" }, $("#gDong")), lab: t, w: name.length * 10 + 6 });
+      dongs.push({ c, polys, group: dongGroup(name), el: el("path", { class: "dline", "data-prov": focus.prov, "data-area": focus.area, "data-dong": dongGroup(name) }, $("#gDong")), lab: t, w: name.length * 10 + 6 });
     }
   }
   svg.classList.add("dongs");
+  markDongs();
   kick();
+}
+function markDongs() {
+  const on = state.focus.dong;
+  for (const d of dongs) { d.el.classList.toggle("on", !!on && d.group === on); d.lab.classList.toggle("on", !!on && d.group === on); }
 }
 function drawDongs() {
   const placed = [];
@@ -1045,7 +1064,7 @@ function areaOf(muniName, prov) {
   for (const a of areas) if (muniName.startsWith(a)) return a;
   return muniName.replace(/(시)(.+구)$/, "$1");
 }
-$("#crumb").onclick = () => setFocus(state.focus.type === "area" ? { type: "prov", prov: state.focus.prov } : { type: "home" });
+$("#crumb").onclick = () => setFocus(state.focus.dong ? { ...state.focus, dong: null } : state.focus.type === "area" ? { type: "prov", prov: state.focus.prov } : { type: "home" });
 
 // ---------- 그리기 루프 ----------
 let raf = 0, last = 0;
@@ -1067,7 +1086,7 @@ function computeClusters() {
   for (const mem of grid.values()) {
     if (mem.length < CL_MIN) continue;
     for (const q of mem) q.inCl = true;
-    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some((q) => q.tags.length) });
+    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some((q) => q.tags.length && !isBad(q)) });
   }
   // 거의 포개진 동그라미만 합친다
   for (let merged = true; merged; ) {
@@ -1083,7 +1102,7 @@ function computeClusters() {
   }
   // 동그라미 밑에 깔린 낱개 핀은 그 묶음에 넣는다
   for (const p of places) if (p.on && !p.inCl && p !== state.selected)
-    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= p.tags.length > 0; break; }
+    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= p.tags.length > 0 && !isBad(p); break; }
 }
 function drawClusters() {
   const g = $("#gClus");
@@ -1114,7 +1133,7 @@ function frame(ts) {
   for (const m of muniEls) m.el.setAttribute("d", pathOf(m.m.polys));
   drawZoomDetail();
   drawDongs();
-  if (state.focus.type === "area") {
+  if (state.focus.type === "area" && !state.focus.dong) {
     const [x, y] = P(cam.lng.t, cam.lat.t);
     areaLabel.setAttribute("x", x.toFixed(1)); areaLabel.setAttribute("y", (y - 22).toFixed(1)); areaLabel.textContent = state.focus.area;
   } else areaLabel.textContent = "";
@@ -1149,15 +1168,15 @@ function stylePins() {
   for (const p of places) {
     const on = visible(p);
     p.on = on;
-    p.el.setAttribute("class", "pin" + (!on ? " off" : p.tags.length ? " season" : "") + (p === state.selected ? " sel" : ""));
-    if (on && p.tags.length && pulses.length < 60) {
+    p.el.setAttribute("class", "pin" + (!on ? " off" : isBad(p) ? (state.grade === "X" ? "" : " bad") : p.tags.length ? " season" : "") + (p === state.selected ? " sel" : ""));
+    if (on && p.tags.length && !isBad(p) && pulses.length < 60) {
       if (!p.pulse) p.pulse = el("circle", { class: "pulse", r: 4, cx: -99, cy: -99, style: `animation-delay:-${(Math.random() * 2.2).toFixed(2)}s` }, gp);
       if (p.x != null) { p.pulse.setAttribute("cx", p.x.toFixed(1)); p.pulse.setAttribute("cy", p.y.toFixed(1)); }
       p.pulse.style.display = "";
       pulses.push({ p, el: p.pulse });
     } else if (p.pulse) p.pulse.style.display = "none";
   }
-  const rank = (p) => (p === state.selected ? 4 : !p.on ? 0 : p.tags.length ? 2 : 1);
+  const rank = (p) => (p === state.selected ? 4 : !p.on ? 0 : isBad(p) ? 0.5 : p.tags.length ? 2 : 1);
   const g = $("#gPins");
   [...places].sort((a, b) => rank(a) - rank(b)).forEach((p) => g.appendChild(p.el));
   kick();
@@ -1165,6 +1184,8 @@ function stylePins() {
 
 // ---------- 칩: 지역 줄 / 유형 줄 ----------
 const countBy = (list, key) => list.reduce((m, p) => ((m[key(p)] = (m[key(p)] || 0) + 1), m), {});
+// 그 시·군·구에서 저장한 가게가 있는 동 묶음, 가게 많은 순
+const dongGroups = (f) => Object.entries(countBy(places.filter((p) => p.region === f.prov && p.area === f.area && p.dong), (p) => dongGroup(p.dong))).sort((a, b) => b[1] - a[1]).map(([g]) => g);
 function renderChips() {
   const f = state.focus;
   const base = places.filter((p) => matchQ(p) && passType(p) && passToggles(p));  // 지역 빼고 나머지 조건
@@ -1173,6 +1194,12 @@ function renderChips() {
     const c = countBy(base, (p) => p.region);
     html = Object.entries(countBy(places, (p) => p.region)).sort((a, b) => b[1] - a[1])
       .map(([r]) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join("");
+  } else if (f.type === "area" && dongGroups(f).length > 1) {
+    // 시·군·구 안: 동으로 좁혀 보기
+    const inArea = base.filter((p) => p.region === f.prov && p.area === f.area), c = countBy(inArea, (p) => dongGroup(p.dong));
+    const at = `data-prov="${f.prov}" data-area="${esc(f.area)}"`;
+    html = `<button class="chip region ${f.dong ? "" : "on"}" ${at}>${esc(f.area)} 전체<b>${inArea.length}</b></button><span class="vsep"></span>` +
+      dongGroups(f).map((g) => `<button class="chip region ${f.dong === g ? "on" : ""} ${c[g] ? "" : "disabled"}" ${at} data-dong="${esc(g)}">${esc(g)}<b>${c[g] || 0}</b></button>`).join("");
   } else {
     const inProv = base.filter((p) => p.region === f.prov);
     const c = countBy(inProv, (p) => p.area);
@@ -1180,7 +1207,9 @@ function renderChips() {
     html = `<button class="chip region ${f.type === "prov" ? "on" : ""}" data-prov="${f.prov}">${f.prov} 전체<b>${inProv.length}</b></button><span class="vsep"></span>` +
       all.map(([a]) => `<button class="chip region ${f.type === "area" && f.area === a ? "on" : ""} ${c[a] ? "" : "disabled"}" data-prov="${f.prov}" data-area="${esc(a)}">${esc(a)}<b>${c[a] || 0}</b></button>`).join("");
   }
-  $("#regionChips").innerHTML = html;
+  const rc = $("#regionChips"), rk = f.type === "home" ? "" : f.type === "prov" ? f.prov : `${f.prov}:${f.area}`;
+  rc.innerHTML = html;
+  if (rc.dataset.k !== rk) { rc.dataset.k = rk; rc.scrollLeft = 0; }   // 다른 지역의 줄이면 처음부터
 
   const scope = places.filter((p) => inRegion(p) && matchQ(p));
   const tc = {};
@@ -1189,7 +1218,7 @@ function renderChips() {
   const gScope = scoped.filter((p) => (!state.season || p.tags.length) && (!state.food || p.tags.some((t) => t.key === state.food)));
   const gc = countBy(gScope.filter(gradeOf), gradeOf);
   const gchips = GRADES.filter((g) => gc[g] || state.grade === g)
-    .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${g}등급만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
+    .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   $("#typeChips").innerHTML =
     `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">🔥 ${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button><span class="vsep"></span>` +
     (gchips ? gchips + '<span class="vsep"></span>' : "") +
@@ -1200,7 +1229,9 @@ function renderChips() {
 $("#regionChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   select(null);
-  if (b.dataset.area) setFocus(state.focus.type === "area" && state.focus.area === b.dataset.area ? { type: "prov", prov: b.dataset.prov } : { type: "area", prov: b.dataset.prov, area: b.dataset.area });
+  if (b.dataset.dong) setFocus({ type: "area", prov: b.dataset.prov, area: b.dataset.area, dong: state.focus.dong === b.dataset.dong ? null : b.dataset.dong });
+  else if (state.focus.dong) setFocus({ ...state.focus, dong: null });
+  else if (b.dataset.area) setFocus(state.focus.type === "area" && state.focus.area === b.dataset.area ? { type: "prov", prov: b.dataset.prov } : { type: "area", prov: b.dataset.prov, area: b.dataset.area });
   else if (state.focus.type === "home") setFocus({ type: "prov", prov: b.dataset.prov });
   else setFocus({ type: "prov", prov: b.dataset.prov });
   b.scrollIntoView({ inline: "center", behavior: "smooth", block: "nearest" });
@@ -1342,9 +1373,12 @@ const closedToday = (p) => { const o = openInfo(p); return o.known && o.closed; 
 // ---------- 갔다 옴 + 자주 간 유형 학습 ----------
 let visits = store.get("visits") || {};          // {placeId: ["2026-11-23", …]} 예전 방문 기록 (지금은 등급으로 옮기는 데만 씀)
 let grades = store.get("grades") || {};          // {placeId: "S"} 내 등급, 마지막으로 받은 것
-const GRADES = ["S", "A", "B", "C"], GW = { S: 4, A: 3, B: 2, C: 1 };
+const GRADES = ["S", "A", "B", "C", "X"], GW = { S: 4, A: 3, B: 2, C: 1 };
 const gradeOf = (p) => grades[p.id] || null;
-const gradeBadge = (g, big) => (g ? `<span class="grade g${g}${big ? " big" : ""}" aria-label="${g}등급">${g}</span>` : "");
+const isBad = (p) => grades[p.id] === "X";
+const gradeMark = (g) => (g === "X" ? "💣" : g), gradeName = (g) => (g === "X" ? "비추" : g + "등급");
+const gradeBadge = (g, big) => (g ? `<span class="grade g${g}${big ? " big" : ""}" aria-label="${gradeName(g)}">${gradeMark(g)}</span>` : "");
+// X = 💣 비추: 친구도 봄. 추천(지금 갈 만한 곳·제철·약속 후보)에서 빠지고 추천순 맨 아래, 핀은 작고 흐리게
 let says = store.get("says") || {};              // {placeId: {say, dish}} 내 한마디, 친구도 봄 (supabase/says.sql)
 let notes = store.get("notes") || {};            // {placeId: "메모"}
 function typePrefs() {
@@ -1975,9 +2009,9 @@ async function setGrade(p, g) {
   if (error) {
     if (prev) grades[p.id] = prev; else delete grades[p.id];
     store.set("grades", grades); prefs = typePrefs(); if (state.selected === p) renderDetail(p); refresh();
-    return toast("등급을 저장하지 못했어요");
+    return toast(error.code === "23514" ? "Supabase에서 grades.sql을 먼저 실행해 주세요" : "등급을 저장하지 못했어요");
   }
-  if (g) toast(`${g}등급으로 정했어요`);
+  if (g) toast(g === "X" ? "💣 비추로 정했어요" : `${g}등급으로 정했어요`);
 }
 function showAuthState() {
   const b = $("#authBtn"); if (b) b.textContent = (cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인");
@@ -2096,7 +2130,7 @@ function sorter() {
   if (nr) return (a, b) => km(nr, a) - km(nr, b);
   const q = state.q.toLowerCase();
   const nameHit = (p) => (q && p.name.toLowerCase().includes(q) ? 1 : 0);  // 검색할 땐 가게 이름이 맞는 곳이 먼저
-  return (a, b) => (nameHit(b) - nameHit(a)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.vr || 0) - (a.vr || 0)) || (b.saved - a.saved);
+  return (a, b) => (nameHit(b) - nameHit(a)) || (isBad(a) - isBad(b)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.vr || 0) - (a.vr || 0)) || (b.saved - a.saved);
 }
 // 이번 달 제철 음식 카드 (가게 수 포함). scope: 지역·유형 조건만 적용
 function seasonFoods() {
@@ -2121,7 +2155,7 @@ function renderList() {
   document.body.classList.toggle("listfocus", !!state.q || state.sort === "near");
   const scope = places.filter(visible).sort(sorter());
   const f = state.focus;
-  const where = f.type === "home" ? "전국" : f.type === "prov" ? f.prov : `${f.prov} ${f.area}`;
+  const where = f.type === "home" ? "전국" : f.type === "prov" ? f.prov : `${f.prov} ${f.area}${f.dong ? " " + f.dong : ""}`;
   const foods = seasonFoods();
   let h = "";
   if (state.food) {
@@ -2148,7 +2182,7 @@ function renderList() {
     h += `</div>`;
     $("#pList").innerHTML = h; return;
   }
-  const title = state.q ? `“${esc(state.q)}”` : esc(where) + (state.type ? ` · ${TYPE[state.type].label}` : "") + (state.grade ? ` · ${state.grade}등급` : "");
+  const title = state.q ? `“${esc(state.q)}”` : esc(where) + (state.type ? ` · ${TYPE[state.type].label}` : "") + (state.grade ? ` · ${state.grade === "X" ? "💣 " : ""}${gradeName(state.grade)}` : "");
   const homeView = f.type === "home" && !state.q && !state.type && !state.grade;
   const showSync = (sync.available || cloudUser) && homeView;
   h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${sb && homeView ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
@@ -2159,7 +2193,7 @@ function renderList() {
   const isHome = !state.q && !state.type && !state.grade && f.type === "home" && state.sort === "default";
   if (isHome) {
     if (state.me) {
-      const near = places.filter((p) => p.tags.length && !closedToday(p))
+      const near = places.filter((p) => p.tags.length && !isBad(p) && !closedToday(p))
         .map((p) => ({ p, s: km(state.me, p) * (1 - 0.35 * prefBoost(p)) }))
         .sort((a, b) => a.s - b.s).slice(0, 6).map((x) => x.p);
       if (near.length) h += `<div class="ghead">📍 지금 갈 만한 곳 · ${esc(state.me.label)} 근처 ${state.month}월 제철</div><div class="group">${near.map(rowHTML).join("")}</div>`;
@@ -2172,7 +2206,7 @@ function renderList() {
   if (!state.q && foods.some((x) => x.n)) {
     h += `<div class="ghead">🔥 ${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="foodstrip">${foods.filter((x) => x.n).map(foodCard).join("")}</div>`;
   }
-  const season = state.sort === "default" && !state.q ? scope.filter((p) => p.tags.length) : [];
+  const season = state.sort === "default" && !state.q ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">🔥 ${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
   if (rest.length) {
@@ -2261,8 +2295,8 @@ function renderDetail(p) {
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.inBreak ? "브레이크타임" : o.open ? "영업 중" : "영업 전·후"}</b><span>${esc(o.text)}</span></div>` : ""; })()}
     ${p.lat && p.lng ? `<div class="route"><button data-route="naver" aria-label="네이버지도로 길찾기">네이버지도</button><button data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
     ${cloudUser ? `<div class="visitbox">
-      <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${g}등급">${g}</button>`).join("")}</div></div>
-      <input class="sayin" id="sayIn" maxlength="120" placeholder="한마디 (친구에게도 보여요)" value="${esc((says[p.id] || {}).say || "")}">
+      <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>
+      <input class="sayin" id="sayIn" maxlength="120" placeholder="${isBad(p) ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
       <input class="sayin" id="dishIn" maxlength="40" placeholder="꼭 시킬 메뉴 (친구에게도 보여요)" value="${esc((says[p.id] || {}).dish || "")}">
       <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
       <textarea class="memo" id="memo" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
@@ -2450,6 +2484,12 @@ svg.addEventListener("pointerup", (e) => {
   }
   if (best) return select(best);
   const t = document.elementFromPoint(e.clientX, e.clientY);
+  if (t && t.dataset.dong) {
+    const { prov, area, dong } = t.dataset, f = { type: "area", prov, area, dong };
+    if (state.selected) select(null);
+    if (state.focus.dong === dong) return;
+    return places.some((p) => inRegion(p, f)) ? setFocus(f) : toast(`${dong}에는 저장한 곳이 없어요`);
+  }
   if (t && t.dataset.area) { select(null); return setFocus({ type: "area", prov: t.dataset.prov, area: t.dataset.area }); }
   if (t && t.dataset.prov) { select(null); return setFocus({ type: "prov", prov: t.dataset.prov }); }
   if (state.selected) select(null);
@@ -2535,7 +2575,8 @@ const openAt = (p, iso) => { const o = openInfo(p, new Date(iso)); return !o.kno
 // 후보로 삼을 가게: 먹고 싶은 것 → 다시 뽑기로 뺀 곳 제외 → 약속 시간에 연 곳 (모자라면 영업시간은 무시)
 function votePool(d) {
   const skip = new Set(d.skip || []);
-  const base = (d.want && wantPlaces(d.want).length ? wantPlaces(d.want) : places).filter((p) => !skip.has(p.id));
+  const all = d.want && wantPlaces(d.want).length ? wantPlaces(d.want) : places, good = all.filter((p) => !isBad(p));  // 💣 비추는 빼고 (그것뿐이면 그대로)
+  const base = (good.length ? good : all).filter((p) => !skip.has(p.id));
   if (!d.meet_at) return base;
   const open = base.filter((p) => openAt(p, d.meet_at));
   return open.length >= 3 ? open : base;
@@ -2588,6 +2629,7 @@ async function maybeCompute() {
   loadVote();
 }
 async function computeCandidates(d) {
+  if (!gradesLoaded) await Promise.race([loadGrades(), sleep(3000)]);   // 링크로 막 들어온 친구 기기도 비추를 알고 고르게
   const ppl = d.people;
   // 1) (먹고 싶은 것을 파는 곳 중) 거리로 낸 대략 시간 합 → 6곳만 남김
   const pool = votePool(d).map((p) => ({ p, sum: ppl.reduce((s, u) => s + estimate(u, p).min, 0) })).sort((a, b) => a.sum - b.sum).slice(0, 6);
