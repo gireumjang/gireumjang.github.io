@@ -526,8 +526,12 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .bghead b { flex: 1; } .bghead span { color: var(--label2); }
 .bghead button { height: 28px; padding: 0 10px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 600; color: var(--label2); }
 .bthumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.bthumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--fill); padding: 0; }
-.bthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bthumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--fill); padding: 0;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .2s cubic-bezier(.32,.72,0,1), box-shadow .2s; }
+.bthumb img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; pointer-events: none; }
+.bthumb.lift { transform: scale(1.12); box-shadow: 0 6px 16px rgba(0,0,0,.35); z-index: 2; cursor: grabbing; }
+.bthumbs.sorting .bthumb:not(.lift) { opacity: .75; }
+.bthumbs.rep > .bthumb:first-child:not(.off)::after { content: "대표"; position: absolute; left: 3px; top: 3px; padding: 1px 5px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; font-weight: 700; }
 .bthumb.off img { opacity: .25; }
 .bthumb.cropped::before { content: "✓"; position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--pin); color: #fff; font-size: 10px; line-height: 16px; text-align: center; z-index: 1; }
 .bthumb.off::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 700; color: var(--label); }
@@ -1788,8 +1792,8 @@ async function startBulk(files, only) {
     for (const gr of me.groups) if (!gr.sugg) { const c = center(gr.items); gr.sugg = c ? near(c, 0.3).slice(0, 4) : []; }
   }
   const nGps = me.items.filter((x) => x.lat).length, nPlace = me.groups.filter((x) => x.byPlace).length;
-  const info = only ? `고른 ${metas.length}장 중 이 가게 근처(150m)에서 찍은 사진 ${me.items.length}장이에요. 최근 것부터, 사진을 누르면 구도를 잡거나 뺄 수 있어요.`
-    : `사진 ${me.items.length}장 · ${me.groups.length}묶음${nPlace ? ` · 가게 앞에서 찍은 사진은 날짜가 달라도 가게별로 모았어요(${nPlace}곳)` : nGps ? ` · 위치 있는 사진은 가까운 가게를 추천해요` : " · 사진에 위치가 없어서 가게를 직접 찾아 주세요"}. 사진을 누르면 구도를 잡거나 뺄 수 있어요.`;
+  const info = only ? `고른 ${metas.length}장 중 이 가게 근처(150m)에서 찍은 사진 ${me.items.length}장이에요. 최근 것부터, 사진을 누르면 구도를 잡거나 뺄 수 있고, 꾹 눌러 끌면 순서를 바꿔요(첫 장이 대표).`
+    : `사진 ${me.items.length}장 · ${me.groups.length}묶음${nPlace ? ` · 가게 앞에서 찍은 사진은 날짜가 달라도 가게별로 모았어요(${nPlace}곳)` : nGps ? ` · 위치 있는 사진은 가까운 가게를 추천해요` : " · 사진에 위치가 없어서 가게를 직접 찾아 주세요"}. 사진을 누르면 구도를 잡거나 뺄 수 있고, 꾹 눌러 끌면 순서를 바꿔요.`;
   wrap.innerHTML = `<div class="bulkhead"><h3>${title}</h3><button data-bclose>닫기</button></div>
     <div class="bulkinfo">${info}</div>
     <div class="bulkbody"></div><div class="bulkfoot"><button data-bgo></button></div>`;
@@ -1813,7 +1817,7 @@ function bulkGroup(i) {
   el.classList.toggle("skip", g.skip);
   const room = g.place ? Math.max(0, MAX_PHOTOS - photoNames(g.place).length) : MAX_PHOTOS;
   el.innerHTML = `<div class="bghead"><b>${bulkTitle(g)}</b><span>${n}장${g.place && n > room ? ` · ${room}장까지` : ""}</span><button data-bskip>${g.skip ? "되살리기" : "건너뛰기"}</button></div>
-    <div class="bthumbs">${g.items.map((it, j) => `<button class="bthumb${it.off ? " off" : ""}${it.crop && !it.off ? " cropped" : ""}" data-bt="${j}" aria-label="사진 ${j + 1} 구도 잡기"><img src="${it.thumb}" alt=""></button>`).join("")}</div>
+    <div class="bthumbs${!g.place || !photoNames(g.place).length ? " rep" : ""}">${g.items.map((it, j) => `<button class="bthumb${it.off ? " off" : ""}${it.crop && !it.off ? " cropped" : ""}" data-bt="${j}" aria-label="사진 ${j + 1} 구도 잡기"><img src="${it.thumb}" alt=""></button>`).join("")}</div>
     ${g.place ? `<div class="bpick"><span>📍 <b>${esc(g.place.name)}</b><small>${bulkArea(g.place)}${bulkHave(g.place)}</small></span><button data-bchange>바꾸기</button></div>`
       : `<div class="bsugg">${(g.sugg || []).map((x) => `<button data-bp="${x.p.id}">${esc(x.p.name)}<small>${Math.round(x.d * 1000)}m${bulkHave(x.p)}</small></button>`).join("")}</div>
       <input class="bsearch" placeholder="가게 이름이나 동네로 찾기" value="${esc(g.q)}" enterkeyhint="search"><div class="bres">${bulkResults(g.q)}</div>`}`;
@@ -1863,6 +1867,7 @@ document.addEventListener("click", (e) => {
   const i = +gEl.dataset.g, g = bulk.groups[i];
   const th = t.closest("[data-bt]"), pb = t.closest("[data-bp]");
   if (th) {
+    if (pdragJust) return;   // 순서 바꾸려고 끌고 놓은 것
     const it = g.items[+th.dataset.bt];
     cropSquare(it.file, "", "이 사진 빼기").then(async (b) => {
       if (!bulk || bulk.groups[i] !== g) return;
@@ -1913,17 +1918,22 @@ async function deletePhoto(p, v) {
   toast("사진을 지웠어요"); if (state.selected === p) renderDetail(p);
 }
 // 내 사진 순서 바꾸기: 폰은 꾹(0.35초) 누른 뒤 끌기, PC는 그냥 끌기. 놓으면 says.photo 순서 저장 (첫 장이 대표)
+// 사진 한꺼번에 올리기의 썸네일(.bthumb)도 같은 방식으로 끌어서 순서를 바꿈 (놓으면 그 묶음의 items 순서만 바꿈, 저장은 올릴 때)
 let pdrag = null, pdragTimer = 0, pdragJust = false;
-const pthumbList = (box) => [...box.querySelectorAll(".pthumb[data-v]")];
+const pthumbSel = (bulk) => (bulk ? ".bthumb[data-bt]" : ".pthumb[data-v]");
+const pthumbList = (box, bulk) => [...box.querySelectorAll(pthumbSel(bulk))];
 function pdragBegin() {
   if (!pdrag) return;
   pdrag.on = true; pdrag.el.classList.add("lift"); pdrag.box.classList.add("sorting");
   if (navigator.vibrate) navigator.vibrate(10);
 }
 document.addEventListener("pointerdown", (e) => {
-  const el = e.target.closest && e.target.closest("#pDetail .pthumbs .pthumb[data-v]");
-  if (!el || e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
-  pdrag = { el, box: el.parentElement, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse", on: false };
+  if (!e.target.closest || (e.pointerType === "mouse" && e.button !== 0)) return;
+  let el = e.target.closest("#pDetail .pthumbs .pthumb[data-v]"), isBulk = false;
+  if (el && e.target.closest("button")) return;
+  if (!el && bulk && !bulk.busy) { el = e.target.closest(".bulkwrap .bthumbs .bthumb[data-bt]"); isBulk = !!el; }
+  if (!el) return;
+  pdrag = { el, box: el.parentElement, bulk: isBulk, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse", on: false };
   if (pdrag.touch) pdragTimer = setTimeout(pdragBegin, 350);
 });
 addEventListener("pointermove", (e) => {
@@ -1935,9 +1945,9 @@ addEventListener("pointermove", (e) => {
     pdragBegin();
   }
   const t = document.elementFromPoint(e.clientX, e.clientY);
-  const over = t && t.closest(".pthumb[data-v]");
+  const over = t && t.closest(pthumbSel(pdrag.bulk));
   if (over && over !== pdrag.el && over.parentElement === pdrag.box) {
-    const list = pthumbList(pdrag.box), a = list.indexOf(pdrag.el), b = list.indexOf(over);
+    const list = pthumbList(pdrag.box, pdrag.bulk), a = list.indexOf(pdrag.el), b = list.indexOf(over);
     over[a < b ? "after" : "before"](pdrag.el);
   }
 });
@@ -1945,10 +1955,18 @@ document.addEventListener("touchmove", (e) => { if (pdrag && pdrag.on) e.prevent
 function pdragEnd() {
   clearTimeout(pdragTimer);
   if (!pdrag) return;
-  const { on, el, box } = pdrag; pdrag = null;
+  const { on, el, box, bulk: isBulk } = pdrag; pdrag = null;
   el.classList.remove("lift"); box.classList.remove("sorting");
-  const p = state.selected; if (!on || !p) return;
+  if (!on) return;
   pdragJust = true; setTimeout(() => (pdragJust = false), 0);   // 끌고 놓은 건 누른 걸로 치지 않음
+  if (isBulk) {
+    const gEl = box.closest(".bgroup"), i = gEl ? +gEl.dataset.g : -1, g = bulk && bulk.groups[i];
+    if (!g) return;
+    g.items = pthumbList(box, true).map((x) => g.items[+x.dataset.bt]);
+    bulkGroup(i); bulkFoot();
+    return;
+  }
+  const p = state.selected; if (!p) return;
   const order = pthumbList(box).map((x) => x.dataset.v);
   if (order.join() === photoNames(p).join()) return;
   savePhotoList(p, order).then((ok) => { toast(ok ? "사진 순서를 바꿨어요" : "순서를 저장하지 못했어요"); if (state.selected === p) renderDetail(p); });
