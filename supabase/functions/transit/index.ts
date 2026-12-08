@@ -16,6 +16,42 @@ const cors = (origin: string | null) => ({
   "Vary": "Origin",
 });
 
+// 네이버 지도 공유 링크 → 가게. naver.me 짧은 주소는 따라가서 최종 주소의 /place/123 를 읽는다.
+// 네이버 주소만 받음 (다른 곳으로 요청을 보내는 데 쓰이지 않게)
+const NAVER_HOST = /^(naver\.me|(m\.)?map\.naver\.com|(m\.|pcmap\.)?place\.naver\.com)$/;
+const PLACE_ID = /(?:\/(?:place|restaurant|cafe|bakery|bar|food|accommodation|hairshop|hospital)\/|[?&](?:id|placeId|pinId)=)(\d{5,})/;
+const MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+async function placeLink(text: string) {
+  const m = text.match(/https?:\/\/[^\s"'<>]+/);
+  if (!m) return { ok: false, error: "no-link" };
+  let url: URL;
+  try { url = new URL(m[0]); } catch { return { ok: false, error: "no-link" }; }
+  if (!NAVER_HOST.test(url.hostname)) return { ok: false, error: "not-naver" };
+  let id = url.href.match(PLACE_ID)?.[1];
+  try {
+    if (!id) {   // 짧은 주소: 한 번에 한 단계씩 따라감 (네이버 밖으로 나가면 멈춤)
+      let cur = url.href;
+      for (let i = 0; i < 5 && !id; i++) {
+        const r = await fetch(cur, { redirect: "manual", headers: { "User-Agent": MOBILE_UA } });
+        const loc = r.headers.get("location");
+        if (!loc) { id = (await r.text()).match(PLACE_ID)?.[1]; break; }
+        const next = new URL(loc, cur);
+        id = next.href.match(PLACE_ID)?.[1];
+        if (!NAVER_HOST.test(next.hostname)) break;
+        cur = next.href;
+      }
+    }
+    if (!id) return { ok: false, error: "no-place" };
+    const html = await (await fetch(`https://m.place.naver.com/place/${id}/home`, { headers: { "User-Agent": MOBILE_UA, "Accept-Language": "ko-KR,ko;q=0.9" } })).text();
+    const base = html.indexOf(`"PlaceDetailBase:${id}"`);
+    const name = base >= 0 ? html.slice(base, base + 600).match(/"name":"((?:[^"\\]|\\.)*)"/)?.[1] : undefined;
+    const addr = html.match(/"roadAddress":"((?:[^"\\]|\\.)*)"/)?.[1];
+    return { ok: true, id, name: name ? JSON.parse(`"${name}"`) : "", addr: addr ? JSON.parse(`"${addr}"`) : "" };
+  } catch (e) {
+    return id ? { ok: true, id, name: "", addr: "" } : { ok: false, error: String(e) };
+  }
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
@@ -23,7 +59,9 @@ Deno.serve(async (req) => {
   if (ALLOW.length && (!origin || !ALLOW.includes(origin))) return new Response("forbidden", { status: 403 });
 
   const u = new URL(req.url);
-  const start = u.searchParams.get("start") ?? "", goal = u.searchParams.get("goal") ?? "";
+  // ?link=네이버 지도 공유 링크 → 가게 번호·이름·주소 (사진을 먼저 올릴 때, 아직 앱에 없는 가게)
+  if (u.searchParams.has("link")) return Response.json(await placeLink(u.searchParams.get("link") ?? ""), { headers: cors(origin) });
+  const start =u.searchParams.get("start") ?? "", goal = u.searchParams.get("goal") ?? "";
   if (!COORD.test(start) || !COORD.test(goal)) {
     return Response.json({ ok: false, error: "start/goal = lng,lat" }, { status: 400, headers: cors(origin) });
   }

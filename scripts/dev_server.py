@@ -66,6 +66,44 @@ def naver_transit(start, goal, when=None):
     return summarize(json.loads(r.stdout))
 
 
+NAVER_HOST = re.compile(r"^(naver\.me|(m\.)?map\.naver\.com|(m\.|pcmap\.)?place\.naver\.com)$")
+PLACE_ID = re.compile(r"(?:/(?:place|restaurant|cafe|bakery|bar|food|accommodation|hairshop|hospital)/|[?&](?:id|placeId|pinId)=)(\d{5,})")
+MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+
+def curl_get(url, follow=False):
+    args = ["curl", "-s", "--max-time", "15", "--proto", "=https", "-A", MOBILE_UA, "-H", "Accept-Language: ko-KR,ko;q=0.9",
+            "-w", "\n%{url_effective}"]
+    if follow:
+        args += ["-L", "--max-redirs", "5"]
+    r = subprocess.run(args + [url], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    body, _, final = r.stdout.rpartition("\n")
+    return body, final
+
+
+def place_link(text):
+    """네이버 지도 공유 링크 → 가게 번호·이름·주소 (Supabase 함수 transit 의 ?link= 와 같은 일)"""
+    m = re.search(r"https?://[^\s\"'<>]+", text)
+    if not m:
+        return {"ok": False, "error": "no-link"}
+    url = m.group(0)
+    if not NAVER_HOST.match(urllib.parse.urlparse(url).hostname or ""):
+        return {"ok": False, "error": "not-naver"}
+    hit = PLACE_ID.search(url)
+    if not hit:
+        body, final = curl_get(url, follow=True)
+        hit = PLACE_ID.search(final) or PLACE_ID.search(body)
+    if not hit:
+        return {"ok": False, "error": "no-place"}
+    sid = hit.group(1)
+    html, _ = curl_get(f"https://m.place.naver.com/place/{sid}/home", follow=True)
+    i = html.find(f'"PlaceDetailBase:{sid}"')
+    name = re.search(r'"name":"((?:[^"\\]|\\.)*)"', html[i:i + 600]) if i >= 0 else None
+    addr = re.search(r'"roadAddress":"((?:[^"\\]|\\.)*)"', html)
+    return {"ok": True, "id": sid, "name": json.loads(f'"{name.group(1)}"') if name else "",
+            "addr": json.loads(f'"{addr.group(1)}"') if addr else ""}
+
+
 def sync_status():
     running = sync_proc is not None and sync_proc.poll() is None
     lines = SYNC_LOG.read_text(encoding="utf-8", errors="replace").splitlines() if SYNC_LOG.exists() else []
@@ -142,6 +180,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if u.path == "/api/sync":
             return self._json(200, sync_status())
+        if u.path == "/api/placelink":
+            try:
+                return self._json(200, place_link((urllib.parse.parse_qs(u.query).get("link") or [""])[0]))
+            except Exception as e:  # noqa: BLE001
+                return self._json(502, {"ok": False, "error": type(e).__name__})
         if u.path == "/api/transit":
             q = urllib.parse.parse_qs(u.query)
             start, goal = (q.get("start") or [""])[0], (q.get("goal") or [""])[0]

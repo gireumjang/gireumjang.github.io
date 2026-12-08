@@ -542,6 +542,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .bsearch { width: 100%; height: 40px; border-radius: 10px; background: var(--fill); padding: 0 12px; font-size: 16px; outline: none; }
 .bres { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .bres:empty { display: none; }
+.bhint { color: var(--label2); padding: 4px; font-size: 13px; line-height: 1.45; }
+.bhint b { color: var(--label); }
+.bres .bnew { background: var(--tier2-soft); }
+.bnew em { display: block; font-style: normal; font-weight: 400; font-size: 12px; color: var(--label2); margin-top: 4px; line-height: 1.4; }
 .bpick { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--tier2-soft); font-size: 15px; }
 .bpick > span { flex: 1; min-width: 0; }
 .bpick button { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--cell); font-size: 13px; font-weight: 600; color: var(--pin); }
@@ -1818,15 +1822,38 @@ function bulkGroup(i) {
   const room = g.place ? Math.max(0, MAX_PHOTOS - photoNames(g.place).length) : MAX_PHOTOS;
   el.innerHTML = `<div class="bghead"><b>${bulkTitle(g)}</b><span>${n}장${g.place && n > room ? ` · ${room}장까지` : ""}</span><button data-bskip>${g.skip ? "되살리기" : "건너뛰기"}</button></div>
     <div class="bthumbs${!g.place || !photoNames(g.place).length ? " rep" : ""}">${g.items.map((it, j) => `<button class="bthumb${it.off ? " off" : ""}${it.crop && !it.off ? " cropped" : ""}" data-bt="${j}" aria-label="사진 ${j + 1} 구도 잡기"><img src="${it.thumb}" alt=""></button>`).join("")}</div>
-    ${g.place ? `<div class="bpick"><span>📍 <b>${esc(g.place.name)}</b><small>${bulkArea(g.place)}${bulkHave(g.place)}</small></span><button data-bchange>바꾸기</button></div>`
+    ${g.place ? `<div class="bpick"><span>📍 <b>${esc(g.place.name)}</b><small>${g.place.pending ? "새 가게 · 동기화가 끝나면 지도에 나와요" : bulkArea(g.place) + bulkHave(g.place)}</small></span><button data-bchange>바꾸기</button></div>`
       : `<div class="bsugg">${(g.sugg || []).map((x) => `<button data-bp="${x.p.id}">${esc(x.p.name)}<small>${Math.round(x.d * 1000)}m${bulkHave(x.p)}</small></button>`).join("")}</div>
-      <input class="bsearch" placeholder="가게 이름이나 동네로 찾기" value="${esc(g.q)}" enterkeyhint="search"><div class="bres">${bulkResults(g.q)}</div>`}`;
+      <input class="bsearch" placeholder="가게 이름·동네, 또는 네이버 지도 링크" value="${esc(g.q)}" enterkeyhint="search"><div class="bres">${bulkResults(g)}</div>`}`;
 }
-function bulkResults(q) {
-  const ws = String(q || "").toLowerCase().split(/\s+/).filter(Boolean); if (!ws.length) return "";
+// 방금 네이버에 저장해서 아직 앱에 없는 가게: 네이버 지도 공유 링크를 붙여 넣으면 가게 번호를 알아내 사진부터 올림
+// (앱의 가게 id = 네이버 가게 번호라, 동기화로 가게가 들어오면 사진이 이미 붙어 있음)
+const NAVER_LINK = /https?:\/\/(naver\.me|(m\.)?map\.naver\.com|(m\.|pcmap\.)?place\.naver\.com)\//;
+const BULK_NOHIT = `<small class="bhint">맞는 가게가 없어요. 방금 네이버에 저장한 곳이면 네이버 지도에서 <b>공유 → 링크 복사</b> 후 여기 붙여 넣어 주세요</small>`;
+function bulkResults(g) {
+  if (g.link) {
+    const L = g.link;
+    if (L.wait) return `<small class="bhint">네이버에서 가게 찾는 중…</small>`;
+    if (!L.ok) return `<small class="bhint">${L.error === "not-naver" ? "네이버 지도 링크만 돼요" : "링크에서 가게를 못 찾았어요. 네이버 지도에서 가게를 열고 공유 → 링크 복사로 다시 해 주세요"}</small>`;
+    const have = places.find((p) => p.id === L.id);
+    if (have) return `<button data-bp="${have.id}">${esc(have.name)}<small>${bulkArea(have)}${bulkHave(have)}</small></button>`;
+    return `<button class="bnew" data-bnew>📍 ${esc(L.name || "이름 모르는 가게")}<small>${esc(L.addr || "")}</small>
+      <em>아직 앱에 없는 가게예요. 네이버에 저장한 곳이 맞으면 눌러 주세요 — 사진을 먼저 올리고, 동기화가 끝나면 지도에 나와요</em></button>`;
+  }
+  const ws = String(g.q || "").toLowerCase().split(/\s+/).filter(Boolean); if (!ws.length) return "";
   const hits = places.filter((p) => ws.every((w) => p.hay.includes(w)));
   hits.sort((a, b) => (b.name.toLowerCase().includes(ws[0]) ? 1 : 0) - (a.name.toLowerCase().includes(ws[0]) ? 1 : 0));
-  return hits.slice(0, 6).map((p) => `<button data-bp="${p.id}">${esc(p.name)}<small>${bulkArea(p)}${bulkHave(p)}</small></button>`).join("") || `<small style="color:var(--label2);padding:4px">맞는 가게가 없어요</small>`;
+  return hits.slice(0, 6).map((p) => `<button data-bp="${p.id}">${esc(p.name)}<small>${bulkArea(p)}${bulkHave(p)}</small></button>`).join("") || BULK_NOHIT;
+}
+const placeLinkApi = () => { const t = transitProxy(); return t === "/api/transit" ? "/api/placelink" : t; };
+async function bulkLookup(g, i, text) {
+  const api = placeLinkApi(), L = (g.link = { wait: true, text });
+  const show = () => { const el = bulk && bulk.groups[i] === g && bulk.wrap.querySelector(`.bgroup[data-g="${i}"] .bres`); if (el) el.innerHTML = bulkResults(g); };
+  show();
+  let r = { ok: false };
+  try { if (api) r = await (await fetch(`${api}?link=${encodeURIComponent(text)}`)).json(); } catch {}
+  if (g.link !== L) return;   // 그사이 다른 걸 붙여 넣음
+  g.link = r; show();
 }
 function bulkPlan() {   // 가게별로 올릴 사진 (가게당 남은 자리만큼)
   const by = new Map();
@@ -1855,8 +1882,11 @@ async function bulkUpload() {
     if (r < 0) fail += blobs.length; else { ok += r; fail += blobs.length - r; }
   }
   bulk.busy = false;
+  const fresh = [...by.keys()].filter((p) => p.pending).length;
   toast(fail ? `${ok}장 올렸어요 · ${fail}장은 실패했어요` : `${by.size}곳에 사진 ${ok}장을 올렸어요`);
   bulkClose(); refresh(); if (state.selected) renderDetail(state.selected);
+  // 아직 앱에 없는 가게에 올렸으면 바로 동기화 → 가게가 들어오면 사진이 붙어서 나옴
+  if (fresh && ok) setTimeout(() => (sync.running ? toast("동기화가 끝나면 새 가게가 사진과 함께 지도에 나와요") : startSync()), 1800);
 }
 document.addEventListener("click", (e) => {
   if (!bulk || !e.target.closest || !e.target.closest(".bulkwrap")) return;
@@ -1879,7 +1909,13 @@ document.addEventListener("click", (e) => {
   }
   else if (t.closest("[data-bskip]")) g.skip = !g.skip;
   else if (t.closest("[data-bchange]")) g.place = null;
-  else if (pb) { g.place = places.find((p) => p.id === pb.dataset.bp) || null; g.q = ""; }
+  else if (pb) { g.place = places.find((p) => p.id === pb.dataset.bp) || null; g.q = ""; g.link = null; }
+  else if (t.closest("[data-bnew]") && g.link && g.link.ok) {
+    // 같은 새 가게를 여러 묶음에서 골라도 한 가게로 (bulkPlan 이 가게 객체로 묶음)
+    const L = g.link; bulk.fresh = bulk.fresh || {};
+    g.place = bulk.fresh[L.id] = bulk.fresh[L.id] || { id: L.id, name: L.name || "새 가게", addr: L.addr || "", pending: true };
+    g.q = ""; g.link = null;
+  }
   else return;
   bulkGroup(i); bulkFoot();
   if (t.closest("[data-bchange]")) { const s2 = gEl.querySelector(".bsearch"); if (s2 && !IS_MOBILE) s2.focus(); }
@@ -1887,7 +1923,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   if (!bulk || !e.target.classList || !e.target.classList.contains("bsearch")) return;
   const gEl = e.target.closest(".bgroup"), g = bulk.groups[+gEl.dataset.g];
-  g.q = e.target.value; gEl.querySelector(".bres").innerHTML = bulkResults(g.q);
+  g.q = e.target.value;
+  const m = g.q.match(NAVER_LINK);
+  if (m) { if (!g.link || g.link.text !== g.q) bulkLookup(g, +gEl.dataset.g, g.q); return; }
+  g.link = null; gEl.querySelector(".bres").innerHTML = bulkResults(g);
 });
 async function recropPhoto(p, v) {
   let src = null, hasOrig = false;
