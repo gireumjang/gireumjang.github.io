@@ -561,20 +561,33 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .whenhead span { font-size: 15px; font-weight: 600; color: var(--pin); }
 .dstrip { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .dstrip::-webkit-scrollbar { display: none; }
-.dday { flex: none; width: 50px; height: 62px; border-radius: 14px; background: var(--cell); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  scroll-snap-align: start; transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
-.dday small { font-size: 11px; font-weight: 600; color: var(--label2); }
-.dday b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dday.sat small { color: var(--pin); } .dday.sun small { color: #ff3b30; }
-.dday.on { background: var(--pin); color: #fff; transform: scale(1.04); }
-.dday.on small { color: rgba(255,255,255,.85); }
-.dday.none { width: auto; padding: 0 12px; }
-.dday.none b { font-size: 14px; }
-.dday:active, .dtime:active { transform: scale(.94); }
-.tstrip { margin-top: 6px; }
-.dtime { flex: none; height: 36px; padding: 0 13px; border-radius: 999px; background: var(--cell); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
-  scroll-snap-align: start; transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
-.dtime.on { background: var(--pin); color: #fff; font-weight: 600; }
+/* 날짜는 한 달 달력 (‹ › 로 달 넘김) */
+.cal { background: var(--cell); border-radius: 14px; padding: 6px 8px 8px; }
+.calhead { display: flex; align-items: center; justify-content: space-between; padding: 0 0 4px; }
+.calhead b { font-size: 16px; font-weight: 600; }
+.calnav { width: 40px; height: 36px; font-size: 26px; line-height: 1; color: var(--pin); border-radius: 10px; }
+.calnav:disabled { color: var(--label3); opacity: .5; cursor: default; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+.calw { font-size: 12px; font-weight: 600; color: var(--label2); padding: 2px 0 4px; }
+.calw.sun, .cday.sun { color: #ff3b30; } .calw.sat, .cday.sat { color: var(--pin); }
+.cday { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; font-size: 17px; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center;
+  transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
+.cday.today { font-weight: 700; }
+.cday.today::after { content: ""; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.cday.on { background: var(--pin); color: #fff; font-weight: 600; }
+.cday:disabled { color: var(--label3); opacity: .45; cursor: default; }
+.calnone { display: block; margin: 6px auto 0; height: 32px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--label2); background: var(--fill); }
+.calnone.on { background: var(--pin); color: #fff; font-weight: 600; }
+.cday:not(:disabled):active, .calnone:active, .thour:active { transform: scale(.92); }
+/* 시간: [오전|오후] [정각|30분] + 시 칸 6×2 */
+.tpick { background: var(--cell); border-radius: 14px; padding: 8px; margin-top: 8px; }
+.trow { display: flex; gap: 8px; }
+.trow .seg { flex: 1; margin: 0 0 8px; }
+.trow .seg button { height: 32px; font-size: 15px; }
+.tgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.thour { height: 38px; border-radius: 10px; background: var(--fill); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
+  transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
+.thour.on { background: var(--pin); color: #fff; font-weight: 600; }
 .vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .vchips .vwant { margin: 0; }
 .vwant.when { background: rgba(0,122,255,.12); color: var(--pin); }
@@ -761,8 +774,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
     <div class="field" style="margin-top:8px"><input id="vWant" placeholder="먹고 싶은 것 (예: 도루묵) · 비우면 전체" maxlength="20" enterkeyhint="done"></div>
     <div class="vwanthint" id="vWantHint"></div>
     <div class="whenhead"><b>언제</b><span id="vWhenTxt"></span></div>
-    <div class="dstrip" id="vDays"></div>
-    <div class="dstrip tstrip" id="vTimes"></div>
+    <div class="cal" id="vDays"></div>
+    <div class="tpick" id="vTimes"></div>
     <div class="vwanthint">그날 쉬는 곳은 빼고, 그 시간에 맞춰 이동시간을 계산해요</div>
     <div class="stepper"><span>모일 인원 (나 포함)</span><div><button id="vMinus" aria-label="한 명 줄이기">−</button><b id="vSize">4명</b><button id="vPlus" aria-label="한 명 늘리기">+</button></div></div>
     <div class="msg" id="vNewMsg"></div>
@@ -777,8 +790,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
     <h3>🗓️ 약속 만들기</h3>
     <p id="planFor"></p>
     <div class="whenhead"><b>언제</b><span id="mWhenTxt"></span></div>
-    <div class="dstrip" id="mDays"></div>
-    <div class="dstrip tstrip" id="mTimes"></div>
+    <div class="cal" id="mDays"></div>
+    <div class="tpick" id="mTimes"></div>
     <div class="field" style="margin-top:14px"><input id="mWho" placeholder="누구와 (예: 지영, 민수)" maxlength="40" enterkeyhint="next"></div>
     <div class="field" style="margin-top:8px"><input id="mNote" placeholder="메모 (예: 7시 4명 예약함) · 비워도 돼요" maxlength="80" enterkeyhint="done"></div>
     <div class="msg" id="mMsg"></div>
@@ -2926,27 +2939,54 @@ $("#vBody").addEventListener("input", (e) => { if (e.target.id === "vLoc" && VS.
 let vSize = 4;
 // 날짜는 오늘부터 며칠 뒤인지(null = 안 정함), 시간은 'HH:MM'
 let vDay, vTime = "19:00";
-const TIMES = Array.from({ length: 25 }, (_, i) => { const m = 11 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; });
 const dayAt = (n) => { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + n); return t; };
 function meetAtOf() {
   if (vDay == null) return null;
   const t = dayAt(vDay), [h, m] = vTime.split(":").map(Number); t.setHours(h, m); return t;
 }
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-const dayChips = (sel, n) => Array.from({ length: n }, (_, i) => { const t = dayAt(i), w = t.getDay();
-  return `<button class="dday ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${sel === i ? "on" : ""}" data-day="${i}"><small>${i === 0 ? "오늘" : i === 1 ? "내일" : t.getDate() === 1 ? `${t.getMonth() + 1}월` : DOW[w]}</small><b>${t.getDate()}</b></button>`; }).join("");
-const timeChips = (sel) => TIMES.map((x) => { const h = +x.slice(0, 2);
-  return `<button class="dtime ${sel === x ? "on" : ""}" data-time="${x}">${h < 12 ? "오전" : "오후"} ${h > 12 ? h - 12 : h}:${x.slice(3)}</button>`; }).join("");
-const centerOn = (...els) => requestAnimationFrame(() => { for (const el of els) if (el) el.parentNode.scrollLeft = el.offsetLeft - el.parentNode.clientWidth / 2 + el.offsetWidth / 2; });
+// 날짜 고르기: 한 달 달력. 오늘부터 CAL_DAYS일 안만 누를 수 있음. calM = 보이는 달(이번 달에서 몇 달 뒤)
+const CAL_DAYS = 120, calM = { v: 0, m: 0 };
+const monthsAhead = (n) => { const a = dayAt(0), b = dayAt(n); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
+function calHTML(key, sel, none) {
+  const now = dayAt(0), maxM = monthsAhead(CAL_DAYS - 1);
+  calM[key] = Math.max(0, Math.min(maxM, calM[key]));
+  const first = new Date(now.getFullYear(), now.getMonth() + calM[key], 1), y = first.getFullYear(), mo = first.getMonth();
+  let h = `<div class="calhead"><button class="calnav" data-cal="-1" aria-label="이전 달" ${calM[key] <= 0 ? "disabled" : ""}>‹</button><b>${y !== now.getFullYear() ? `${y}년 ` : ""}${mo + 1}월</b><button class="calnav" data-cal="1" aria-label="다음 달" ${calM[key] >= maxM ? "disabled" : ""}>›</button></div><div class="calgrid">`;
+  h += DOW.map((d, i) => `<span class="calw ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${d}</span>`).join("");
+  h += "<span></span>".repeat(first.getDay());
+  for (let d = 1, nd = new Date(y, mo + 1, 0).getDate(); d <= nd; d++) {
+    const t = new Date(y, mo, d), n = Math.round((t - now) / 864e5), w = t.getDay();
+    h += `<button class="cday ${w === 0 ? "sun" : w === 6 ? "sat" : ""} ${n === 0 ? "today" : ""} ${sel === n ? "on" : ""}" ${n >= 0 && n < CAL_DAYS ? `data-day="${n}"` : "disabled"}>${d}</button>`;
+  }
+  h += "</div>";
+  if (none) h += `<button class="calnone ${sel == null ? "on" : ""}" data-day="">날짜 안 정함</button>`;
+  return h;
+}
+// 달 넘김(data-cal)이면 true
+const calNav = (key, e) => { const b = e.target.closest("[data-cal]"); if (!b || b.disabled) return false; calM[key] += +b.dataset.cal; return true; };
+// 시간 고르기: [오전|오후] [정각|30분] + 시(12·1~11) 칸. 버튼마다 눌렀을 때의 'HH:MM'을 data-time에 담음
+function timePick(sel) {
+  const [h, m] = sel.split(":").map(Number), pm = h >= 12, mm = m ? "30" : "00";
+  const T = (H, M) => `${String(H).padStart(2, "0")}:${M}`;
+  const b = (on, v, txt, cls = "") => `<button class="${cls} ${on ? "on" : ""}" data-time="${v}">${txt}</button>`;
+  return `<div class="trow"><div class="seg">${b(!pm, T(h % 12, mm), "오전")}${b(pm, T(h % 12 + 12, mm), "오후")}</div>`
+    + `<div class="seg">${b(!m, T(h, "00"), "정각")}${b(!!m, T(h, "30"), "30분")}</div></div>`
+    + `<div class="tgrid">${Array.from({ length: 12 }, (_, k) => b(h % 12 === k, T(k + (pm ? 12 : 0), mm), `${k || 12}시`, "thour")).join("")}</div>`;
+}
 function renderWhen(scroll) {
-  $("#vDays").innerHTML = `<button class="dday none ${vDay == null ? "on" : ""}" data-day=""><b>안 정함</b></button>` + dayChips(vDay, 21);
-  $("#vTimes").innerHTML = timeChips(vTime);
+  if (scroll) calM.v = vDay == null ? 0 : monthsAhead(vDay);
+  $("#vDays").innerHTML = calHTML("v", vDay, true);
+  $("#vTimes").innerHTML = timePick(vTime);
   $("#vTimes").style.display = vDay == null ? "none" : "";
   const m = meetAtOf();
   $("#vWhenTxt").textContent = m ? fmtWhen(m.toISOString()) : "날짜 없이 장소만 정해요";
-  if (scroll) centerOn($("#vDays .on"), $("#vTimes .on"));
 }
-$("#vDays").addEventListener("click", (e) => { const b = e.target.closest("[data-day]"); if (!b) return; vDay = b.dataset.day === "" ? null : +b.dataset.day; renderWhen(); });
+$("#vDays").addEventListener("click", (e) => {
+  if (calNav("v", e)) return renderWhen();
+  const b = e.target.closest("[data-day]"); if (!b) return;
+  const was = vDay; vDay = b.dataset.day === "" ? null : +b.dataset.day; renderWhen(was == null && vDay != null);
+});
 $("#vTimes").addEventListener("click", (e) => { const b = e.target.closest("[data-time]"); if (!b) return; vTime = b.dataset.time; renderWhen(); });
 vDay = new Date().getHours() >= 17 ? 1 : 0; renderWhen();
 const VSTAT = { gather: "모으는 중", computing: "후보 고르는 중", voting: "투표 중", closed: "끝남" };
@@ -2993,13 +3033,16 @@ const ymdKST = (t) => kst(t.getTime()).slice(0, 10);
 let mDay = 0, mTime = "19:00", mPlace = null;
 const planOn = () => $("#planPage").classList.contains("on");
 function renderPlanWhen(scroll) {
-  $("#mDays").innerHTML = dayChips(mDay, 60);
-  $("#mTimes").innerHTML = timeChips(mTime);
+  if (scroll) calM.m = monthsAhead(mDay);
+  $("#mDays").innerHTML = calHTML("m", mDay);
+  $("#mTimes").innerHTML = timePick(mTime);
   const t = dayAt(mDay), [h, m] = mTime.split(":").map(Number); t.setHours(h, m);
   $("#mWhenTxt").textContent = fmtWhen(t.toISOString());
-  if (scroll) centerOn($("#mDays .on"), $("#mTimes .on"));
 }
-$("#mDays").addEventListener("click", (e) => { const b = e.target.closest("[data-day]"); if (!b) return; mDay = +b.dataset.day; renderPlanWhen(); });
+$("#mDays").addEventListener("click", (e) => {
+  if (calNav("m", e)) return renderPlanWhen();
+  const b = e.target.closest("[data-day]"); if (!b) return; mDay = +b.dataset.day; renderPlanWhen();
+});
 $("#mTimes").addEventListener("click", (e) => { const b = e.target.closest("[data-time]"); if (!b) return; mTime = b.dataset.time; renderPlanWhen(); });
 function openPlanNew(p) {
   mPlace = p; $("#mMsg").textContent = "";
