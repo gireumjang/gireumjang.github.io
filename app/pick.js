@@ -44,5 +44,5 @@ document.addEventListener("click", (e) => {
 });
 
 
-window.Pick = { html: pickHTML };
+window.Pick = { html: pickHTML, isDrink };
 })();

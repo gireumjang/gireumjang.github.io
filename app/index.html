@@ -2411,11 +2411,11 @@ function renderDetail(p) {
     ${tr ? `<div class="transit" id="transitBox"><span style="font-size:24px">${tr.how === "걸어서" ? "🚶" : tr.how === "기차·버스" ? "🚄" : "🚇"}</span><div><div class="big">약 ${fmtMin(tr.min)}</div><small>${esc(state.me.label)}에서 ${tr.how} · ${tr.km.toFixed(1)}km · 거리로 낸 대략값</small></div></div>`
           : `<div class="transit ask"><span style="font-size:22px">🚇</span><div style="flex:1"><small>내 위치를 정하면 대중교통 시간이 나와요</small></div><button id="askLoc">위치 설정</button></div>`}
     ${t.length ? `<div class="seasonhero"><small>${state.month}월 제철 메뉴</small><div>${t.map((x) => fe(x.key, x.emoji) + " " + esc(x.via.menu || x.via.review ? x.via.text : x.key)).join("  ")}</div><p>${esc(t[0].note)}${t[0].via.menu && t[0].via.menu.price ? " · " + esc(t[0].via.menu.price) : ""}${t[0].via.review ? ` · 후기 ${t[0].via.review.count}번 언급` : ""}</p>${t[0].tip ? `<p class="tip">${esc(t[0].tip)}</p>` : ""}</div>` : ""}
-    ${p.reviewMenus && p.reviewMenus.length ? `
-    <div class="ghead">👍 사람들이 추천하는 메뉴 · 후기 언급 수</div>
-    <div class="group bars">${(() => { const max = p.reviewMenus[0].count || 1; return p.reviewMenus.map((m, i) => `
+    ${(() => { const rm = (p.reviewMenus || []).filter((m) => !Pick.isDrink(m.name)); return rm.length ? `
+    <div class="ghead">👍 후기에 많이 나온 음식 · 언급 수</div>
+    <div class="group bars">${(() => { const max = rm[0].count || 1; return rm.map((m, i) => `
       <div class="bar"><span class="bn">${i === 0 ? "🥇 " : ""}${esc(m.name)}</span><span class="bt"><i style="--w:${Math.max(6, (m.count / max) * 100).toFixed(0)}%;--d:${i * 60}ms"></i></span><span class="bc">${m.count}</span></div>`).join(""); })()}
-    </div>` : ""}
+    </div>` : ""; })()}
     ${Pick.html(p)}
     <div class="ghead">가게 정보</div>
     <div class="group">
