@@ -28,7 +28,7 @@ PORT=5180 python3 scripts/dev_server.py   # 5173을 다른 프로그램이 쓰�
 | `scripts/build_dong.py` | `data/geo_raw/HangJeongDong_ver*.geojson`(가장 최신) → `app/dong/`. 지도의 시·군·구 자료가 예전 경계라 이름 대신 동 중심점 위치로 묶음 |
 | `app/food/{음식 이름}.png` | 제철 음식 그림 53개 전부 (2026-11-25 50개는 ChatGPT 그림판을 잘라 약 120px, 11-26 가자미·대게·꼬막 160px 추가 — 검은 바탕은 지워서 투명 PNG). `index.html`의 `FOOD_IMG`에 있는 이름만 그림, 나머지는 `season.js` 이모지. 그림을 넣으면 `FOOD_IMG`에 이름 추가 |
 | `app/settle.js` | 정산(더치페이, 2026-12-10). 첫 화면 '🧾 정산'(로그인 없이) → 사람·차수(금액, 참여한 사람)를 넣으면 차수마다 N빵(100원 단위 올림) 합계가 사람별로 나오고 '결과 복사'로 카톡에 붙여 넣음 → 돈 받기는 카톡 정산 '직접 입력'. 서버 저장 없음, localStorage `settle`. 메인 스크립트와는 `window.Settle`로만 연결. 계산 테스트 `node scripts/test_settle.js`. |
-| `app/game.js` | 술자리 게임 + 안주 뽑기 (2026-12-10). 첫 화면 '🎲 술자리 게임' → 밸런스 게임 카드(폰 하나를 두고 말로 고름, 투표·기록 없음). 카테고리 6개×30문항(`Q`: 음식·돈·일·연애·초능력·곤란한 상황·🔥매운맛 — 매운맛은 처음엔 꺼 둠), 누르기·왼쪽 밀기=다음, 오른쪽=이전, 본 질문은 localStorage `game:seen`(다 보면 그 카테고리만 다시). 가게 상세 '🎲 안주 뽑기'(`pickHTML`): 그 가게 메뉴(네이버 첫 화면 최대 8개)에서 술·음료(`DRINK`·상표는 단어 단독일 때만 `BRAND`) 뺀 것이 3개 이상일 때만, 슬롯처럼 돌다 멈춤 (909/1047곳). 테스트 `node scripts/test_game.js` |
+| `app/pick.js` | 안주 뽑기 (2026-12-10). 가게 상세 '🎲 안주 뽑기'(`Pick.html(p)`): 그 가게 메뉴(네이버 첫 화면 최대 8개)에서 술·음료(`DRINK`, 상표는 단어 단독일 때만 `BRAND`)를 뺀 것이 3개 이상일 때만, 슬롯처럼 돌다 멈춤 (909/1047곳). 테스트 `node scripts/test_pick.js`. 같은 날 만든 밸런스 게임(`game.js`, 6개×30문항)은 사용자가 'UI가 짜침'이라 뺌 — 되살리려면 커밋 d3f8a1b |
 | `app/config.js` | 배포용 설정 (`transitProxy`) |
 | `scripts/sync.py` | '지금 동기화': (data/가 git 저장소면 먼저 pull) 저장 목록(raw) 다시 받기 → 새 가게·실패했던 가게만 수집 → 전화 보강 → 빌드 → `publish()`(app/ 바뀐 것만 커밋·push → 자동 배포) → `save_data()`(data/ 를 hanjeom-data 에 push) |
 | `scripts/collect_naver.py` | 저장 가게마다 네이버 플레이스 홈 1페이지 → `data/naver/{sid}.json` (메뉴·가격·후기 요약·키워드·별점·영업시간). 기본은 아직 안 받은 곳만, `--refresh`면 전부 |

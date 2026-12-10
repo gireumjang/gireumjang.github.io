@@ -626,22 +626,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .srow small { display: block; font-size: 13px; color: var(--label2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .srow em { flex: none; font-style: normal; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sempty { margin-top: 20px; text-align: center; }
-/* 술자리 게임·안주 뽑기 (game.js) */
-.gcta { background: rgba(255,59,48,.09); }
-.gcats { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
-#gamePage .chip { height: 30px; padding: 0 11px; font-size: 14px; background: var(--fill); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#gamePage .chip.on { background: var(--label); color: var(--bg); }
-.gcard { display: flex; flex-direction: column; gap: 10px; min-height: min(52vh, 440px); padding: 14px; border-radius: 22px; background: var(--cell);
-  box-shadow: 0 6px 24px rgba(0,0,0,.08); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
-.gcard.in { animation: gin .45s cubic-bezier(.32,.72,0,1) both; }
-@keyframes gin { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
-.gcat { font-size: 13px; font-weight: 600; color: var(--label2); text-align: center; }
-.ga, .gb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px 14px; border-radius: 16px; text-align: center; }
-.ga { background: rgba(255,149,0,.14); } .gb { background: rgba(0,122,255,.12); }
-.ga span, .gb span { font-size: 13px; font-weight: 800; } .ga span { color: #ff9500; } .gb span { color: var(--pin); }
-.ga b, .gb b { font-size: 24px; font-weight: 700; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
-.gvs { margin: -4px 0; text-align: center; font-size: 15px; font-weight: 800; color: var(--label3); }
-.gnav { display: flex; gap: 10px; } .gnav .vbtn { flex: 1; } .gnav .vbtn:disabled { opacity: .4; }
+/* 안주 뽑기 (pick.js) */
 .mpick { margin: 0 0 20px; }
 .mpres { display: none; margin-bottom: -2px; padding: 16px; border-radius: 14px; background: var(--cell); text-align: center; }
 .mpick.on .mpres { display: block; }
@@ -846,7 +831,6 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 </div>
 <div id="planPage" class="vpage" role="dialog" aria-label="약속"><div class="vinner" id="mBody"></div></div>
 <div id="settlePage" class="vpage" role="dialog" aria-label="정산"><div class="vinner" id="sBody"></div></div>
-<div id="gamePage" class="vpage" role="dialog" aria-label="술자리 게임"><div class="vinner" id="gBody"></div></div>
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
@@ -856,7 +840,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 <script src="types.js"></script>
 <script src="season.js"></script>
 <script src="settle.js"></script>
-<script src="game.js"></script>
+<script src="pick.js"></script>
 <script>
 (() => {
 "use strict";
@@ -2322,7 +2306,6 @@ function renderList() {
     }
     if (cloudUser) h += `<button class="nearcta vcta" id="voteCta"><span>🍻</span><div><b>약속 잡기</b><small>친구들 출발지를 모아 모두 가기 편한 3곳에 투표해요</small></div><em>›</em></button>`;
     h += `<button class="nearcta scta" id="settleCta"><span>🧾</span><div><b>정산</b><small>1차·2차 온 사람이 달라도 각자 낼 돈을 계산해요</small></div><em>›</em></button>`;
-    h += `<button class="nearcta gcta" id="gameCta"><span>🎲</span><div><b>술자리 게임</b><small>밸런스 게임 180개 · 고르고 왜 골랐는지 말하기</small></div><em>›</em></button>`;
     if (cloudUser) h += `<button class="nearcta bcta" id="bulkCta"><span>📷</span><div><b>사진 한꺼번에 올리기</b><small>앨범에서 사진을 먼저 고르고, 가게는 나중에 정해요</small></div><em>›</em></button>`;
   }
   if (!state.q && foods.some((x) => x.n)) {
@@ -2397,7 +2380,6 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.closest("#voteCta")) return openVoteNew();
   if (e.target.closest("#bulkCta")) return openBulk();
   if (e.target.closest("#settleCta")) return Settle.open();
-  if (e.target.closest("#gameCta")) return Game.open();
   const fd = e.target.closest("[data-food]"); if (fd) return setFood(state.food === fd.dataset.food ? null : fd.dataset.food);
   if (e.target.id === "foodBack") { if (history.state && history.state.food) history.back(); else { state.food = null; refresh(); } return; }
   if (e.target.closest("[data-season-all]")) { state.season = true; refresh(); $("#pList").scrollTop = 0; return; }
@@ -2434,7 +2416,7 @@ function renderDetail(p) {
     <div class="group bars">${(() => { const max = p.reviewMenus[0].count || 1; return p.reviewMenus.map((m, i) => `
       <div class="bar"><span class="bn">${i === 0 ? "🥇 " : ""}${esc(m.name)}</span><span class="bt"><i style="--w:${Math.max(6, (m.count / max) * 100).toFixed(0)}%;--d:${i * 60}ms"></i></span><span class="bc">${m.count}</span></div>`).join(""); })()}
     </div>` : ""}
-    ${Game.pickHTML(p)}
+    ${Pick.html(p)}
     <div class="ghead">가게 정보</div>
     <div class="group">
       <div class="info"><span class="ii">🏠</span><div class="iv"><small>상호</small><div>${esc(p.name)}</div></div></div>
@@ -2510,8 +2492,6 @@ addEventListener("popstate", (e) => {
   const id = e.state && e.state.detail, vid = e.state && e.state.vote, mid = e.state && e.state.plan;
   if (e.state && e.state.settle) return Settle.show();
   if (Settle.on()) Settle.hide();
-  if (e.state && e.state.game) return Game.show();
-  if (Game.on()) Game.hide();
   if (mid) { if (state.selected) select(null, true); return showPlan(mid); }
   if (planOn()) { const pp = PL && PL.p; hidePlan(); if (pp && !id && !vid) { if (voteOn()) hideVote(true); return select(pp); } }   // 약속에서 뒤로 → 그 가게 정보
   if (id) { if (voteOn()) hideVote(true); return select(places.find((x) => x.id === id) || null, true); }
@@ -2528,7 +2508,6 @@ addEventListener("keydown", (e) => {
   if ($("#voteModal").classList.contains("on")) return closeVoteNew();
   if ($("#planModal").classList.contains("on")) return closePlanNew();
   if (Settle.on()) return Settle.close();
-  if (Game.on()) return Game.close();
   if (planOn()) return closePlan();
   if (voteOn()) return closeVote();
   if (state.selected) return select(null);
@@ -3338,7 +3317,7 @@ addEventListener("hashchange", planFromHash);
 try {
   navigator.permissions && navigator.permissions.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") useGps(true); }).catch(() => {});
 } catch {}
-setTimeout(() => { const n = places.filter((p) => p.tags.length).length; if (n && !voteOn() && !planOn() && !Settle.on() && !Game.on()) toast(`🔥 ${state.month}월 제철 맛집 ${n}곳`); }, 2200);
+setTimeout(() => { const n = places.filter((p) => p.tags.length).length; if (n && !voteOn() && !planOn() && !Settle.on()) toast(`🔥 ${state.month}월 제철 맛집 ${n}곳`); }, 2200);
 })();
 </script>
 </body>
