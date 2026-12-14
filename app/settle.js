@@ -1,4 +1,4 @@
-// ---------- 정산(더치페이): 몇 명이서 + 차수(장소·금액·그 차수 인원) → 한 사람당 금액 → 카톡에 붙여 넣을 글 ----------
+// ---------- 정산(더치페이): 총 인원 + 차수(장소·금액·그 차수 인원) → 한 사람당 금액 → 카톡에 붙여 넣을 글 ----------
 // 2026-12-14 간소화: 이름 입력 없앰. 인원수만 넣고, 먼저 간 사람이 있으면 그 차수 인원만 줄임
 // 서버 저장 없음. 입력은 localStorage 'settle' (아이폰 웹앱이 잠들었다 깨면 새로 고침되므로)
 // index.html 메인 스크립트와는 window.Settle 로만 이어짐 (버튼·뒤로가기·Esc)
@@ -74,7 +74,7 @@ function render() {
   $("#sBody").innerHTML = `
     <div class="vbar dbar"><button class="back" id="sClose">‹ 지도로</button></div>
     <div class="vtitle">🧾 정산</div>
-    <div class="shero"><span>몇 명이서?</span>${step("data-cstep", c, 1, 99, true)}</div>
+    <div class="shero"><span>총 인원</span>${step("data-cstep", c, 1, 99, true)}</div>
     ${S.rounds.map(roundHTML).join("")}
     <button class="sadd" id="sRound">+ ${S.rounds.length + 1}차</button>
     <div id="sRes"></div>
@@ -128,7 +128,8 @@ page().addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.id === "sClose") return close();
   if (t.id === "sReset") { S = fresh(cnt(S.count)); save(); render(); return; }
-  if (t.dataset.cstep) { S.count = Math.max(1, Math.min(99, cnt(S.count) + +t.dataset.d)); S.rounds.forEach((r) => { if (r.n >= S.count) delete r.n; }); save(); render(); return; }
+  if (t.dataset.cstep != null) {   // data-cstep 은 값이 없어 "" → != null 로 봐야 함
+    S.count = Math.max(1, Math.min(99, cnt(S.count) + +t.dataset.d)); S.rounds.forEach((r) => { if (r.n >= S.count) delete r.n; }); save(); render(); return; }
   if (t.dataset.nstep != null) {
     const r = S.rounds[+t.dataset.nstep], c = cnt(S.count);
     r.n = Math.max(1, Math.min(c, rn(r, c) + +t.dataset.d)); if (r.n === c) delete r.n; save(); render(); return;
