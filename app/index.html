@@ -1788,8 +1788,8 @@ function saveSay(p) {
   store.set("says", says);
   clearTimeout(sayTimers[p.id]);
   sayTimers[p.id] = setTimeout(async () => {
-    const { error } = say || dish || photo ? await sb.from("says").upsert({ place_id: p.id, say, dish, updated_at: new Date().toISOString() })
-      : await sb.from("says").delete().eq("place_id", p.id);
+    // 줄을 지우지 않음: 이 기기의 사진 목록이 옛것이면 다른 기기에서 올린 사진 기록까지 같이 지워졌음 (2026-12-14)
+    const { error } = await sb.from("says").upsert({ place_id: p.id, say, dish, updated_at: new Date().toISOString() });
     if (error) toast("한마디를 저장하지 못했어요"); else renderList();
   }, 700);
 }
@@ -1797,8 +1797,14 @@ function saveSay(p) {
 const MAX_PHOTOS = 10;
 const photoNames = (p) => ((says[p.id] || {}).photo || "").split(",").filter(Boolean);
 const photoSrc = (p, v) => `${CFG.supabaseUrl}/storage/v1/object/public/photos/${encodeURIComponent(p.id)}/${v}.jpg`;
-async function savePhotoList(p, list) {
-  const cur = says[p.id] || { say: "", dish: "" }, photo = list.join(",");
+// 저장 직전에 서버 목록을 다시 읽어, 이 기기가 모르는 사진(다른 기기에서 올린 것)은 뒤에 붙여 살림. removed = 일부러 뺀 사진
+async function savePhotoList(p, list, removed = []) {
+  const { data: row, error: re } = await sb.from("says").select("say,dish,photo").eq("place_id", p.id).maybeSingle();
+  if (re) return false;
+  const cur = row ? { say: row.say || "", dish: row.dish || "" } : says[p.id] || { say: "", dish: "" };
+  const extra = ((row && row.photo) || "").split(",").filter((x) => x && !list.includes(x) && !removed.includes(x));
+  list = [...list, ...extra].slice(0, MAX_PHOTOS);
+  const photo = list.join(",");
   const { error } = cur.say || cur.dish || photo ? await sb.from("says").upsert({ place_id: p.id, say: cur.say || "", dish: cur.dish || "", photo, updated_at: new Date().toISOString() })
     : await sb.from("says").delete().eq("place_id", p.id);
   if (error) return false;
@@ -2212,7 +2218,7 @@ async function recropPhoto(p, v) {
     if (hasOrig) await putPhoto(p, nv + "_o", src);
   } catch { return toast("사진을 바꾸지 못했어요"); }
   const list = photoNames(p).map((x) => (x === v ? nv : x));
-  if (!(await savePhotoList(p, list))) return toast("사진을 바꾸지 못했어요");
+  if (!(await savePhotoList(p, list, [v]))) return toast("사진을 바꾸지 못했어요");
   sb.storage.from("photos").remove([`${p.id}/${v}.jpg`, `${p.id}/${v}_o.jpg`]).then(() => {}, () => {});
   toast(hasOrig ? "구도를 바꿨어요" : "구도를 바꿨어요 (예전에 올린 사진은 지금 보이는 범위 안에서만 옮길 수 있어요)");
   if (state.selected === p) renderDetail(p);
@@ -2220,7 +2226,7 @@ async function recropPhoto(p, v) {
 async function deletePhoto(p, v) {
   if (!confirm("이 사진을 지울까요? 되돌릴 수 없어요")) return;
   const res = await sb.storage.from("photos").remove([`${p.id}/${v}.jpg`, `${p.id}/${v}_o.jpg`]);
-  if (res.error || !(await savePhotoList(p, photoNames(p).filter((x) => x !== v)))) return toast("사진을 지우지 못했어요");
+  if (res.error || !(await savePhotoList(p, photoNames(p).filter((x) => x !== v), [v]))) return toast("사진을 지우지 못했어요");
   toast("사진을 지웠어요"); if (state.selected === p) renderDetail(p);
 }
 // 내 사진 순서 바꾸기: 폰은 꾹(0.35초) 누른 뒤 끌기, PC는 그냥 끌기. 놓으면 says.photo 순서 저장 (첫 장이 대표)
