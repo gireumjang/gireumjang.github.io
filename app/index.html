@@ -81,11 +81,13 @@ button { cursor: pointer; }
 /* ---------- map ---------- */
 /* ---------- layout: 위 메뉴 / 왼쪽 지도 / 오른쪽 목록 ---------- */
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
-.main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 38vw, 460px); }
+/* --pw = 넓은 화면 목록 칸 폭. 헤더의 시즌 키워드 상자도 같은 값을 써서 세로줄이 지도·목록 경계와 맞음 */
+:root { --pw: clamp(360px, 38vw, 460px); } body.listfocus { --pw: clamp(420px, 50vw, 680px); }
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); }
 /* 검색·내 위치(가까운 순)일 때: 목록을 넓게, 지도는 작게 */
 @media (min-width: 720px) {
   .main { transition: grid-template-columns .45s cubic-bezier(.32,.72,0,1); }
-  body.listfocus .main { grid-template-columns: minmax(0, 1fr) clamp(420px, 50vw, 680px); }
+
 }
 #mapWrap { position: relative; min-width: 0; min-height: 0; background: var(--sea); overflow: hidden; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -294,6 +296,9 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 .chip:active { transform: scale(.94); }
 .chip.on { background: var(--label); color: var(--bg); box-shadow: none; }
 .chip.season.on { background: var(--brand); color: #000; }
+/* 제철 칩 포인트 (2026-12-14): 앞에 작은 기름 방울 — 꺼져 있으면 노랑, 켜지면(노란 바탕) 검정 */
+.chip .sdrop { width: 11px; height: 11px; margin: 0 5px -1px -2px; fill: var(--brand); vertical-align: baseline; }
+.chip.season.on .sdrop { fill: #000; }
 .chip.region { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .chip.region.on { background: var(--pin); color: var(--on-pin); box-shadow: none; }
 .chip.gchip { padding-left: 6px; }
@@ -440,22 +445,24 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .since { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .2px;
   color: var(--tier3); border: 1px solid color-mix(in srgb, var(--tier3) 45%, transparent); font-variant-numeric: tabular-nums; }
 .dsince { margin: 6px 0 4px; font-size: 13.5px; font-weight: 600; color: var(--tier3); letter-spacing: .2px; }
-.topnear, .hotkw, .zlab, .widebulk, .kwbox { display: none; }
+.topnear, .hotkw, .widebulk, .kwbox { display: none; }
 @media (min-width: 1200px) {
   /* 시즌 키워드 상자: 헤더 오른쪽 빈 곳, 왼쪽 얇은 세로줄 + 제목 + 여러 줄 칩. 나머지 줄은 그만큼 오른쪽을 비움 */
-  #head { --kw: 340px; }
-  #head .toprow, #regionChips, #typeChips, #typePanel { margin-right: calc(var(--kw) + 16px); }
-  .kwbox { display: flex; flex-direction: column; gap: 8px; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: 12px; right: 16px; width: var(--kw);
-    padding-left: 16px; border-left: 1px solid var(--sep); overflow: hidden; }
+  #head .toprow, #regionChips, #typeChips, #typePanel { margin-right: var(--pw); }
+  .kwbox { display: flex; flex-direction: column; gap: 8px; position: absolute; top: 0; bottom: 0; right: 0; width: var(--pw);
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; box-shadow: -.5px 0 0 var(--sep); overflow: hidden; }
   .kwt { font-size: 13px; font-weight: 600; color: var(--label2); } .kwt small { font-weight: 400; color: var(--label3); margin-left: 4px; }
   .kwl { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; overflow: hidden; }
   #typeChips .hotkw { display: none !important; }
 }
 @media (min-width: 720px) {
+  /* 넓은 화면 지역 줄은 옆으로 밀지 않고 줄바꿈 (2026-12-14 사용자 '슬라이드 안 되게') */
+  #regionChips { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+  #regionChips .vsep { height: 20px; align-self: center; }
+}
+@media (min-width: 720px) {
   #panel .qact { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로 */
   .topnear { display: contents; } .widebulk { display: inline-block; }
-  .zlab { display: flex; align-items: center; flex: none; font-size: 12px; color: var(--label3); margin: 0 -2px 0 2px; }
-  .zlab:first-child { margin-left: 0; }
   /* 요즘 제철 키워드: 줄 오른쪽 끝, 포인트는 음식 이름 글자색만. 안 들어가는 칩은 다음 줄로 넘겨 숨김 */
   .hotkw { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: 1 1 0; min-width: 0; height: 32px; overflow: hidden; margin-left: 12px; }
   .hklab { flex: none; height: 32px; display: flex; align-items: center; font-size: 12px; color: var(--label3); margin-right: 2px; }
@@ -1513,7 +1520,7 @@ function renderChips() {
     // 권역별로 묶음 (2026-12-14): 묶음 안은 가게 많은 순, 묶음 사이 구분선 + 넓은 화면은 작은 권역 이름. 누르는 단계는 그대로(도 칩 바로)
     const c = countBy(base, (p) => p.region), all = countBy(places, (p) => p.region);
     html = ZONES.map(([z, rs]) => [z, rs.filter((r) => all[r]).sort((a, b) => all[b] - all[a])]).filter(([, rs]) => rs.length)
-      .map(([z, rs]) => `<span class="zlab">${z}</span>` + rs.map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join(""))
+      .map(([, rs]) => rs.map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join(""))
       .join('<span class="vsep"></span>');
   } else if (f.type === "area" && dongGroups(f).length > 1) {
     // 시·군·구 안: 동으로 좁혀 보기
@@ -1543,7 +1550,7 @@ function renderChips() {
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   const hkChips = hotKeywords().map((k, i) => `<button class="hk ${state.food === k.food && state.focus.prov === k.prov && (state.focus.area || null) === k.area ? "on" : ""}" data-hk="${i}">${esc(k.name)} <em>${esc(k.food)}</em></button>`).join("");
   $("#typeChips").innerHTML =
-    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
+    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season"><svg class="sdrop" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6C58 24 80 38 80 62A30 30 0 0 1 20 62C20 38 42 24 50 6Z"/></svg>${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
     // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
     (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "") +
     `<span class="hotkw"><span class="hklab">시즌 키워드</span>${hkChips}</span>`;
