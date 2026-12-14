@@ -195,6 +195,12 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 .month button { width: 26px; height: 26px; border-radius: 50%; font-size: 15px; color: var(--label2); }
 .month span { font-size: 15px; font-weight: 600; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
 .searchrow { display: flex; gap: 8px; margin-top: 8px; }
+/* 처음 화면으로: 기름 방울 (2026-12-14, 헤더 로고 대신) */
+.homebtn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; transition: transform .25s cubic-bezier(.32,.72,0,1); }
+.homebtn img { width: 22px; height: 22px; display: block; }
+.homebtn:active { transform: scale(.88); }
+.homebtn.drip img { animation: hdrip .5s cubic-bezier(.32,.72,0,1); }
+@keyframes hdrip { 40% { transform: translateY(3px) scaleY(.86) scaleX(1.08); } }
 .search { flex: 1; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--fill); }
 .search svg { flex: none; opacity: .5; }
 .search input { flex: 1; min-width: 0; height: 100%; font-size: 17px; outline: none; }
@@ -411,7 +417,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .pgal::-webkit-scrollbar { display: none; }
 .rview { display: none; position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; margin: 4px 0 10px; background: var(--fill); }
 .rview.on { display: block; animation: rise .4s cubic-bezier(.32,.72,0,1) both; }
-.rvbox { position: absolute; left: -10%; top: 0; width: 120%; height: 150%; pointer-events: none; }   /* 사진처럼: 오른쪽 버튼·아래 화살표는 틀 밖으로, 위쪽(간판)만 보임, 못 끔 */
+.rvbox { position: absolute; left: -10%; top: -18%; width: 120%; height: 150%; pointer-events: none; }   /* 사진처럼: 오른쪽 버튼·아래 화살표는 틀 밖으로, 위쪽(간판)만 보임, 못 끔 */
 .rvlab { position: absolute; right: 8px; bottom: 8px; z-index: 2; font-size: 10px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
 .pgal img { flex: none; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; scroll-snap-align: center; user-select: none; -webkit-user-drag: none; }
 .pdots { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
@@ -756,6 +762,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
   </div>
   </div>
   <div class="searchrow">
+    <button class="homebtn" id="homeBtn" aria-label="처음 화면으로" title="처음 화면으로"><img src="favicon.svg?v=3" alt=""></button>
     <label class="search" id="searchBox">
       <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input id="q" type="search" placeholder="메뉴, 동네, 가게 이름으로 찾기" autocomplete="off" enterkeyhint="search">
@@ -1376,6 +1383,7 @@ $("#q").addEventListener("input", (e) => {
 });
 
 // 로고: 처음 화면으로 (검색·필터·지역·확대 모두 초기화)
+$("#homeBtn").addEventListener("click", () => { const b = $("#homeBtn"); b.classList.remove("drip"); void b.offsetWidth; b.classList.add("drip"); $("#title").click(); });
 $("#title").addEventListener("click", () => {   // 제목(전국·지역 이름)을 누르면 처음 화면 (예전 로고 버튼 역할)
   $("#q").value = ""; $("#searchBox").classList.remove("has");
   Object.assign(state, { q: "", type: null, season: false, food: null, grade: null, sort: "default" });
@@ -1392,7 +1400,7 @@ function setSearchHint() {
   const cnt = {};
   for (const p of places) for (const t of p.tags) cnt[t.key] = (cnt[t.key] || 0) + 1;
   const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 2);
-  $("#q").placeholder = top.length ? `${top[0]}, 강남역, 동네·가게 이름` : "메뉴, 역, 동네, 가게 이름으로 찾기";
+  $("#q").placeholder = top.length ? `${top[0]}, 강남역, 가게 이름` : "메뉴, 역, 동네, 가게 이름으로 찾기";
 }
 setSearchHint();
 function setMonth(m) {
@@ -2436,7 +2444,7 @@ function loadKakao() {
   });
   return kakaoReady;
 }
-const RV_ALT = 3, RV_ZOOM = 1;   // 간판 높이(m)·확대. 2026-12-14 부산 중구 3곳으로 맞춤 (0 이하는 하늘 쪽으로 쏠림)
+const RV_ALT = 1.5, RV_ZOOM = 1;   // 간판 높이(m)·확대. 2026-12-14 부산 중구 3곳으로 맞춤 (0 이하는 하늘 쪽으로 쏠림)
 async function showRoadview(p) {
   try { await loadKakao(); } catch { return; }
   const box = $("#rvbox"); if (!box || state.selected !== p) return;
