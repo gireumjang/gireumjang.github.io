@@ -123,6 +123,7 @@ button { cursor: pointer; }
 #panel .group:has(> .row.pc) { box-shadow: none; }
 #panel .row.pc:active { background: rgba(255,255,255,.12); }
 /* 지도가 움직이는 동안은 헤더 블러를 끄고 조금 더 진한 바탕으로 (블러가 매 프레임 바뀌는 지도를 다시 흐리느라 버벅였음) */
+body.idle *, body.idle *::before, body.idle *::after { animation-play-state: paused !important; }
 :root { --glass-solid: rgba(246,246,250,.9); }
 @media (prefers-color-scheme: dark) { :root { --glass-solid: rgba(8,8,10,.82); } }
 body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--glass-solid) !important; }
@@ -1411,6 +1412,14 @@ function drawClusters(el_t = 1e9) {   // el_t: 등장 경과 시간 — 묶음 �
   });
   return anim;
 }
+// 30초 동안 손대지 않으면 body.idle: 계속 도는 효과(제철 칩 테두리·절정 숨쉬기·S 배지 빛·위치 원)를 멈춰 배터리 아낌. 만지면 바로 다시 (2026-12-14)
+let idleT = 0;
+function wake() {
+  if (document.body.classList.contains("idle")) document.body.classList.remove("idle");
+  clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add("idle"), 30000);
+}
+for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart", "scroll"]) addEventListener(ev, wake, { passive: true, capture: true });
+wake();
 // 지도가 움직이는 동안 body.mapmoving: 네온 번짐(drop-shadow)·숨쉬기·헤더 블러를 잠깐 끔 → 매 프레임 다시 칠하는 비용을 줄여 버벅임 방지 (2026-12-14)
 let movT = 0;
 function moving(on) {
