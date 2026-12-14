@@ -10,7 +10,8 @@
 <title>gireumjang.</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="gireumjang.">
-<meta property="og:description" content="지극히 개인적인 취향의 맛집을 공유합니다.">
+<meta property="og:description" content="개인적인 취향, 오래된 노포 위주로 소개합니다.">
+<meta name="description" content="개인적인 취향, 오래된 노포 위주로 소개합니다.">
 <meta property="og:image" content="https://gireumjang.github.io/og.png?v=2">
 <meta property="og:image:width" content="800">
 <meta property="og:image:height" content="420">
@@ -153,8 +154,9 @@ header { flex: none; position: relative; z-index: 5;
 .logo:active { transform: translateX(-50%) scale(.94); }
 .logo img { display: block; height: 44px; width: auto; }
 .logo .lg-dark { display: none; }
+.slogan { display: block; margin-top: 3px; font-size: 11px; line-height: 1.2; font-weight: 500; letter-spacing: -.01em; color: var(--label2); text-align: center; white-space: nowrap; }
 /* 기름 방울: j 위 방울은 말랑하게 출렁, g 끝 방울은 맺혔다가 똑 떨어지고 다시 맺힘 */
-.lgbox { position: relative; display: block; }
+.lgbox { position: relative; display: block; width: fit-content; margin: 0 auto; }
 .logo img.drop { position: absolute; height: auto; pointer-events: none; }
 .drop.d0 { left: 59.55%; top: 2%; width: 7.19%; transform-origin: 50% 100%; animation: dwobble 3.2s ease-in-out infinite; }
 .drop.d1 { left: 86.74%; top: 63.33%; width: 9.44%; transform-origin: 50% 0; animation: drip 4.2s cubic-bezier(.5,0,.75,0) infinite; }
@@ -176,7 +178,13 @@ header { flex: none; position: relative; z-index: 5;
 }
 @media (prefers-reduced-motion: reduce) { .logo img.drop { animation: none; } }
 @media (prefers-color-scheme: dark) { .logo .lg-light { display: none; } .logo .lg-dark { display: block; } }
-@media (max-width: 719px) { .logo { top: 10px; } #title { max-width: calc(50% - 74px); } }
+@media (max-width: 719px) {
+  /* 아이폰: 로고 + 슬로건이 뒤로 버튼 줄 가운데, 제목 줄은 슬로건 아래로 */
+  .logo { top: 4px; } .logo img { height: 40px; }
+  .slogan { font-size: 10.5px; margin-top: 2px; }
+  #title { max-width: calc(50% - 74px); }
+  body.detailing .slogan { display: none; }
+}
 @media (min-width: 720px) {
   /* 넓은 화면: 제목·검색 한 줄, 칩 두 줄 */
   .toprow { display: flex; align-items: flex-end; gap: 16px; }
@@ -189,6 +197,7 @@ header { flex: none; position: relative; z-index: 5;
   opacity: 0; transform: translateX(-8px); transition: opacity .3s, transform .45s cubic-bezier(.32,.72,0,1); pointer-events: none; }
 .crumb.on { opacity: 1; transform: none; pointer-events: auto; }
 .titlebar { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+@media (max-width: 719px) { .titlebar { margin-top: 22px; } }
 h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .3px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .month { flex: none; display: flex; align-items: center; gap: 2px; background: var(--fill); border-radius: 999px; padding: 4px; margin-bottom: 4px; }
 .month button { width: 26px; height: 26px; border-radius: 50%; font-size: 15px; color: var(--label2); }
@@ -333,6 +342,9 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .route button { flex: 1; min-width: 0; height: 40px; border-radius: 12px; background: var(--fill); font-size: 14px; font-weight: 600; color: var(--label);
   white-space: nowrap; transition: transform .2s cubic-bezier(.32,.72,0,1); }
 .route button:active { transform: scale(.94); }
+.route .rmain { flex: 2.2; height: 48px; background: var(--pin); color: #fff; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.route .rmain small { font-size: 12px; font-weight: 500; opacity: .85; }
+.route .rsub { flex: 1; height: 48px; color: var(--label2); }
 .visitbox { background: var(--cell); border-radius: 12px; padding: 10px 12px; margin-bottom: 16px; }
 .visitrow { display: flex; align-items: center; gap: 10px; }
 .memo { display: block; width: 100%; margin-top: 10px; padding: 10px 2px 0; border: 0; border-top: .5px solid var(--sep); background: transparent;
@@ -626,13 +638,6 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .srow small { display: block; font-size: 13px; color: var(--label2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .srow em { flex: none; font-style: normal; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sempty { margin-top: 20px; text-align: center; }
-/* 안주 뽑기 (pick.js) */
-.mpick { margin: 0 0 20px; }
-.mpres { display: none; margin-bottom: -2px; padding: 16px; border-radius: 14px; background: var(--cell); text-align: center; }
-.mpick.on .mpres { display: block; }
-.mpres b { display: block; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; } .mpres small { font-size: 14px; color: var(--label2); }
-.mpres.done b { color: var(--season); animation: mpop .5s cubic-bezier(.32,.72,0,1) both; }
-@keyframes mpop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: none; } }
 .vpage { position: fixed; inset: 0; z-index: 25; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg); overscroll-behavior: contain; }
 .vpage.on { display: block; animation: up .45s cubic-bezier(.32,.72,0,1) both; }
 .vinner { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px); }
@@ -737,7 +742,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 
   </div>
   </div>
-  <button class="logo" id="logoHome" aria-label="gireumjang, 처음 화면으로"><span class="lgbox"><img class="lg-light" src="logo-light.png?v=3" alt=""><img class="lg-dark" src="logo-dark.png?v=3" alt=""><img class="drop d0" src="drop0.png?v=3" alt=""><img class="drop d1" src="drop1.png?v=3" alt=""></span></button>
+  <button class="logo" id="logoHome" aria-label="gireumjang, 처음 화면으로"><span class="lgbox"><img class="lg-light" src="logo-light.png?v=3" alt=""><img class="lg-dark" src="logo-dark.png?v=3" alt=""><img class="drop d0" src="drop0.png?v=3" alt=""><img class="drop d1" src="drop1.png?v=3" alt=""></span><span class="slogan">개인적인 취향, 오래된 노포 위주로 소개합니다</span></button>
   <div class="searchrow">
     <label class="search" id="searchBox">
       <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -840,7 +845,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 <script src="types.js"></script>
 <script src="season.js"></script>
 <script src="settle.js"></script>
-<script src="pick.js"></script>
+<script src="drink.js"></script>
 <script>
 (() => {
 "use strict";
@@ -2075,11 +2080,15 @@ async function sharePlace(p) {
 }
 // 길찾기: 가게 페이지가 아니라 길안내 화면으로 바로 (정보는 앱 안에서 끝, 가는 길만 지도 앱에)
 const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// 출발지: '내 위치'를 역·동네로 정해 뒀으면 그곳, '현재 위치'(GPS)거나 안 정했으면 지도 앱이 지금 GPS로 잡음
 function openRoute(kind, p) {
   const n = encodeURIComponent(p.name.replace(/,/g, " "));
+  const me = state.me && state.me.lat && state.me.lng && state.me.label !== "현재 위치" ? state.me : null;
+  const sn = me ? encodeURIComponent(String(me.label || "내 위치").replace(/,/g, " ")) : "";
   const R = {
-    naver: [`nmap://route/public?dlat=${p.lat}&dlng=${p.lng}&dname=${n}&appname=gireumjang.github.io`, `https://map.naver.com/p/directions/-/${p.lng},${p.lat},${n},,/-/transit`],
-    kakao: [`kakaomap://route?ep=${p.lat},${p.lng}&by=PUBLICTRANSIT`, `https://map.kakao.com/link/to/${n},${p.lat},${p.lng}`],
+    naver: [`nmap://route/public?${me ? `slat=${me.lat}&slng=${me.lng}&sname=${sn}&` : ""}dlat=${p.lat}&dlng=${p.lng}&dname=${n}&appname=gireumjang.github.io`,
+      `https://map.naver.com/p/directions/${me ? `${me.lng},${me.lat},${sn},,` : "-"}/${p.lng},${p.lat},${n},,/-/transit`],
+    kakao: [`kakaomap://route?${me ? `sp=${me.lat},${me.lng}&` : ""}ep=${p.lat},${p.lng}&by=PUBLICTRANSIT`, `https://map.kakao.com/link/to/${n},${p.lat},${p.lng}`],
   }[kind];
   if (!R) return;
   const [app, web] = R;
@@ -2399,7 +2408,7 @@ function renderDetail(p) {
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.chain ? " · 체인·지점" : p.main ? " · 본점" : ""}</div>
     ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.inBreak ? "브레이크타임" : o.open ? "영업 중" : "영업 전·후"}</b><span>${esc(o.text)}</span></div>` : ""; })()}
-    ${p.lat && p.lng ? `<div class="route"><button data-route="naver" aria-label="네이버지도로 길찾기">네이버지도</button><button data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
+    ${p.lat && p.lng ? `<div class="route"><button class="rmain" data-route="naver" aria-label="네이버지도로 길찾기">🧭 길찾기<small>네이버지도</small></button><button class="rsub" data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
     ${cloudUser ? `<div class="visitbox">
       <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>
       <input class="sayin" id="sayIn" maxlength="120" placeholder="${isBad(p) ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
@@ -2411,12 +2420,11 @@ function renderDetail(p) {
     ${tr ? `<div class="transit" id="transitBox"><span style="font-size:24px">${tr.how === "걸어서" ? "🚶" : tr.how === "기차·버스" ? "🚄" : "🚇"}</span><div><div class="big">약 ${fmtMin(tr.min)}</div><small>${esc(state.me.label)}에서 ${tr.how} · ${tr.km.toFixed(1)}km · 거리로 낸 대략값</small></div></div>`
           : `<div class="transit ask"><span style="font-size:22px">🚇</span><div style="flex:1"><small>내 위치를 정하면 대중교통 시간이 나와요</small></div><button id="askLoc">위치 설정</button></div>`}
     ${t.length ? `<div class="seasonhero"><small>${state.month}월 제철 메뉴</small><div>${t.map((x) => fe(x.key, x.emoji) + " " + esc(x.via.menu || x.via.review ? x.via.text : x.key)).join("  ")}</div><p>${esc(t[0].note)}${t[0].via.menu && t[0].via.menu.price ? " · " + esc(t[0].via.menu.price) : ""}${t[0].via.review ? ` · 후기 ${t[0].via.review.count}번 언급` : ""}</p>${t[0].tip ? `<p class="tip">${esc(t[0].tip)}</p>` : ""}</div>` : ""}
-    ${(() => { const rm = (p.reviewMenus || []).filter((m) => !Pick.isDrink(m.name)); return rm.length ? `
+    ${(() => { const rm = (p.reviewMenus || []).filter((m) => !Drink.isDrink(m.name)); return rm.length ? `
     <div class="ghead">👍 후기에 많이 나온 음식 · 언급 수</div>
     <div class="group bars">${(() => { const max = rm[0].count || 1; return rm.map((m, i) => `
       <div class="bar"><span class="bn">${i === 0 ? "🥇 " : ""}${esc(m.name)}</span><span class="bt"><i style="--w:${Math.max(6, (m.count / max) * 100).toFixed(0)}%;--d:${i * 60}ms"></i></span><span class="bc">${m.count}</span></div>`).join(""); })()}
     </div>` : ""; })()}
-    ${Pick.html(p)}
     <div class="ghead">가게 정보</div>
     <div class="group">
       <div class="info"><span class="ii">🏠</span><div class="iv"><small>상호</small><div>${esc(p.name)}</div></div></div>
@@ -3148,7 +3156,7 @@ function showPlan(code) {
       </div>
       <button class="vbtn kakao" id="mKcal">💬 카톡 캘린더에 추가</button>
       <button class="vbtn plain" id="mGcal">구글 캘린더에 추가</button>
-      ${p.lat && p.lng ? `<div class="route"><button data-mroute="naver">네이버지도 길찾기</button><button data-mroute="kakao">카카오맵 길찾기</button></div>` : ""}
+      ${p.lat && p.lng ? `<div class="route"><button class="rmain" data-mroute="naver" aria-label="네이버지도로 길찾기">🧭 길찾기<small>네이버지도</small></button><button class="rsub" data-mroute="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
       <button class="vbtn quiet" id="mPlace">가게 자세히 보기</button>
       <div class="vnote">카톡 캘린더에 넣으면 1시간 전에 알림이 와요.</div>`;
   }
