@@ -71,6 +71,7 @@ PORT=5180 python3 scripts/dev_server.py   # 5173을 다른 프로그램이 쓰�
 - 수집은 한 곳에서만 돌린다 (두 곳에서 돌면 네이버 요청이 두 배). 2026-11-27부터 폰 요청은 GitHub 서버, PC는 로컬 버튼만. 둘 다 `data/`(hanjeom-data)를 pull/push 해서 이어 씀. GitHub 서버에서도 네이버 요청이 통과함(시험 확인)
 - `/api/sync` POST는 `X-Hanjeom: sync` 헤더가 있어야 받는다 (다른 사이트가 몰래 부르는 것 방지).
 - **행정동 경계 출처 표시 필수:** vuski/admdongkor(CC BY 4.0) + 통계청 SGIS(공공누리 1유형). 앱에서는 동이 보일 때 지도 왼쪽 아래 `.attr`에 표시. 지우지 말 것. 원본 geojson(34.6MB)은 `data/geo_raw/`에만 둔다.
+- **지도 버벅임**(12-14): 지도 계산(JS)은 맥에서 프레임당 약 2ms로 문제 아님. 무거운 건 칠하기 — 네온 번짐(`.clu circle` drop-shadow)·숨쉬기·헤더 backdrop-filter 블러가 매 프레임 다시 그려짐. 그래서 지도가 움직이는 동안 `body.mapmoving`(`frame()`에서 켜고 멈추면 0.18초 뒤 끔)으로 셋 다 끄고 헤더는 `--glass-solid`. 새 효과를 지도 위에 넣을 땐 움직일 때 꺼지게 할 것.
 - 브라우저 창이 숨겨져 있으면 requestAnimationFrame이 거의 안 돌아 지도 애니메이션이 멈춘 것처럼 보인다 (테스트할 때 착각 주의).
 
 ## 현재 상태 (2026-11-24)

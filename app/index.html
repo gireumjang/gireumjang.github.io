@@ -122,6 +122,10 @@ button { cursor: pointer; }
   box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
 #panel .group:has(> .row.pc) { box-shadow: none; }
 #panel .row.pc:active { background: rgba(255,255,255,.12); }
+/* 지도가 움직이는 동안은 헤더 블러를 끄고 조금 더 진한 바탕으로 (블러가 매 프레임 바뀌는 지도를 다시 흐리느라 버벅였음) */
+:root { --glass-solid: rgba(246,246,250,.9); }
+@media (prefers-color-scheme: dark) { :root { --glass-solid: rgba(8,8,10,.82); } }
+body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--glass-solid) !important; }
 /* 넓은 화면: 헤더는 지도 칸 위에만, 목록 칸은 화면 맨 위부터 바닥까지 (2026-12-14 — 헤더 오른쪽 빈칸 없앰, 지도·목록 경계가 한 줄) */
 @media (min-width: 720px) {
   #head { position: absolute; top: 0; left: 0; right: var(--pw); transition: right .45s cubic-bezier(.32,.72,0,1); background: var(--glass);
@@ -202,6 +206,7 @@ html.t-neon #mapWrap { --pin: #8e8e93; --season: #e0a100; --season-soft: rgba(22
   html.t-neon .clu text { fill: #f2f2f7; font-weight: 600; }
   html.t-neon .clu.season text { fill: #ffe39a; }
   html.t-neon .clu.peak circle { animation: nbreathe 2.6s ease-in-out infinite; }
+  body.mapmoving .clu circle { filter: none !important; animation: none !important; }
   @keyframes nbreathe { 50% { stroke-width: 2.2; filter: drop-shadow(0 0 10px rgba(255,190,40,1)); } }
 }
 .clu text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -1406,7 +1411,14 @@ function drawClusters(el_t = 1e9) {   // el_t: 등장 경과 시간 — 묶음 �
   });
   return anim;
 }
+// 지도가 움직이는 동안 body.mapmoving: 네온 번짐(drop-shadow)·숨쉬기·헤더 블러를 잠깐 끔 → 매 프레임 다시 칠하는 비용을 줄여 버벅임 방지 (2026-12-14)
+let movT = 0;
+function moving(on) {
+  clearTimeout(movT);
+  if (on) document.body.classList.add("mapmoving"); else movT = setTimeout(() => document.body.classList.remove("mapmoving"), 180);
+}
 function frame(ts) {
+  moving(true);
   const dt = Math.min(0.033, (ts - (last || ts)) / 1000 || 0.016); last = ts;
   cam.lng.step(dt); cam.lat.step(dt); cam.d.step(dt); cam.r0.step(dt);
   uz.z.step(dt); uz.x.step(dt); uz.y.step(dt);
@@ -1443,7 +1455,7 @@ function frame(ts) {
   } else { meDot.setAttribute("r", 0); meHalo.setAttribute("r", 0); }
 
   fitArea();
-  if (!(cam.lng.done && cam.lat.done && cam.d.done && cam.r0.done && uz.z.done && uz.x.done && uz.y.done) || intro) raf = requestAnimationFrame(frame); else raf = 0;
+  if (!(cam.lng.done && cam.lat.done && cam.d.done && cam.r0.done && uz.z.done && uz.x.done && uz.y.done) || intro) raf = requestAnimationFrame(frame); else { raf = 0; moving(false); }
 }
 function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
 
