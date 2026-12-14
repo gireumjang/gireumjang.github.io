@@ -380,6 +380,24 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .star { color: #ff9500; font-weight: 600; }
 .chev { flex: none; color: var(--label3); font-size: 18px; }
 .more { display: block; width: 100%; padding: 13px; text-align: center; color: var(--pin); font-size: 17px; }
+/* 사진 카드 목록: 회색 덩어리 대신 카드마다 띄움 */
+.group:has(> .row.pc) { background: none; border-radius: 0; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.row.pc { background: var(--cell); border-radius: 14px; padding: 12px 14px 12px 16px; gap: 12px; align-items: center;
+  transition: transform .25s cubic-bezier(.32,.72,0,1); }
+.row.pc::before { display: none; }
+.row.pc:active { transform: scale(.98); background: var(--cell); }
+.row.pc:has(.rthumb) { padding-left: 10px; }
+.rthumb { flex: none; width: 58px; height: 58px; border-radius: 10px; overflow: hidden; background: var(--fill); display: grid; place-items: center; }
+.rthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row.pc .rname { font-size: 16.5px; font-weight: 600; }
+.row.pc .rsub { margin-top: 3px; }
+.rsince { color: var(--tier3); font-weight: 700; }
+.rtags { display: flex; align-items: center; gap: 4px; margin-top: 5px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.rtags:empty { display: none; }
+.rtags .rsay { margin: 0 0 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rrate { flex: none; align-self: flex-start; margin-top: 2px; font-size: 13px; font-weight: 600; color: #ff9500; font-variant-numeric: tabular-nums; }
+.group:has(> .row.pc) + .more, .group:has(> .row.pc) > .more { margin-top: 4px; border-radius: 14px; background: var(--cell); }
+.more small { font-size: 13px; color: var(--label3); }
 .empty { padding: 16px; font-size: 15px; color: var(--label2); line-height: 1.45; }
 
 /* detail */
@@ -1387,7 +1405,7 @@ $("#homeBtn").addEventListener("click", () => { const b = $("#homeBtn"); b.class
 $("#title").addEventListener("click", () => {   // 제목(전국·지역 이름)을 누르면 처음 화면 (예전 로고 버튼 역할)
   $("#q").value = ""; $("#searchBox").classList.remove("has");
   Object.assign(state, { q: "", type: null, season: false, food: null, grade: null, sort: "default" });
-  listLimit = 60;
+  listLimit = 20;
   select(null);
   setFocus({ type: "home" });
   $("#pList").scrollTop = 0;
@@ -2252,20 +2270,30 @@ const originOf = (p) => (p.chain ? null : /직영/.test(p.name) ? "직영점" : 
 const sinceOf = (p) => (window.SINCE || {})[p.id];
 const sinceTag = (p) => { const x = sinceOf(p); return x ? `<span class="since">since ${esc(x.y)}</span>` : ""; };
 const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
+// 목록 카드 (2026-12-14 사진 카드): 왼쪽 정사각 사진(내 사진 → 없으면 제철 음식 그림 → 유형 이모지) + 이름 / 한 줄 정보 / 한마디
+// 목록 사진: 내가 올린 사진이 있을 때만 왼쪽 정사각 (없으면 글자만 — 간판 타일·음식 그림은 해 보고 뺌, 2026-12-14)
+const thumbHTML = (p) => {
+  const ph = photoNames(p)[0];
+  return ph ? `<span class="rthumb"><img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false"></span>` : "";
+};
 const rowHTML = (p) => {
-  const t = transit(p);
+  const t = transit(p), sv = sinceOf(p), rate = p.rating ? (p.wk && p.wk.avgRating || p.rating) : 0;
+  const what = p.reviewMenus && p.reviewMenus[0] ? p.reviewMenus.slice(0, 2).map((m) => m.name).join(" · ") : (p.kind || "");
+  const meta = [sv && `<b class="rsince">since ${esc(sv.y)}</b>`, esc(what), esc(p.area || "")].filter(Boolean).join(" · ");
+  const say = says[p.id] && (says[p.id].say || says[p.id].dish);
   return `
-  <button class="row" data-id="${esc(p.id)}">
+  <button class="row pc" data-id="${esc(p.id)}">
+    ${thumbHTML(p)}
     <span class="rmain">
       <div class="rname${gradeOf(p) ? " hasg" : ""}"><span class="rn">${state.q ? hl(p.name) : esc(p.name)}</span>${originBadge(p)}${gradeBadge(gradeOf(p))}</div>
-      <div class="rsub">${sinceTag(p)}${closedToday(p) ? '<span class="tag off">오늘 휴무</span>' : ""}${p.tags.map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain ? '<span class="tag gray">체인·지점</span>' : ""}${p.rating ? `<span class="star">★ ${(p.wk && p.wk.avgRating || p.rating).toFixed(2)}</span> · ` : ""}${esc([p.reviewMenus && p.reviewMenus[0] ? p.reviewMenus.slice(0, 2).map((m) => m.name).join(" · ") : (p.kind || ""), p.area].filter(Boolean).join(" · "))}</div>
-      ${says[p.id] && (says[p.id].say || says[p.id].dish) ? `<div class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</div>` : ""}
+      <div class="rsub">${meta}</div>
+      <div class="rtags">${closedToday(p) ? '<span class="tag off">오늘 휴무</span>' : ""}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
       ${searchHit(p)}
     </span>
-    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : '<span class="chev">›</span>'}
+    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
   </button>`;
 };
-let listLimit = 60;
+let listLimit = 20;   // 20곳씩 "더 보기" (2026-12-14)
 function sorter() {
   if (state.sort === "near" && state.me) return (a, b) => km(state.me, a) - km(state.me, b);
   if (state.sort === "rating") return (a, b) => ((b.rating || 0) - (a.rating || 0)) || ((b.vr || 0) - (a.vr || 0));
@@ -2321,7 +2349,7 @@ function renderList() {
     if (sh.ending.length) h += `<div class="ghead">⏳ 이번 달이 마지막</div><div class="minis">${sh.ending.map((k) => `<button data-food="${k}">${miniFood(k, `${foods.find((x) => x.key === k)?.n || 0}곳 · 서두르기`)}</button>`).join("")}</div>`;
     if (sh.coming.length) h += `<div class="ghead">🗓️ ${sh.nextM}월부터 제철</div><div class="minis">${sh.coming.map((k) => miniFood(k, `저장한 곳 ${savedWith(k)}곳`)).join("")}</div>`;
     h += `<div class="ghead">제철 메뉴 있는 곳 전체 · ${scope.length}곳</div><div class="group">${scope.slice(0, listLimit).map(rowHTML).join("") || `<div class="empty">이 조건에 맞는 곳이 없어요.</div>`}`;
-    if (scope.length > listLimit) h += `<button class="more" id="more">${scope.length - listLimit}곳 더 보기</button>`;
+    if (scope.length > listLimit) h += `<button class="more" id="more">${Math.min(20, scope.length - listLimit)}곳 더 보기 <small>· 남은 ${scope.length - listLimit}곳</small></button>`;
     h += `</div>`;
     $("#pList").innerHTML = h; return;
   }
@@ -2358,7 +2386,7 @@ function renderList() {
   if (rest.length) {
     const label = state.q ? "검색 결과" : state.sort === "near" ? `${esc(state.me.label)}에서 가까운 순` : state.sort === "rating" ? "별점 높은 순" : "저장한 곳";
     h += `<div class="ghead">${label}</div><div class="group">${rest.slice(0, listLimit).map(rowHTML).join("")}`;
-    if (rest.length > listLimit) h += `<button class="more" id="more">${rest.length - listLimit}곳 더 보기</button>`;
+    if (rest.length > listLimit) h += `<button class="more" id="more">${Math.min(20, rest.length - listLimit)}곳 더 보기 <small>· 남은 ${rest.length - listLimit}곳</small></button>`;
     h += `</div>`;
   }
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.` : "이 조건에 맞는 곳이 없어요."}</div></div>`;
@@ -2366,7 +2394,7 @@ function renderList() {
 }
 function setFood(key) {
   if (key && !state.food) history.pushState({ food: key }, "");
-  state.food = key; state.season = true; listLimit = 60;
+  state.food = key; state.season = true; listLimit = 20;
   refresh(); $("#pList").scrollTop = 0;
 }
 // ---------- 네이버 저장 목록 동기화 (dev_server.py 가 있을 때만 버튼이 보인다) ----------
@@ -2416,7 +2444,7 @@ async function startSync() {
 $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "syncBtn") return startSync();
   if (e.target.id === "authBtn") return openAuth();
-  if (e.target.id === "more") { listLimit += 100; renderList(); return; }
+  if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
   if (e.target.closest("#nearCta")) return useGps();
   if (e.target.closest("#voteCta")) return openVoteNew();
   if (e.target.closest("#bulkCta")) return openBulk();
