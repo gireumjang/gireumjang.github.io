@@ -255,6 +255,9 @@ header { flex: none; position: relative; z-index: 5;
   border-radius: 999px; background: var(--fill); display: inline-flex; align-items: center; gap: 2px;
   opacity: 0; transition: opacity .25s, max-width .4s cubic-bezier(.32,.72,0,1), padding .4s cubic-bezier(.32,.72,0,1), margin .4s cubic-bezier(.32,.72,0,1); pointer-events: none; }
 .crumb.on { max-width: 160px; padding: 0 12px 0 8px; margin-right: 8px; opacity: 1; pointer-events: auto; }
+.regionmore { display: none; flex-wrap: wrap; gap: 8px; padding: 2px 0 10px; }
+.regionmore.on { display: flex; animation: rise .3s cubic-bezier(.32,.72,0,1) both; }
+.chip.region.rmore.open { box-shadow: inset 0 0 0 1.5px var(--label3); }
 .typepanel { display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0 10px; }
 .typepanel.on { display: grid; animation: rise .3s cubic-bezier(.32,.72,0,1) both; }
 @media (min-width: 720px) { .typepanel { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
@@ -296,9 +299,15 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 .chip:active { transform: scale(.94); }
 .chip.on { background: var(--label); color: var(--bg); box-shadow: none; }
 .chip.season.on { background: var(--brand); color: #000; }
-/* 제철 칩 포인트 (2026-12-14): 앞에 작은 기름 방울 — 꺼져 있으면 노랑, 켜지면(노란 바탕) 검정 */
-.chip .sdrop { width: 11px; height: 11px; margin: 0 5px -1px -2px; fill: var(--brand); vertical-align: baseline; }
-.chip.season.on .sdrop { fill: #000; }
+/* 제철 칩 포인트 (2026-12-14 사용자): 꺼져 있을 때 네온 노랑 빛이 얇은 테두리를 따라 천천히 돎. 켜지면(노란 바탕) 멈춤 */
+@property --sang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.chip.season:not(.on) { position: relative; }
+.chip.season:not(.on)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: conic-gradient(from var(--sang), transparent 0 62%, rgba(255,200,60,.25) 72%, #ffc83c 84%, rgba(255,200,60,.25) 94%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 3px rgba(255,200,60,.55)); animation: sspin 4s linear infinite; }
+@keyframes sspin { to { --sang: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .chip.season:not(.on)::after { animation: none; background: rgba(255,200,60,.5); } }
 .chip.region { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .chip.region.on { background: var(--pin); color: var(--on-pin); box-shadow: none; }
 .chip.gchip { padding-left: 6px; }
@@ -959,6 +968,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
   </div>
   </div>
   <div class="chips" id="regionChips"></div>
+  <div class="regionmore" id="regionMore"></div>
   <div class="chips" id="typeChips"></div>
   <div class="typepanel" id="typePanel"></div>
 </header>
@@ -1465,18 +1475,15 @@ function stylePins() {
 const countBy = (list, key) => list.reduce((m, p) => ((m[key(p)] = (m[key(p)] || 0) + 1), m), {});
 // 그 시·군·구에서 저장한 가게가 있는 동 묶음, 가게 많은 순
 const dongGroups = (f) => Object.entries(countBy(places.filter((p) => p.region === f.prov && p.area === f.area && p.dong), (p) => dongGroup(p.dong))).sort((a, b) => b[1] - a[1]).map(([g]) => g);
-const ZONES = [["수도권", ["서울", "경기", "인천"]], ["강원", ["강원"]], ["충청", ["충북", "충남", "대전", "세종"]], ["호남", ["전북", "전남", "광주"]],
-  ["영남", ["부산", "대구", "울산", "경북", "경남"]], ["제주", ["제주"]], ["", ["기타"]]];
 function renderChips() {
   const f = state.focus;
   const base = places.filter((p) => matchQ(p) && passType(p) && passToggles(p));  // 지역 빼고 나머지 조건
   let html = "";
   if (f.type === "home") {
-    // 권역별로 묶음 (2026-12-14): 묶음 안은 가게 많은 순, 묶음 사이 구분선 + 넓은 화면은 작은 권역 이름. 누르는 단계는 그대로(도 칩 바로)
+    // 가게 많은 순 (2026-12-14). 넓은 화면은 한 줄에 안 들어가는 지역을 '그 외 ▾'로 접음(fitRegions), 폰은 옆으로 넘김
     const c = countBy(base, (p) => p.region), all = countBy(places, (p) => p.region);
-    html = ZONES.map(([z, rs]) => [z, rs.filter((r) => all[r]).sort((a, b) => all[b] - all[a])]).filter(([, rs]) => rs.length)
-      .map(([, rs]) => rs.map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join(""))
-      .join('<span class="vsep"></span>');
+    html = Object.keys(all).sort((a, b) => all[b] - all[a])
+      .map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join("");
   } else if (f.type === "area" && dongGroups(f).length > 1) {
     // 시·군·구 안: 동으로 좁혀 보기
     const inArea = base.filter((p) => p.region === f.prov && p.area === f.area), c = countBy(inArea, (p) => dongGroup(p.dong));
@@ -1494,6 +1501,7 @@ function renderChips() {
   const rc = $("#regionChips"), rk = f.type === "home" ? "" : f.type === "prov" ? f.prov : `${f.prov}:${f.area}`;
   rc.innerHTML = html;
   if (rc.dataset.k !== rk) { rc.dataset.k = rk; rc.scrollLeft = 0; }   // 다른 지역의 줄이면 처음부터
+  fitRegions(f.type === "home");
 
   const scope = places.filter((p) => inRegion(p) && matchQ(p));
   const tc = {};
@@ -1504,7 +1512,7 @@ function renderChips() {
   const gchips = GRADES.filter((g) => gc[g] || state.grade === g)
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   $("#typeChips").innerHTML =
-    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season"><svg class="sdrop" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6C58 24 80 38 80 62A30 30 0 0 1 20 62C20 38 42 24 50 6Z"/></svg>${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
+    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
     // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
     (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "");
   $("#typePanel").classList.toggle("on", typeOpen);
@@ -1513,9 +1521,26 @@ function renderChips() {
     .map((t) => `<button class="tcell ${state.type === t.id ? "on" : ""}" data-type="${t.id}"><span>${t.emoji}</span>${t.label}<b>${tc[t.id] || 0}</b></button>`).join("")
     + (state.type ? `<button class="tcell clear" data-type="${state.type}">전체 종류</button>` : "");
 }
-let typeOpen = false;
-$("#regionChips").addEventListener("click", (e) => {
+let typeOpen = false, regionMore = false;
+// 넓은 화면 첫 화면 지역 줄: 넘치면 뒤(가게 적은 쪽)부터 '그 외 n ▾'로 옮김 → 누르면 아래에 펼침
+function fitRegions(home) {
+  const rc = $("#regionChips"), box = $("#regionMore");
+  if (!home || innerWidth < 720 || !rc.clientWidth) { box.classList.remove("on"); box.innerHTML = ""; return; }   // 숨겨져 폭이 0이면 재지 않음
+  const chips = [...rc.querySelectorAll(".chip.region")], rest = [];
+  const more = document.createElement("button"); more.className = "chip region rmore" + (regionMore ? " open" : ""); more.dataset.more = "";
+  while (rc.scrollWidth > rc.clientWidth + 1 && chips.length > 1) {
+    const ch = chips.pop(); rest.unshift(ch); ch.remove();
+    if (!more.isConnected) rc.appendChild(more);
+    more.innerHTML = `그 외<b>${rest.reduce((a, b) => a + +b.querySelector("b").textContent, 0)}</b> ▾`;
+  }
+  box.innerHTML = ""; rest.forEach((x) => box.appendChild(x));
+  box.classList.toggle("on", regionMore && rest.length > 0);
+}
+let _fitT = 0; addEventListener("resize", () => { clearTimeout(_fitT); _fitT = setTimeout(() => renderChips(), 120); });
+function regionClick(e) {
   const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.more !== undefined) { regionMore = !regionMore; renderChips(); return; }
+  regionMore = false;
   if (b.dataset.back !== undefined) return $("#crumb").click();
   select(null);
   if (b.dataset.dong) setFocus({ type: "area", prov: b.dataset.prov, area: b.dataset.area, dong: state.focus.dong === b.dataset.dong ? null : b.dataset.dong });
@@ -1524,7 +1549,9 @@ $("#regionChips").addEventListener("click", (e) => {
   else if (state.focus.type === "home") setFocus({ type: "prov", prov: b.dataset.prov });
   else setFocus({ type: "prov", prov: b.dataset.prov });
   b.scrollIntoView({ inline: "center", behavior: "smooth", block: "nearest" });
-});
+}
+$("#regionChips").addEventListener("click", regionClick);
+$("#regionMore").addEventListener("click", regionClick);
 $("#typePanel").addEventListener("click", (e) => {
   const b = e.target.closest("[data-type]"); if (!b) return;
   state.type = state.type === b.dataset.type ? null : b.dataset.type; typeOpen = false; refresh();
