@@ -115,7 +115,7 @@ button { cursor: pointer; }
 @media (prefers-color-scheme: dark) {
   .main > #panel { --cell: rgba(255,255,255,.075); background: var(--bg); }
 }
-#panel .row.pc, #panel .qact button, #panel .fchip, #panel .food, #panel .seasonhero, #panel .group, #panel .saybox, #panel .visitbox,
+#panel .row.pc, #panel .ncard, #panel .qact button, #panel .fchip, #panel .food, #panel .seasonhero, #panel .group, #panel .saybox, #panel .visitbox,
 #panel .mcard, #panel .bgroup, #panel .cal, #panel .tpick, #panel .vform, #panel .cand, #panel .stats div, #panel .mini, #panel .more {
   box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
 #panel .group:has(> .row.pc) { box-shadow: none; }
@@ -446,6 +446,22 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .qact button:active { transform: scale(.96); }
 .qact button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .qact svg { flex: none; width: 20px; height: 20px; color: var(--pin); }
+.qact button.on { background: var(--pin); color: var(--on-pin); } .qact button.on svg { color: var(--on-pin); }
+.nearhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nearhead button { flex: none; font-size: 13px; color: var(--label2); padding: 2px 4px; }
+.neargrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+.neargrid > .ncard:only-child { grid-column: 1 / -1; }
+.row.ncard::before { display: none; }
+.row.ncard { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--cell); text-align: left;
+  transition: transform .2s cubic-bezier(.32,.72,0,1); }
+.ncard:active { transform: scale(.97); }
+.ncard .nph { width: 100%; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden; margin-bottom: 5px; background: var(--fill); }
+.ncard .nph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ncard .nname { display: flex; align-items: center; max-width: 100%; font-size: 15.5px; font-weight: 600; line-height: 1.25; }
+.ncard .nname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.ncard .nname .grade { margin-left: 5px; }
+.ncard .ndist { font-size: 12.5px; color: var(--label2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncard .tag { margin-top: 3px; }
 .nearcta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; margin-bottom: 20px;
   background: var(--fill); }
 .nearcta > span { font-size: 26px; } .nearcta b { display: block; font-size: 17px; } .nearcta small { font-size: 13px; color: var(--label2); }
@@ -755,6 +771,43 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .vform .samt input { padding-right: 40px; font-size: 22px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .samt span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--label2); pointer-events: none; }
 .scount { font-size: 13px; color: var(--label2); margin-top: 8px; }
+/* 정산 개편 (2026-12-14): 접힌 차수 한 줄 · 금액 빠른 버튼 · 영수증 결과 · 아래 고정 합계 막대 */
+#settlePage .vinner { padding-bottom: 110px; }
+#settlePage h4 small { font-weight: 500; color: var(--label2); margin-left: 4px; }
+.sline { display: flex; align-items: center; gap: 10px; width: 100%; height: 52px; padding: 0 16px; margin-bottom: 8px; border-radius: 14px; background: var(--cell); text-align: left;
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
+.sline b { font-size: 16px; } .sline span { margin-left: auto; font-size: 15px; color: var(--label2); font-variant-numeric: tabular-nums; } .sline i { font-style: normal; color: var(--label3); font-size: 20px; }
+.srhead b { font-size: 17px; font-weight: 700; flex: 1; }
+.vform input.swhere { width: 100%; height: 42px; margin-top: 4px; border-radius: 10px; background: var(--fill); padding: 0 12px; font-size: 16px; }
+.ssug { display: flex; flex-wrap: wrap; gap: 6px; }
+.ssug:not(:empty) { margin-top: 6px; }
+.ssug button { height: 30px; padding: 0 10px; border-radius: 999px; background: var(--fill); font-size: 13.5px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--glass-edge); }
+.ssug small { font-weight: 400; color: var(--label2); margin-left: 4px; font-size: 12px; }
+.squick { display: flex; gap: 6px; margin-top: 8px; }
+.squick button { flex: 1; height: 34px; border-radius: 10px; background: var(--fill); font-size: 14px; font-weight: 600; }
+.squick button:last-child { flex: .8; color: var(--label2); font-weight: 500; }
+.srecent { display: block; width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--fill); font-size: 13.5px; color: var(--label2); text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.receipt { position: relative; margin: 18px 4px 14px; padding: 20px 18px 18px; background: #fbfaf6; color: #111; border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; animation: rise .5s cubic-bezier(.32,.72,0,1) both;
+  -webkit-mask: radial-gradient(circle 6px at 6px 100%, transparent 98%, #000) 0 0 / 12px 100% repeat-x; mask: radial-gradient(circle 6px at 6px 100%, transparent 98%, #000) 0 0 / 12px 100% repeat-x; padding-bottom: 24px; }
+.rch { font-size: 18px; font-weight: 800; letter-spacing: -.3px; display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.rch small { font-size: 12px; font-weight: 500; color: #777; }
+.rcl { display: flex; justify-content: space-between; font-size: 13.5px; color: #555; padding: 2px 0; }
+.rccut { border-top: 1.5px dashed #c9c6bd; margin: 10px 0; }
+.rcp { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.rcp b { font-size: 16px; } .rcp small { display: block; font-size: 12px; color: #888; margin-top: 1px; }
+.rcp em { flex: none; white-space: nowrap; font-style: normal; font-size: 17px; font-weight: 700; }
+.rct { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; }
+.rct mark { background: var(--brand); color: #000; padding: 3px 8px; border-radius: 6px; font-size: 19px; font-weight: 800; }
+.rcn { margin-top: 8px; font-size: 12px; color: #888; }
+.sbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 26; display: flex; align-items: center; gap: 12px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); box-shadow: 0 -.5px 0 var(--glass-edge);
+  transform: translateY(110%); transition: transform .4s cubic-bezier(.32,.72,0,1); }
+.sbar.on { transform: none; }
+.sbar > div { flex: 1; min-width: 0; } .sbar b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; } .sbar small { font-size: 12.5px; color: var(--label2); }
+.sbar button { flex: none; height: 46px; padding: 0 20px; border-radius: 12px; background: var(--brand); color: #000; font-size: 16px; font-weight: 700; }
+@media (min-width: 720px) { .sbar { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 110%); border-radius: 16px 16px 0 0; } .sbar.on { transform: translate(-50%, 0); } }
 .shead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; margin: 24px 4px 8px; }
 .shead span { font-size: 15px; font-weight: 600; color: var(--label2); font-variant-numeric: tabular-nums; }
 .sres { padding: 0; }
@@ -977,7 +1030,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <script src="places.js"></script>
 <script src="types.js"></script>
 <script src="season.js?v=20261214"></script>
-<script src="settle.js"></script>
+<script src="settle.js?v=20261214b"></script>
 <script src="drink.js"></script>
 <script src="since.js"></script>
 <script>
@@ -1520,7 +1573,7 @@ $("#homeBtn").addEventListener("click", () => { const b = $("#homeBtn"); b.class
 $("#title").addEventListener("click", () => {   // 제목(전국·지역 이름)을 누르면 처음 화면 (예전 로고 버튼 역할)
   $("#q").value = ""; $("#searchBox").classList.remove("has");
   Object.assign(state, { q: "", type: null, season: false, food: null, grade: null, sort: "default" });
-  listLimit = 20;
+  listLimit = 20; nearOn = false;
   select(null);
   setFocus({ type: "home" });
   $("#pList").scrollTop = 0;
@@ -2387,6 +2440,13 @@ const sinceTag = (p) => { const x = sinceOf(p); return x ? `<span class="since">
 const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
 // 목록 카드 (2026-12-14 사진 카드): 왼쪽 정사각 사진(내 사진 → 없으면 제철 음식 그림 → 유형 이모지) + 이름 / 한 줄 정보 / 한마디
 // 목록 사진: 내가 올린 사진이 있을 때만 왼쪽 정사각 (없으면 글자만 — 간판 타일·음식 그림은 해 보고 뺌, 2026-12-14)
+// 내 주변 카드 (두 칸 격자, 1곳이면 한 줄 전체): 사진(있으면) · 이름+등급 · 거리 · 제철 태그 하나
+const nearCard = (p) => {
+  const d = km(state.me, p), t = p.tags[0];   // 사진은 안 씀 (있는 곳이 드물어 허전해 보임, 12-14)
+  const dist = d < 1.5 ? `걸어서 ${Math.max(1, Math.round(d * 1000 / 70))}분` : `${d < 10 ? d.toFixed(1) : Math.round(d)}km`;
+  return `<button class="row ncard" data-id="${esc(p.id)}">
+    <span class="nname">${esc(p.name)}${gradeBadge(gradeOf(p))}</span><span class="ndist">${dist} · ${esc(p.area || "")}</span>${t ? `<span class="tag">${fe(t.key, t.emoji)} ${esc(t.key)}</span>` : ""}</button>`;
+};
 const thumbHTML = (p) => {
   const ph = photoNames(p)[0];
   return ph ? `<span class="rthumb"><img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false"></span>` : "";
@@ -2408,6 +2468,7 @@ const rowHTML = (p) => {
     ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
   </button>`;
 };
+let nearOn = false;   // '내 주변 갈 만한 곳'을 눌렀을 때만 위에 근처 카드 (처음 화면 버튼으로 끔, 2026-12-14)
 let listLimit = 20;   // 20곳씩 "더 보기" (2026-12-14)
 function sorter() {
   if (state.sort === "near" && state.me) return (a, b) => km(state.me, a) - km(state.me, b);
@@ -2501,16 +2562,17 @@ function renderList() {
   h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${sb && homeView && cloudUser ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
   const isHome = !state.q && !state.type && !state.grade && f.type === "home" && state.sort === "default";
   if (isHome) {
-    if (state.me) {
+    if (state.me && nearOn) {
       const near = places.filter((p) => p.tags.length && !isBad(p) && !closedToday(p))
         .map((p) => ({ p, s: km(state.me, p) * (1 - 0.35 * prefBoost(p)) }))
         .sort((a, b) => a.s - b.s).slice(0, 6).map((x) => x.p);
-      if (near.length) h += `<div class="ghead">📍 지금 갈 만한 곳 · ${esc(state.me.label)} 근처 ${state.month}월 제철</div><div class="group">${near.map(rowHTML).join("")}</div>`;
+      h += `<div class="ghead nearhead"><span>지금 갈 만한 곳 · ${esc(state.me.label)} 근처 ${state.month}월 제철</span><button id="nearOff" aria-label="닫기">닫기</button></div>`;
+      h += near.length ? `<div class="neargrid">${near.map(nearCard).join("")}</div>` : `<div class="empty">근처에 오늘 여는 제철 가게가 없어요.</div>`;
     }
     // 바로가기: 내 주변(위치를 아직 안 정했을 때만)·정산 + 로그인하면 약속·사진
     const I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const qa = [
-      !state.me && `<button id="nearCta">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 갈 만한 곳</button>`,
+      `<button id="nearCta" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 갈 만한 곳</button>`,
       `<button id="settleCta">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
       cloudUser && `<button id="voteCta">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기</button>`,
       cloudUser && `<button id="bulkCta">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
@@ -2600,7 +2662,12 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "authBtn") return openAuth();
   if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
-  if (e.target.closest("#nearCta")) return useGps();
+  if (e.target.closest("#nearOff")) { nearOn = false; return renderList(); }
+  if (e.target.closest("#nearCta")) {   // 누를 때마다 켬/끔. 현재 위치면 지금 위치로 다시 잡음
+    nearOn = !nearOn;
+    if (nearOn && (!state.me || state.me.label === "현재 위치")) return useGps();
+    renderList(); $("#pList").scrollTop = 0; return;
+  }
   if (e.target.closest("#voteCta")) return openVoteNew();
   if (e.target.closest("#bulkCta")) return openBulk();
   if (e.target.closest("#settleCta")) return Settle.open();
@@ -2649,7 +2716,7 @@ function renderDetail(p) {
   const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
   $("#pDetail").innerHTML = `
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
-    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : p.lat && p.lng && CFG.kakaoJsKey ? `<div class="rview" id="rview"><div class="rvbox" id="rvbox"></div><span class="rvlab">© kakao 로드뷰</span></div>` : ""}
+    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.chain ? " · 체인·지점" : originOf(p) ? ` · ${originOf(p)}` : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
@@ -2685,7 +2752,7 @@ function renderDetail(p) {
   const gal = $("#pgal"), dots = $("#pdots");
   if (gal && dots) gal.onscroll = () => { const k = Math.round(gal.scrollLeft / gal.clientWidth); [...dots.children].forEach((d, i) => d.classList.toggle("on", i === k)); };
   const ask = $("#askLoc"); if (ask) ask.onclick = () => openLoc();
-  if ($("#rvbox")) showRoadview(p);
+  // 카카오 로드뷰(showRoadview)는 2026-12-14 사용자 결정으로 뺌 — 간판이 제대로 안 잡혀서. 내가 올린 사진만 보여 줌
   if (tr) loadRealTransit(p);
   fitMemo();
 }
