@@ -928,7 +928,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <script src="geo.js"></script>
 <script src="places.js"></script>
 <script src="types.js"></script>
-<script src="season.js"></script>
+<script src="season.js?v=20261214"></script>
 <script src="settle.js"></script>
 <script src="drink.js"></script>
 <script src="since.js"></script>
@@ -1484,7 +1484,7 @@ $("#qx").addEventListener("click", (e) => { e.preventDefault(); $("#q").value = 
 function setSearchHint() {
   const cnt = {};
   for (const p of places) for (const t of p.tags) cnt[t.key] = (cnt[t.key] || 0) + 1;
-  const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 2);
+  const top = Object.keys(cnt).sort((a, b) => (cnt[b] >= 2) - (cnt[a] >= 2) || foodInterest(b) - foodInterest(a)).slice(0, 2);   // 관심도 순 (제철 칸과 같은 기준)
   $("#q").placeholder = top.length ? `${top[0]}, 강남역, 가게 이름` : "메뉴, 역, 동네, 가게 이름으로 찾기";
 }
 setSearchHint();
@@ -2375,8 +2375,29 @@ function seasonFoods() {
   const base = places.filter((p) => inRegion(p) && matchQ(p) && passType(p) && passGrade(p));
   return Object.entries(window.SEASON_ITEMS)
     .filter(([, it]) => it.months.includes(state.month))
-    .map(([key, it]) => ({ key, ...it, n: base.filter((p) => p.tags.some((t) => t.key === key)).length }))
-    .sort((a, b) => b.n - a.n);
+    .map(([key, it]) => ({ key, ...it, n: base.filter((p) => p.tags.some((t) => t.key === key)).length, hot: foodInterest(key) }))
+    .sort((a, b) => (b.n >= 2) - (a.n >= 2) || b.hot - a.hot || b.n - a.n);
+}
+// 관심도 (2026-12-14): 사람들이 실제로 먹으러 가는 정도 = 전체 가게 후기에서 그 음식이 언급된 횟수(60%)
+// + 그 음식을 대표 메뉴로 파는 가게들의 방문자 후기 수(40%). 동기화로 데이터가 바뀌면 저절로 다시 계산됨.
+// 저장한 가게가 1곳 이하인 음식은 눌러도 텅 비어서 뒤로 보냄.
+var _hot = null;   // var: setSearchHint 가 이 줄보다 먼저 불려도 되게
+function foodInterest(key) {
+  if (!_hot || _hot.m !== state.month) {
+    const raw = {};
+    for (const [k, it] of Object.entries(window.SEASON_ITEMS)) {
+      if (!it.months.includes(state.month)) continue;
+      let men = 0, vr = 0;
+      for (const p of places) {
+        for (const m of p.reviewMenus || []) if (it.re.test(m.name)) men += m.count;
+        if (p.tags.some((t) => t.key === k)) vr += p.vr || 0;
+      }
+      raw[k] = { men, vr };
+    }
+    const mm = Math.max(1, ...Object.values(raw).map((r) => r.men)), mv = Math.max(1, ...Object.values(raw).map((r) => r.vr));
+    _hot = { m: state.month, v: Object.fromEntries(Object.entries(raw).map(([k, r]) => [k, 0.6 * r.men / mm + 0.4 * r.vr / mv])) };
+  }
+  return _hot.v[key] || 0;
 }
 const inOrigin = (p, key) => window.originOf(key).some((o) => p.region === o.prov && (p.area || "").startsWith(o.area));
 function monthFoods(m) { return Object.entries(window.SEASON_ITEMS).filter(([, it]) => it.months.includes(m)).map(([k]) => k); }
