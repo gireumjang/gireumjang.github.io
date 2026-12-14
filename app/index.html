@@ -100,6 +100,7 @@ button { cursor: pointer; }
   .titlewrap, .searchrow, header .chips { max-height: 160px; transition: max-height .4s cubic-bezier(.32,.72,0,1), opacity .25s, margin .4s cubic-bezier(.32,.72,0,1); }
   body.detailing .titlewrap, body.detailing .searchrow, body.detailing header .chips { max-height: 0; opacity: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; pointer-events: none; }
   body.listfocus .main { grid-template-rows: 30% minmax(0, 1fr); }
+  body.detailing .typepanel { display: none; }
   body.detailing .main { grid-template-rows: 26% minmax(0, 1fr); }
 }
 @media (max-width: 719px) and (prefers-reduced-motion: reduce) { .main, .titlewrap, .searchrow, header .chips { transition: none; } }
@@ -135,6 +136,24 @@ button { cursor: pointer; }
 /* 아이폰: 가까이 모인 핀은 숫자 동그라미로 묶음 (확대하면 풀림) */
 .clu circle { fill: var(--pin); stroke: var(--land); stroke-width: 1.5; }
 .clu.season circle { fill: var(--season); }
+/* 절정 가게가 든 묶음: 테두리가 숨 쉬듯 번짐 (묶음마다 박자 다르게) */
+.clu.peak circle { animation: breathe 2.6s ease-in-out infinite; }
+.clu.peak:nth-child(3n+1) circle { animation-delay: -.9s; } .clu.peak:nth-child(3n+2) circle { animation-delay: -1.7s; }
+@keyframes breathe { 0%, 100% { stroke: var(--land); stroke-width: 1.5; } 50% { stroke: color-mix(in srgb, var(--season) 45%, transparent); stroke-width: 7; } }
+@media (prefers-reduced-motion: reduce) { .clu.peak circle { animation: none; } }
+/* ===== 지도 색: 네온 (2026-12-14) — 지도 안만 바뀜 ===== */
+/* 네온 v2: 기름 노랑(제철) + 하얀 네온(나머지), 가는 선 — 핑크·하늘색은 촌스럽다는 의견으로 교체 */
+html.t-neon #mapWrap { --pin: #8e8e93; --season: #e0a100; --season-soft: rgba(224,161,0,.1); }
+@media (prefers-color-scheme: dark) {
+  html.t-neon #mapWrap { --sea: #000; --land: #0b0b0d; --land-stroke: rgba(255,255,255,.13); --seoul: #16130b; --seoul-stroke: rgba(255,200,60,.45);
+    --pin: #f2f2f7; --season: #ffc83c; --season-soft: rgba(255,200,60,.09); --dim: rgba(99,99,102,.3); }
+  html.t-neon .clu circle { fill: #060607; stroke: rgba(242,242,247,.85); stroke-width: 1.3; filter: drop-shadow(0 0 3px rgba(255,255,255,.55)); }
+  html.t-neon .clu.season circle { stroke: #ffc83c; stroke-width: 1.5; filter: drop-shadow(0 0 4px rgba(255,190,40,.9)); }
+  html.t-neon .clu text { fill: #f2f2f7; font-weight: 600; }
+  html.t-neon .clu.season text { fill: #ffe39a; }
+  html.t-neon .clu.peak circle { animation: nbreathe 2.6s ease-in-out infinite; }
+  @keyframes nbreathe { 50% { stroke-width: 2.2; filter: drop-shadow(0 0 10px rgba(255,190,40,1)); } }
+}
 .clu text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }
 .clu { pointer-events: none; }
 .pulse { fill: none; stroke: var(--season); stroke-width: 1.5; transform-box: fill-box; transform-origin: center;
@@ -186,6 +205,15 @@ header { flex: none; position: relative; z-index: 5;
   border-radius: 999px; background: var(--fill); display: inline-flex; align-items: center; gap: 2px;
   opacity: 0; transition: opacity .25s, max-width .4s cubic-bezier(.32,.72,0,1), padding .4s cubic-bezier(.32,.72,0,1), margin .4s cubic-bezier(.32,.72,0,1); pointer-events: none; }
 .crumb.on { max-width: 160px; padding: 0 12px 0 8px; margin-right: 8px; opacity: 1; pointer-events: auto; }
+.typepanel { display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0 10px; }
+.typepanel.on { display: grid; animation: rise .3s cubic-bezier(.32,.72,0,1) both; }
+@media (min-width: 720px) { .typepanel { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.tcell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px 6px; border-radius: 12px; background: var(--fill); font-size: 12.5px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcell span { font-size: 20px; line-height: 1.2; }
+.tcell b { font-size: 11px; font-weight: 500; color: var(--label2); }
+.tcell.on { background: var(--pin); color: #fff; } .tcell.on b { color: rgba(255,255,255,.8); }
+.tcell.clear { justify-content: center; color: var(--pin); }
+.chip.open { box-shadow: inset 0 0 0 1.5px var(--label3); }
 .chip.upchip { color: var(--pin); font-weight: 600; }
 .tleft { display: flex; align-items: center; min-width: 0; }
 #title { cursor: pointer; }
@@ -297,20 +325,24 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .grade { position: relative; display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 4px; margin-left: 6px; border-radius: 6px;
   font-size: 14px; font-weight: 900; font-style: italic; line-height: 1; color: #fff; vertical-align: 2px; }
 .grade.big { min-width: 32px; height: 32px; font-size: 20px; border-radius: 9px; margin-left: 10px; vertical-align: 4px; }
-.grade.gC { background: var(--fill); color: var(--label2); }
-.grade.gB { background: var(--pin); animation: ripple 2.8s ease-out infinite; }
-.grade.gA { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #6b4200; overflow: hidden; }
-.grade.gA::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.85) 50%, transparent 70%);
-  transform: translateX(-130%); animation: sweep 2.6s ease-in-out infinite; }
-.grade.gS { background: linear-gradient(90deg, #ff9500, #ff2d55, #af52de, #ff2d55, #ff9500); background-size: 250% 100%; text-shadow: 0 1px 2px rgba(0,0,0,.3);
-  animation: flow 3s ease-in-out infinite alternate, glow 2s ease-in-out infinite, spop 2s ease-in-out infinite; }
-@keyframes spop { 50% { transform: scale(1.12); } }
-.grade.big.gS::before { content: "✦"; position: absolute; top: -11px; right: -10px; font-size: 15px; font-style: normal; color: #ffcc00; text-shadow: none; animation: twinkle 1.8s ease-in-out infinite; }
-/* 💣 비추: 이모지가 어두워서 바탕은 밝은 빨강(다크 모드도 같음), 심지 불꽃만 깜빡 */
-.grade.gX { background: #ffd9d5; font-style: normal; font-size: 12px; padding: 0 2px; }
-.grade.big.gX { font-size: 18px; }
-.grade.gX::after { content: ""; position: absolute; top: 1px; right: 1px; width: 22%; height: 22%; border-radius: 50%; background: radial-gradient(circle, #ffcc00 25%, #ff9500 60%, transparent 75%);
-  animation: twinkle 1.4s ease-in-out infinite; }
+/* 등급 = 모노톤 (2026-12-14): S 유광 블랙 → A 먹색 → B 회색 → C 테두리만, 비추는 회색 금지 표시 ⊘ */
+.grade.gS { background: linear-gradient(165deg, #5c5c62 0%, #1b1b1d 42%, #000 58%, #222225 100%); overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--grim), 0 1px 3px rgba(0,0,0,.35); }
+.grade.gS::before { content: ""; position: absolute; left: 1px; right: 1px; top: 1px; height: 47%; border-radius: 5px 5px 45% 45% / 5px 5px 8px 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.05)); pointer-events: none; }
+.grade.gS::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.65) 50%, transparent 60%);
+  transform: translateX(-130%); animation: sweep 3.2s ease-in-out infinite; pointer-events: none; }
+.grade.gA { background: linear-gradient(165deg, #636366, #3a3a3c); }
+.grade.gB { background: #aeaeb2; }
+.grade.gC { background: transparent; color: #8e8e93; box-shadow: inset 0 0 0 1.5px #c7c7cc; }
+.grade.gX { background: transparent; color: #8e8e93; box-shadow: inset 0 0 0 1.5px #c7c7cc; font-style: normal; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  .grade.gA { background: linear-gradient(165deg, #8e8e93, #636366); }
+  .grade.gB { background: #48484a; color: #d1d1d6; }
+  .grade.gC, .grade.gX { box-shadow: inset 0 0 0 1.5px #48484a; }
+}
+:root { --grim: rgba(255,255,255,0); }
+@media (prefers-color-scheme: dark) { :root { --grim: rgba(255,255,255,.35); } }
 .graderow { display: flex; align-items: center; gap: 10px; }
 .graderow > span { font-size: 15px; font-weight: 600; }
 .graderow small { display: block; font-size: 12px; font-weight: 400; color: var(--label2); }
@@ -319,12 +351,12 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
 .gbtn:active { transform: scale(.88); }
 .gbtn.on { color: #fff; transform: scale(1.06); }
-.gbtn.on.gS { background: linear-gradient(135deg, #ff9500, #ff2d55, #af52de); }
-.gbtn.on.gA { background: linear-gradient(135deg, #ffd60a, #ff9f0a); color: #6b4200; }
-.gbtn.on.gB { background: var(--pin); }
+.gbtn.on.gS { background: linear-gradient(165deg, #5c5c62, #000 58%, #222225); box-shadow: inset 0 0 0 1px var(--grim); }
+.gbtn.on.gA { background: #636366; }
+.gbtn.on.gB { background: #aeaeb2; }
 .gbtn.on.gC { background: var(--label3); }
 .gbtn[data-grade="X"] { font-style: normal; }
-.gbtn.on.gX { background: #ffd9d5; }
+.gbtn.on.gX { background: var(--label3); }
 @media (prefers-reduced-motion: reduce) { .grade, .grade::after, .grade::before { animation: none !important; } }
 /* 내 한마디 (친구도 봄) · 길찾기 */
 .saybox { background: var(--cell); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; border-left: 3px solid var(--pin); }
@@ -404,6 +436,19 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .foodgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 20px; }
 .foodstrip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 20px; padding: 0 16px 2px; scrollbar-width: none; }
 .foodstrip::-webkit-scrollbar { display: none; }
+.fgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 20px; }
+.fgrid:has(+ .fmore) { margin-bottom: 0; }
+@media (min-width: 720px) { .fgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.fchip { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 7px; border-radius: 12px; background: var(--cell); min-width: 0;
+  transition: transform .2s cubic-bezier(.32,.72,0,1); }
+.fchip:active { transform: scale(.93); }
+.fchip .fe { position: relative; font-size: 24px; line-height: 1.15; }
+.fchip .fe .fimg { width: 34px; height: 34px; vertical-align: top; }
+.fchip b { font-size: 12.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip.on { box-shadow: inset 0 0 0 2px var(--season); }
+.fchip .pdot { position: absolute; top: -1px; right: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--season); box-shadow: 0 0 0 2px var(--cell); }
+.adminlogin { display: block; margin: 28px auto 8px; padding: 6px 10px; font-size: 12px; color: var(--label3); }
+.fmore { display: block; margin: 6px auto 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--label2); }
 .foodstrip .food { flex: none; width: 88px; }
 .food { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: 14px; background: var(--cell);
   transition: transform .2s cubic-bezier(.32,.72,0,1); }
@@ -419,7 +464,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .food.on { box-shadow: inset 0 0 0 2px var(--season); }
 .food { position: relative; }
 .food .peak { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: var(--season); padding: 1px 5px; border-radius: 5px; }
-.foodhero .tip, .seasonhero .tip { margin-top: 6px; padding-top: 6px; border-top: .5px solid rgba(255,255,255,.35); }
+.foodhero .tip { margin-top: 6px; padding-top: 6px; border-top: .5px solid rgba(255,255,255,.35); }
+.seasonhero .tip { margin-top: 8px; padding-top: 8px; border-top: .5px solid var(--sep); }
 .foodhero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; margin-bottom: 20px; color: #fff;
   background: linear-gradient(135deg, #ff9500, #ff3b30); animation: rise .5s cubic-bezier(.32,.72,0,1) both; }
 .foodhero > span { font-size: 40px; }
@@ -467,12 +513,12 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .dsub { font-size: 15px; color: var(--label2); margin-bottom: 14px; }
 .ttags { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
 .ttags span { font-size: 13px; font-weight: 500; padding: 4px 9px; border-radius: 999px; background: var(--fill); }
-.seasonhero { border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; color: #fff;
-  background: linear-gradient(135deg, #ff9500, #ff3b30); box-shadow: 0 8px 24px rgba(255,90,0,.25);
+/* ⑥ 상세 제철 메뉴: 주황 그라데이션 → 차분한 카드 + 주황 글자 (2026-12-14) */
+.seasonhero { border-radius: 14px; padding: 13px 16px; margin-bottom: 20px; color: var(--label); background: var(--cell);
   animation: rise .6s cubic-bezier(.32,.72,0,1) both; }
-.seasonhero small { font-size: 13px; font-weight: 600; opacity: .85; }
+.seasonhero small { font-size: 13px; font-weight: 700; color: var(--season); }
 .seasonhero div { font-size: 20px; font-weight: 700; margin: 2px 0; }
-.seasonhero p { margin: 0; font-size: 14px; opacity: .92; }
+.seasonhero p { margin: 0; font-size: 14px; color: var(--label2); }
 @keyframes rise { from { transform: translateY(14px) scale(.98); opacity: 0; } }
 .stats { display: flex; gap: 10px; margin-bottom: 12px; }
 .stats div { flex: 1; background: var(--cell); border-radius: 12px; padding: 10px 12px; min-width: 0; }
@@ -753,7 +799,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .cropbtns button.ok { background: #fff; color: #000; }
 
 /* toast */
-#toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 40; transform: translate(-50%, -90px);
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 40; transform: translate(-50%, 120px);   /* 2026-12-14 위(검색창을 가림) → 아래 */
   background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 4px 20px rgba(0,0,0,.15);
   padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; transition: transform .5s cubic-bezier(.32,.72,0,1); white-space: nowrap; }
 #toast.on { transform: translate(-50%, 0); }
@@ -762,9 +808,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 </style>
 </head>
 <body>
+<script>document.documentElement.classList.add("t-neon");   /* 지도 = 기름 노랑 + 하얀 네온 (2026-12-14) */</script>
 <div id="splash" aria-hidden="true"><span class="lgbox"><img class="lg-light" src="logo-light.png?v=3" alt=""><img class="lg-dark" src="logo-dark.png?v=3" alt=""><img class="drop d0" src="drop0.png?v=3" alt=""><img class="drop d1" src="drop1.png?v=3" alt=""></span><span class="spslogan">개인적인 취향, 오래된 노포 위주로 소개합니다</span></div>
 <script>
-window.SPLASH = { t0: performance.now(), hide() { const e = document.getElementById("splash"); if (e && !e.classList.contains("out")) { e.classList.add("out"); setTimeout(() => e.remove(), 600); } } };
+window.SPLASH = { t0: performance.now(), hide() { const e = document.getElementById("splash"); if (e && !e.classList.contains("out")) { e.classList.add("out"); setTimeout(() => e.remove(), 600); if (this.after) this.after(); } } };
 document.getElementById("splash").addEventListener("click", () => SPLASH.hide());
 </script>
 <div id="app">
@@ -791,6 +838,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
   </div>
   <div class="chips" id="regionChips"></div>
   <div class="chips" id="typeChips"></div>
+  <div class="typepanel" id="typePanel"></div>
 </header>
 
 <div class="main">
@@ -950,7 +998,10 @@ class Spring {
 const cam = { lng: new Spring(SEOUL[0]), lat: new Spring(SEOUL[1]), d: new Spring(0, 90, 0.8), r0: new Spring(0.2, 90, 0.8) };
 
 // ---------- 돋보기 투영: 초점 반경 r0 안은 크게(배율 1+d), 바깥은 원래 모양 유지 ----------
+// 전국 첫 화면에선 제주를 서해 빈 바다(신안 서쪽)로 끌어올려 붙임 → 본토가 더 크게 (2026-12-14). 지역을 누르면(확대 d≥2.5) 제자리로 부드럽게
+const JEJU_IN = [-1.25, 1.0];
 function warp(lng, lat) {
+  if (lat < 33.8 && lng > 125.9 && lng < 127.3) { const t = Math.max(0, 1 - cam.d.v / 2.5); lng += JEJU_IN[0] * t; lat += JEJU_IN[1] * t; }
   const dx = (lng - cam.lng.v) * COSLAT, dy = cam.lat.v - lat;
   const r = Math.hypot(dx, dy);
   if (r < 1e-9) return [0, 0];
@@ -962,6 +1013,7 @@ let fit = { s: 1, ox: 0, oy: 0 };
 function computeFit() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const f of provinces) for (const ring of f.polys) for (let i = 0; i < ring.length; i += 3) {
+    if (ring[i][0] > 130.3) continue;   // 울릉도·독도(저장한 가게 없음)는 화면 맞춤에서 뺌
     const [x, y] = warp(ring[i][0], ring[i][1]);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
@@ -1018,7 +1070,8 @@ const meHalo = el("circle", { class: "mehalo", r: 0 }, $("#gMe"));
 const meDot = el("circle", { class: "me", r: 0 }, $("#gMe"));
 let muniEls = []; // 현재 포커스된 도의 시군구 경계
 
-const t0 = performance.now();
+SPLASH.after = () => { t0 = performance.now() + 120; kick(); };
+let t0 = performance.now();   // 핀 등장 시작 시각. 시작 화면이 걷힐 때 다시 잡음(그 전엔 로고 뒤에서 끝나 안 보였음)
 for (const p of places) {
   const dist = Math.hypot((p.lng - SEOUL[0]) * COSLAT, p.lat - SEOUL[1]);
   p.delay = 350 + Math.min(dist, 4) * 220 + Math.random() * 260;
@@ -1185,7 +1238,7 @@ function computeClusters() {
   for (const mem of grid.values()) {
     if (mem.length < CL_MIN) continue;
     for (const q of mem) q.inCl = true;
-    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some((q) => q.tags.length && !isBad(q)) });
+    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some((q) => q.tags.length && !isBad(q)), peak: mem.some(isPeak) });
   }
   // 거의 포개진 동그라미만 합친다
   for (let merged = true; merged; ) {
@@ -1194,17 +1247,17 @@ function computeClusters() {
       const a = clusters[i], b = clusters[j];
       if (Math.hypot(a.x - b.x, a.y - b.y) < (cluR(a.n) + cluR(b.n)) * 0.75) {
         const n = a.n + b.n;
-        clusters[i] = { x: (a.x * a.n + b.x * b.n) / n, y: (a.y * a.n + b.y * b.n) / n, n, season: a.season || b.season };
+        clusters[i] = { x: (a.x * a.n + b.x * b.n) / n, y: (a.y * a.n + b.y * b.n) / n, n, season: a.season || b.season, peak: a.peak || b.peak };
         clusters.splice(j, 1); merged = true; break outer;
       }
     }
   }
   // 동그라미 밑에 깔린 낱개 핀은 그 묶음에 넣는다
   for (const p of places) if (p.on && !p.inCl && p !== state.selected)
-    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= p.tags.length > 0 && !isBad(p); break; }
+    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= p.tags.length > 0 && !isBad(p); c.peak ||= isPeak(p); break; }
 }
-function drawClusters() {
-  const g = $("#gClus");
+function drawClusters(el_t = 1e9) {   // el_t: 등장 경과 시간 — 묶음 동그라미도 하나씩 톡 튀어나옴
+  const g = $("#gClus"); let anim = false;
   while (cluPool.length < clusters.length) {
     const e = el("g", { class: "clu" }, g); el("circle", {}, e); el("text", {}, e); cluPool.push(e);
   }
@@ -1212,12 +1265,14 @@ function drawClusters() {
     const c = clusters[i];
     if (!c) { e.style.display = "none"; return; }
     e.style.display = "";
-    e.setAttribute("class", "clu" + (c.season ? " season" : ""));
-    const r = cluR(c.n);
-    const [ci, tx] = e.children;
+    e.setAttribute("class", "clu" + (c.season ? " season" : "") + (c.peak ? " peak" : ""));
+    const k = Math.max(0, Math.min(1, (el_t - 80 - i * 45) / 480)); if (k < 1) anim = true;
+    const r = cluR(c.n) * backOut(k);
+    const [ci, tx] = e.children; tx.style.opacity = k;
     ci.setAttribute("cx", c.x.toFixed(1)); ci.setAttribute("cy", c.y.toFixed(1)); ci.setAttribute("r", r.toFixed(1));
     tx.setAttribute("x", c.x.toFixed(1)); tx.setAttribute("y", (c.y + 4).toFixed(1)); tx.textContent = c.n;
   });
+  return anim;
 }
 function frame(ts) {
   const dt = Math.min(0.033, (ts - (last || ts)) / 1000 || 0.016); last = ts;
@@ -1247,7 +1302,7 @@ function frame(ts) {
     p.el.setAttribute("cx", p.x.toFixed(1)); p.el.setAttribute("cy", (p.y - (1 - k) * 18).toFixed(1));
     p.el.setAttribute("r", p.inCl ? "0" : (pinR(p) * backOut(k)).toFixed(2));
   }
-  drawClusters();
+  if (drawClusters(el_t)) intro = true;
   for (const pl of pulses) { pl.el.setAttribute("cx", pl.p.x.toFixed(1)); pl.el.setAttribute("cy", pl.p.y.toFixed(1)); pl.el.style.visibility = pl.p.inCl ? "hidden" : ""; }
   if (state.me) {
     const [x, y] = P(state.me.lng, state.me.lat);
@@ -1261,10 +1316,13 @@ function frame(ts) {
 function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
 
 let pulses = [];
+// 이번 달이 절정인 음식을 파는 가게 (2026-12-14: 지도에서 '지금이 제철'을 숨 쉬듯 강조)
+const isPeak = (p) => !isBad(p) && p.tags.some((t) => ((window.SEASON_ITEMS[t.key] || {}).peak || []).includes(state.month));
 function stylePins() {
   // 제철 핀의 퍼지는 고리: 가게마다 하나를 만들어 두고 켜고 끄기만 한다 (새로 만들면 지도 왼쪽 위에서 깜빡이고 다 같이 다시 시작함)
   const gp = $("#gPulse"); pulses = [];
-  for (const p of places) {
+  const pulseOrder = [...places].sort((a, b) => isPeak(b) - isPeak(a));   // 퍼지는 고리(최대 60)는 절정 가게부터
+  for (const p of pulseOrder) {
     const on = visible(p);
     p.on = on;
     p.el.setAttribute("class", "pin" + (!on ? " off" : isBad(p) ? (state.grade === "X" ? "" : " bad") : p.tags.length ? " season" : "") + (p === state.selected ? " sel" : ""));
@@ -1320,12 +1378,16 @@ function renderChips() {
   const gchips = GRADES.filter((g) => gc[g] || state.grade === g)
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   $("#typeChips").innerHTML =
-    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button><span class="vsep"></span>` +
-    (gchips ? gchips + '<span class="vsep"></span>' : "") +
-    TYPES.filter((t) => tc[t.id] || state.type === t.id)
-      .sort((a, b) => (tc[b.id] || 0) - (tc[a.id] || 0))
-      .map((t) => `<button class="chip ${state.type === t.id ? "on" : ""}" data-type="${t.id}">${t.emoji} ${t.label}<b>${tc[t.id] || 0}</b></button>`).join("");
+    `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
+    // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
+    (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "");
+  $("#typePanel").classList.toggle("on", typeOpen);
+  $("#typePanel").innerHTML = TYPES.filter((t) => tc[t.id] || state.type === t.id)
+    .sort((a, b) => (tc[b.id] || 0) - (tc[a.id] || 0))
+    .map((t) => `<button class="tcell ${state.type === t.id ? "on" : ""}" data-type="${t.id}"><span>${t.emoji}</span>${t.label}<b>${tc[t.id] || 0}</b></button>`).join("")
+    + (state.type ? `<button class="tcell clear" data-type="${state.type}">전체 종류</button>` : "");
 }
+let typeOpen = false;
 $("#regionChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   if (b.dataset.back !== undefined) return $("#crumb").click();
@@ -1337,8 +1399,13 @@ $("#regionChips").addEventListener("click", (e) => {
   else setFocus({ type: "prov", prov: b.dataset.prov });
   b.scrollIntoView({ inline: "center", behavior: "smooth", block: "nearest" });
 });
+$("#typePanel").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-type]"); if (!b) return;
+  state.type = state.type === b.dataset.type ? null : b.dataset.type; typeOpen = false; refresh();
+});
 $("#typeChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.typeopen !== undefined) { typeOpen = !typeOpen; renderChips(); return; }
   if (b.dataset.toggle) { state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.season) state.food = null; }
   if (b.dataset.type) state.type = state.type === b.dataset.type ? null : b.dataset.type;
   if (b.dataset.gradeF) state.grade = state.grade === b.dataset.gradeF ? null : b.dataset.gradeF;
@@ -1478,7 +1545,7 @@ let grades = store.get("grades") || {};          // {placeId: "S"} 내 등급, �
 const GRADES = ["S", "A", "B", "C", "X"], GW = { S: 4, A: 3, B: 2, C: 1 };
 const gradeOf = (p) => grades[p.id] || null;
 const isBad = (p) => grades[p.id] === "X";
-const gradeMark = (g) => (g === "X" ? "💣" : g), gradeName = (g) => (g === "X" ? "비추" : g + "등급");
+const gradeMark = (g) => (g === "X" ? "⊘" : g), gradeName = (g) => (g === "X" ? "비추" : g + "등급");
 const gradeBadge = (g, big) => (g ? `<span class="grade g${g}${big ? " big" : ""}" aria-label="${gradeName(g)}">${gradeMark(g)}</span>` : "");
 // X = 💣 비추: 친구도 봄. 추천(지금 갈 만한 곳·제철·약속 후보)에서 빠지고 추천순 맨 아래, 핀은 작고 흐리게
 let says = store.get("says") || {};              // {placeId: {say, dish}} 내 한마디, 친구도 봄 (supabase/says.sql)
@@ -2166,10 +2233,10 @@ async function setGrade(p, g) {
     store.set("grades", grades); prefs = typePrefs(); if (state.selected === p) renderDetail(p); refresh();
     return toast(error.code === "23514" ? "Supabase에서 grades.sql을 먼저 실행해 주세요" : "등급을 저장하지 못했어요");
   }
-  if (g) toast(g === "X" ? "💣 비추로 정했어요" : `${g}등급으로 정했어요`);
+  if (g) toast(g === "X" ? "비추로 정했어요" : `${g}등급으로 정했어요`);
 }
 function showAuthState() {
-  const b = $("#authBtn"); if (b) b.textContent = (cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인");
+  const b = $("#authBtn"); if (b && b.classList.contains("syncbtn")) b.textContent = (cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인");
   $("#statBox").hidden = !cloudUser; if (cloudUser) $("#statBox").innerHTML = statHTML();
   $("#authOut").hidden = !cloudUser;
   $("#authTitle").textContent = cloudUser ? "👀 방문자" : "기록 저장 로그인";
@@ -2322,6 +2389,10 @@ const savedWith = (key) => places.filter((p) => window.seasonTags(p, window.SEAS
 const miniFood = (key, sub) => { const it = window.SEASON_ITEMS[key]; return `<span class="mini"><b>${fe(key, it.emoji)} ${key}</b><small>${sub}</small></span>`; };
 const foodCard = (f) => `<button class="food ${f.n ? "" : "zero"} ${state.food === f.key ? "on" : ""}" data-food="${f.key}">
   <span class="fe">${fe(f.key, f.emoji)}</span><b>${f.key}</b><small>${f.n ? `${f.n}곳` : "저장한 곳 없음"}</small>${(f.peak || []).includes(state.month) ? '<i class="peak">절정</i>' : ""}</button>`;
+// ① 첫 화면 제철 음식: 작은 칸(그림+이름) 5열 격자, 많은 순 10종 + '전체 n종 보기' 펼치기 (2026-12-14)
+let foodAll = false;
+const foodChip = (f) => `<button class="fchip ${state.food === f.key ? "on" : ""}" data-food="${f.key}" aria-label="${f.key} ${f.n}곳">
+  <span class="fe">${fe(f.key, f.emoji)}${(f.peak || []).includes(state.month) ? '<i class="pdot" title="절정"></i>' : ""}</span><b>${f.key}</b></button>`;
 function renderList() {
   document.body.classList.toggle("listfocus", !!state.q || state.sort === "near");
   const scope = places.filter(visible).sort(sorter());
@@ -2354,11 +2425,11 @@ function renderList() {
     $("#pList").innerHTML = h; return;
   }
   // 목록 위 제목: 검색어 > 지역 이름(+유형·등급). 2026-12-14부터 맨 위 제목 줄이 없어서 지역 이름은 여기서만 보임
-  const filt = state.q ? `“${esc(state.q)}”` : [state.type && TYPE[state.type].label, state.grade && `${state.grade === "X" ? "💣 " : ""}${gradeName(state.grade)}`].filter(Boolean).join(" · ");
+  const filt = state.q ? `“${esc(state.q)}”` : [state.type && TYPE[state.type].label, state.grade && gradeName(state.grade)].filter(Boolean).join(" · ");
   const title = state.q ? filt : [esc(where), filt].filter(Boolean).join(" · ");
   const homeView = f.type === "home" && !state.q && !state.type && !state.grade;
   const showSync = (sync.available || cloudUser) && homeView;
-  h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${sb && homeView ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
+  h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${sb && homeView && cloudUser ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
   const isHome = !state.q && !state.type && !state.grade && f.type === "home" && state.sort === "default";
   if (isHome) {
     if (state.me) {
@@ -2378,7 +2449,7 @@ function renderList() {
     h += `<div class="qact">${qa.join("")}</div>`;
   }
   if (!state.q && foods.some((x) => x.n)) {
-    h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="foodstrip">${foods.filter((x) => x.n).map(foodCard).join("")}</div>`;
+    h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
   const season = state.sort === "default" && !state.q ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
@@ -2390,12 +2461,26 @@ function renderList() {
     h += `</div>`;
   }
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.` : "이 조건에 맞는 곳이 없어요."}</div></div>`;
+  if (homeView && sb && !cloudUser) h += `<button class="adminlogin" id="authBtn">관리자 로그인</button>`;   // ② 친구 화면엔 로그인 버튼을 맨 아래 작게
   $("#pList").innerHTML = h;
 }
 function setFood(key) {
   if (key && !state.food) history.pushState({ food: key }, "");
   state.food = key; state.season = true; listLimit = 20;
   refresh(); $("#pList").scrollTop = 0;
+  foodZoom();
+}
+// 제철 음식을 고르면 그 음식 파는 가게(나머지 핀은 꺼짐)가 모인 쪽으로 지도를 당김, 풀면 원래대로 (2026-12-14)
+function foodZoom() {
+  if (state.focus.type === "area") return;   // 시·군·구는 이미 꽉 차게 확대돼 있음
+  if (!state.food) { if (uz.z.t !== 1) setZoom(1, 0, 0); return; }
+  const s = uz.z.v, ox = uz.x.v, oy = uz.y.v, xs = [], ys = [];
+  for (const p of places) if (p.on && p.x != null) { xs.push((p.x - ox) / s); ys.push((p.y - oy) / s); }
+  if (xs.length < 2) return;
+  const q = (a, f) => a.sort((m, n) => m - n)[Math.floor((a.length - 1) * f)];   // 멀리 떨어진 한두 곳 때문에 덜 당겨지지 않게 5~95%
+  const x0 = q(xs, .05), x1 = q(xs, .95), y0 = q(ys, .05), y1 = q(ys, .95);
+  const z = Math.min(3.2, (view.W * 0.8) / Math.max(30, x1 - x0), (view.H * 0.75) / Math.max(30, y1 - y0));
+  if (z > 1.15) setZoom(z, view.W / 2 - ((x0 + x1) / 2) * z, view.H / 2 - ((y0 + y1) / 2) * z); else if (uz.z.t !== 1) setZoom(1, 0, 0);
 }
 // ---------- 네이버 저장 목록 동기화 (dev_server.py 가 있을 때만 버튼이 보인다) ----------
 let sync = { available: false, running: false };
@@ -2444,13 +2529,14 @@ async function startSync() {
 $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "syncBtn") return startSync();
   if (e.target.id === "authBtn") return openAuth();
+  if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
   if (e.target.closest("#nearCta")) return useGps();
   if (e.target.closest("#voteCta")) return openVoteNew();
   if (e.target.closest("#bulkCta")) return openBulk();
   if (e.target.closest("#settleCta")) return Settle.open();
   const fd = e.target.closest("[data-food]"); if (fd) return setFood(state.food === fd.dataset.food ? null : fd.dataset.food);
-  if (e.target.id === "foodBack") { if (history.state && history.state.food) history.back(); else { state.food = null; refresh(); } return; }
+  if (e.target.id === "foodBack") { if (history.state && history.state.food) history.back(); else { state.food = null; refresh(); foodZoom(); } return; }
   if (e.target.closest("[data-season-all]")) { state.season = true; refresh(); $("#pList").scrollTop = 0; return; }
   const s = e.target.closest("[data-sort]");
   if (s) { if (s.dataset.sort === "near" && !state.me) return openLoc("near"); state.sort = s.dataset.sort; renderList(); return; }
@@ -2610,7 +2696,7 @@ addEventListener("keydown", (e) => {
   if (planOn()) return closePlan();
   if (voteOn()) return closeVote();
   if (state.selected) return select(null);
-  if (state.food) { state.food = null; return refresh(); }
+  if (state.food) { state.food = null; refresh(); foodZoom(); return; }
   if (state.focus.type !== "home") $("#crumb").click();
 });
 (() => {
@@ -3417,7 +3503,7 @@ try {
   navigator.permissions && navigator.permissions.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") useGps(true); }).catch(() => {});
 } catch {}
 setTimeout(() => SPLASH.hide(), Math.max(0, (matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 2000) - (performance.now() - SPLASH.t0)));
-setTimeout(() => { const n = places.filter((p) => p.tags.length).length; if (n && !voteOn() && !planOn() && !Settle.on()) toast(`${state.month}월 제철 맛집 ${n}곳`); }, 2200);
+// ③ 켤 때 '12월 제철 맛집 n곳' 알림은 뺌 (시작 화면과 겹치고 검색창을 가렸음, 2026-12-14)
 })();
 </script>
 </body>
