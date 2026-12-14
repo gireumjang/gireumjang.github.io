@@ -2448,7 +2448,7 @@ async function showRoadview(p) {
     kakao.maps.event.addListener(rv, "init", () => {
       const at = rv.getPosition();
       const dx = (p.lng - at.getLng()) * Math.cos(p.lat * Math.PI / 180), dy = p.lat - at.getLat();
-      rv.setViewpoint({ pan: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, tilt: 0, zoom: 0 });
+      rv.setViewpoint({ pan: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, tilt: 0, zoom: -1 });
     });
   });
 }
