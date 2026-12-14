@@ -247,7 +247,7 @@ header { flex: none; position: relative; z-index: 5;
   /* 넓은 화면: 제목·검색 한 줄, 칩 두 줄 */
   .toprow { display: flex; align-items: flex-end; gap: 16px; }
   .toprow .titlewrap { flex: none; min-width: 200px; }
-  .toprow .searchrow { flex: 1; max-width: 560px; margin: 0; }
+  .toprow .searchrow { flex: 1; max-width: 760px; margin: 0; }   /* 내 위치·내 주변까지 들어가서 560→760 */
 }
 .crumb { flex: none; font-size: 15px; color: var(--pin); font-weight: 600; height: 30px; max-width: 0; padding: 0; margin-right: 0; overflow: hidden; white-space: nowrap;
   border-radius: 999px; background: var(--fill); display: inline-flex; align-items: center; gap: 2px;
@@ -440,6 +440,34 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .since { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .2px;
   color: var(--tier3); border: 1px solid color-mix(in srgb, var(--tier3) 45%, transparent); font-variant-numeric: tabular-nums; }
 .dsince { margin: 6px 0 4px; font-size: 13.5px; font-weight: 600; color: var(--tier3); letter-spacing: .2px; }
+.topnear, .hotkw, .zlab, .widebulk, .kwbox { display: none; }
+@media (min-width: 1200px) {
+  /* 시즌 키워드 상자: 헤더 오른쪽 빈 곳, 왼쪽 얇은 세로줄 + 제목 + 여러 줄 칩. 나머지 줄은 그만큼 오른쪽을 비움 */
+  #head { --kw: 340px; }
+  #head .toprow, #regionChips, #typeChips, #typePanel { margin-right: calc(var(--kw) + 16px); }
+  .kwbox { display: flex; flex-direction: column; gap: 8px; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: 12px; right: 16px; width: var(--kw);
+    padding-left: 16px; border-left: 1px solid var(--sep); overflow: hidden; }
+  .kwt { font-size: 13px; font-weight: 600; color: var(--label2); } .kwt small { font-weight: 400; color: var(--label3); margin-left: 4px; }
+  .kwl { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; overflow: hidden; }
+  #typeChips .hotkw { display: none !important; }
+}
+@media (min-width: 720px) {
+  #panel .qact { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로 */
+  .topnear { display: contents; } .widebulk { display: inline-block; }
+  .zlab { display: flex; align-items: center; flex: none; font-size: 12px; color: var(--label3); margin: 0 -2px 0 2px; }
+  .zlab:first-child { margin-left: 0; }
+  /* 요즘 제철 키워드: 줄 오른쪽 끝, 포인트는 음식 이름 글자색만. 안 들어가는 칩은 다음 줄로 넘겨 숨김 */
+  .hotkw { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: 1 1 0; min-width: 0; height: 32px; overflow: hidden; margin-left: 12px; }
+  .hklab { flex: none; height: 32px; display: flex; align-items: center; font-size: 12px; color: var(--label3); margin-right: 2px; }
+  .hk { flex: none; height: 30px; padding: 0 11px; border-radius: 999px; font-size: 14px; color: var(--label2); box-shadow: inset 0 0 0 1px var(--sep); transition: transform .2s; }
+  .hk em { font-style: normal; font-weight: 600; color: var(--season); }
+  .hk:active { transform: scale(.94); } .hk.on { box-shadow: inset 0 0 0 1.5px var(--season); color: var(--label); }
+  .topnear button { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 10px; font-size: 15px; font-weight: 500; white-space: nowrap;
+    background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); transition: transform .2s; }
+  .topnear button:active { transform: scale(.95); }
+  .topnear svg { width: 18px; height: 18px; color: var(--pin); }
+  .topnear button.on { background: var(--pin); color: var(--on-pin); box-shadow: none; } .topnear button.on svg { color: var(--on-pin); }
+}
 .qact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
 .qact button { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 12px; background: var(--cell);
   font-size: 15px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; transition: transform .2s cubic-bezier(.32,.72,0,1); }
@@ -940,11 +968,13 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
       <button class="x" id="qx" aria-label="지우기">✕</button>
     </label>
     <button class="locbtn" id="locBtn">📍 <span id="locTxt">내 위치</span></button>
+    <span class="topnear" id="topNear"></span>
   </div>
   </div>
   <div class="chips" id="regionChips"></div>
   <div class="chips" id="typeChips"></div>
   <div class="typepanel" id="typePanel"></div>
+  <div class="kwbox" id="kwBox"></div>
 </header>
 
 <div class="main">
@@ -1449,14 +1479,42 @@ function stylePins() {
 const countBy = (list, key) => list.reduce((m, p) => ((m[key(p)] = (m[key(p)] || 0) + 1), m), {});
 // 그 시·군·구에서 저장한 가게가 있는 동 묶음, 가게 많은 순
 const dongGroups = (f) => Object.entries(countBy(places.filter((p) => p.region === f.prov && p.area === f.area && p.dong), (p) => dongGroup(p.dong))).sort((a, b) => b[1] - a[1]).map(([g]) => g);
+const ZONES = [["수도권", ["서울", "경기", "인천"]], ["강원", ["강원"]], ["충청", ["충북", "충남", "대전", "세종"]], ["호남", ["전북", "전남", "광주"]],
+  ["영남", ["부산", "대구", "울산", "경북", "경남"]], ["제주", ["제주"]], ["", ["기타"]]];
+// 요즘 제철 키워드 (2026-12-14): 이번 달 제철 음식 × 지역(광역시·도는 시·도, 그 밖은 시·군) 중 가게가 2곳 이상 모인 짝을
+// 가게 수 × (0.5 + 관심도) 순으로. 음식 하나당 2개까지. 누르면 그 지역 + 그 음식 필터. 손으로 관리 안 함
+const METRO = new Set(["서울", "부산", "인천", "대구", "광주", "대전", "울산", "세종", "제주"]);
+var _kw = null;   // var: 첫 renderChips 가 이 줄보다 먼저 불려도 되게
+function hotKeywords() {
+  if (_kw && _kw.m === state.month && _kw.n === places.length) return _kw.v;
+  const box = {};
+  for (const p of places) {
+    if (isBad(p) || !p.region || p.region === "기타") continue;
+    const metro = METRO.has(p.region), name = metro ? p.region : (p.area || "").replace(/(시|군)$/, "");
+    if (!name) continue;
+    for (const t of p.tags) {
+      const k = `${p.region}|${metro ? "" : p.area}|${t.key}`;
+      (box[k] = box[k] || { prov: p.region, area: metro ? null : p.area, name, food: t.key, n: 0 }).n++;
+    }
+  }
+  // 서울이 가게 수로 다 차지하지 않게: 가게 수는 제곱근으로 누르고, 산지(season.js origin)면 2배. 음식 하나당 1개, 지역 하나당 2개까지
+  const pf = {}, pr = {}, v = Object.values(box).filter((x) => x.n >= 2)
+    .map((x) => ({ ...x, s: Math.sqrt(x.n) * (0.5 + foodInterest(x.food)) * (x.area && window.originOf(x.food).some((o) => o.prov === x.prov && x.area.startsWith(o.area)) ? 2 : 1) }))
+    .sort((a, b) => b.s - a.s)
+    .filter((x) => !pf[x.food] && (pr[x.name] || 0) < 2 && (pf[x.food] = 1) && (pr[x.name] = (pr[x.name] || 0) + 1))
+    .slice(0, 8);
+  _kw = { m: state.month, n: places.length, v }; return v;
+}
 function renderChips() {
   const f = state.focus;
   const base = places.filter((p) => matchQ(p) && passType(p) && passToggles(p));  // 지역 빼고 나머지 조건
   let html = "";
   if (f.type === "home") {
-    const c = countBy(base, (p) => p.region);
-    html = Object.entries(countBy(places, (p) => p.region)).sort((a, b) => b[1] - a[1])
-      .map(([r]) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join("");
+    // 권역별로 묶음 (2026-12-14): 묶음 안은 가게 많은 순, 묶음 사이 구분선 + 넓은 화면은 작은 권역 이름. 누르는 단계는 그대로(도 칩 바로)
+    const c = countBy(base, (p) => p.region), all = countBy(places, (p) => p.region);
+    html = ZONES.map(([z, rs]) => [z, rs.filter((r) => all[r]).sort((a, b) => all[b] - all[a])]).filter(([, rs]) => rs.length)
+      .map(([z, rs]) => `<span class="zlab">${z}</span>` + rs.map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join(""))
+      .join('<span class="vsep"></span>');
   } else if (f.type === "area" && dongGroups(f).length > 1) {
     // 시·군·구 안: 동으로 좁혀 보기
     const inArea = base.filter((p) => p.region === f.prov && p.area === f.area), c = countBy(inArea, (p) => dongGroup(p.dong));
@@ -1483,10 +1541,14 @@ function renderChips() {
   const gc = countBy(gScope.filter(gradeOf), gradeOf);
   const gchips = GRADES.filter((g) => gc[g] || state.grade === g)
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
+  const hkChips = hotKeywords().map((k, i) => `<button class="hk ${state.food === k.food && state.focus.prov === k.prov && (state.focus.area || null) === k.area ? "on" : ""}" data-hk="${i}">${esc(k.name)} <em>${esc(k.food)}</em></button>`).join("");
   $("#typeChips").innerHTML =
     `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
     // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
-    (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "");
+    (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "") +
+    `<span class="hotkw"><span class="hklab">시즌 키워드</span>${hkChips}</span>`;
+  // 넓은 화면(1200+): 헤더 오른쪽 세로 상자 '시즌 키워드' (왼쪽 얇은 세로줄), 여러 줄로
+  $("#kwBox").innerHTML = `<div class="kwt">시즌 키워드 <small>${state.month}월</small></div><div class="kwl">${hkChips}</div>`;
   $("#typePanel").classList.toggle("on", typeOpen);
   $("#typePanel").innerHTML = TYPES.filter((t) => tc[t.id] || state.type === t.id)
     .sort((a, b) => (tc[b.id] || 0) - (tc[a.id] || 0))
@@ -1509,7 +1571,17 @@ $("#typePanel").addEventListener("click", (e) => {
   const b = e.target.closest("[data-type]"); if (!b) return;
   state.type = state.type === b.dataset.type ? null : b.dataset.type; typeOpen = false; refresh();
 });
+// 시즌 키워드 누르기: 그 지역 + 그 음식, 목록은 S등급부터 (state.kw). 다시 누르면 풂
+function hkClick(e) {
+  const hk = e.target.closest("[data-hk]"); if (!hk) return false;
+  const k = hotKeywords()[+hk.dataset.hk]; if (!k) return true;
+  if (hk.classList.contains("on")) { state.food = null; state.kw = false; refresh(); setFocus({ type: "home" }); return true; }
+  select(null); setFocus(k.area ? { type: "area", prov: k.prov, area: k.area } : { type: "prov", prov: k.prov }); setFood(k.food, true);
+  return true;
+}
+$("#kwBox").addEventListener("click", hkClick);
 $("#typeChips").addEventListener("click", (e) => {
+  if (hkClick(e)) return;
   const b = e.target.closest(".chip"); if (!b) return;
   if (b.dataset.typeopen !== undefined) { typeOpen = !typeOpen; renderChips(); return; }
   if (b.dataset.toggle) { state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.season) state.food = null; }
@@ -2545,6 +2617,8 @@ function renderList() {
     // 제철 음식 하나를 고른 화면
     const it = window.SEASON_ITEMS[state.food];
     const org = window.originOf(state.food);
+    // 시즌 키워드로 들어오면 내 등급 S → A → B → C → 없음 → 비추 순 (같은 등급 안은 원래 순서)
+    if (state.kw) { const gr = (p) => ({ S: 0, A: 1, B: 2, C: 3 })[gradeOf(p)] ?? (isBad(p) ? 5 : 4); scope.sort((a, b) => gr(a) - gr(b)); }
     const local = scope.filter((p) => inOrigin(p, state.food)), other = scope.filter((p) => !local.includes(p));
     const last = !it.months.includes(state.month % 12 + 1);
     h += `<div class="dbar"><button class="back" id="foodBack">‹ ${state.month}월 제철 음식 전체</button></div>
@@ -2570,7 +2644,8 @@ function renderList() {
   const title = state.q ? filt : [esc(where), filt].filter(Boolean).join(" · ");
   const homeView = f.type === "home" && !state.q && !state.type && !state.grade;
   const showSync = (sync.available || cloudUser) && homeView;
-  h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${sb && homeView && cloudUser ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
+  renderTopAct();
+  h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${homeView && cloudUser ? `<button class="syncbtn widebulk" data-act="bulk">사진 올리기</button>` : ""}${sb && homeView && cloudUser ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
   const isHome = !state.q && !state.type && !state.grade && f.type === "home" && state.sort === "default";
   if (isHome) {
     if (state.me && nearOn) {
@@ -2580,15 +2655,9 @@ function renderList() {
       h += `<div class="ghead nearhead"><span>지금 갈 만한 곳 · ${esc(state.me.label)} 근처 ${state.month}월 제철</span><button id="nearOff" aria-label="닫기">닫기</button></div>`;
       h += near.length ? `<div class="neargrid">${near.map(nearCard).join("")}</div>` : `<div class="empty">근처에 오늘 여는 제철 가게가 없어요.</div>`;
     }
-    // 바로가기: 내 주변(위치를 아직 안 정했을 때만)·정산 + 로그인하면 약속·사진
-    const I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-    const qa = [
-      `<button id="nearCta" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 갈 만한 곳</button>`,
-      `<button id="settleCta">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
-      cloudUser && `<button id="voteCta">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기</button>`,
-      cloudUser && `<button id="bulkCta">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
-    ].filter(Boolean);
-    h += `<div class="qact">${qa.join("")}</div>`;
+    // 바로가기 (폰 = 목록 위 두 칸 격자. 넓은 화면은 CSS로 숨기고 헤더 맨 위 줄 renderTopAct)
+    const qa = quickActs();
+    h += `<div class="qact">${[qa.near, ...qa.tools].join("")}</div>`;
   }
   if (!state.q && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
@@ -2606,9 +2675,9 @@ function renderList() {
   if (homeView && sb && !cloudUser) h += `<button class="adminlogin" id="authBtn">관리자 로그인</button>`;   // ② 친구 화면엔 로그인 버튼을 맨 아래 작게
   $("#pList").innerHTML = h;
 }
-function setFood(key) {
+function setFood(key, kw = false) {
   if (key && !state.food) history.pushState({ food: key }, "");
-  state.food = key; state.season = true; listLimit = 20;
+  state.food = key; state.kw = kw; state.season = true; listLimit = 20;
   refresh(); $("#pList").scrollTop = 0;
   foodZoom();
 }
@@ -2627,6 +2696,35 @@ function foodZoom() {
 // ---------- 네이버 저장 목록 동기화 (dev_server.py 가 있을 때만 버튼이 보인다) ----------
 let sync = { available: false, running: false };
 const syncLabel = () => (sync.running ? "동기화 중…" : "↻ 동기화");
+// 바로가기 버튼 (2026-12-14): 내 주변 = 목록 모드, 정산·약속·사진 = 도구. 넓은 화면은 헤더 맨 위 줄 — 내 주변은 '내 위치' 옆, 도구는 오른쪽 끝
+function quickActs(top) {
+  const I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return {
+    near: `<button data-act="near" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 맛집</button>`,
+    tools: [
+      `<button data-act="settle">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
+      cloudUser && `<button data-act="vote">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기</button>`,
+      !top && cloudUser && `<button data-act="bulk">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
+    ].filter(Boolean),
+  };
+}
+function quickAct(e) {
+  const b = e.target.closest("[data-act]"); if (!b) return false;
+  const a = b.dataset.act;
+  if (a === "vote") openVoteNew(); else if (a === "bulk") openBulk(); else if (a === "settle") Settle.open(); else return false;
+  return true;
+}
+function renderTopAct() {
+  const qa = quickActs(true);
+  $("#topNear").innerHTML = [qa.near, ...qa.tools].join("");
+}
+$("#topNear").addEventListener("click", (e) => {
+  if (quickAct(e)) return;
+  if (!e.target.closest('[data-act="near"]')) return;
+  nearOn = !nearOn;
+  if (nearOn && (!state.me || state.me.label === "현재 위치")) return useGps();
+  renderList(); $("#pList").scrollTop = 0;
+});
 function showSyncState() { const b = $("#syncBtn"); if (b) { b.textContent = syncLabel(); b.classList.toggle("busy", sync.running); } }
 async function syncPoll() {
   let s;
@@ -2674,14 +2772,12 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
   if (e.target.closest("#nearOff")) { nearOn = false; return renderList(); }
-  if (e.target.closest("#nearCta")) {   // 누를 때마다 켬/끔. 현재 위치면 지금 위치로 다시 잡음
+  if (e.target.closest('[data-act="near"]')) {   // 누를 때마다 켬/끔. 현재 위치면 지금 위치로 다시 잡음
     nearOn = !nearOn;
     if (nearOn && (!state.me || state.me.label === "현재 위치")) return useGps();
     renderList(); $("#pList").scrollTop = 0; return;
   }
-  if (e.target.closest("#voteCta")) return openVoteNew();
-  if (e.target.closest("#bulkCta")) return openBulk();
-  if (e.target.closest("#settleCta")) return Settle.open();
+  if (quickAct(e)) return;
   const fd = e.target.closest("[data-food]"); if (fd) return setFood(state.food === fd.dataset.food ? null : fd.dataset.food);
   if (e.target.id === "foodBack") { if (history.state && history.state.food) history.back(); else { state.food = null; refresh(); foodZoom(); } return; }
   if (e.target.closest("[data-season-all]")) { state.season = true; refresh(); $("#pList").scrollTop = 0; return; }
