@@ -411,8 +411,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .pgal::-webkit-scrollbar { display: none; }
 .rview { display: none; position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; margin: 4px 0 10px; background: var(--fill); }
 .rview.on { display: block; animation: rise .4s cubic-bezier(.32,.72,0,1) both; }
-.rvbox { position: absolute; inset: 0; }
-.rvlab { position: absolute; left: 10px; top: 10px; z-index: 2; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
+.rvbox { position: absolute; left: -10%; top: 0; width: 120%; height: 150%; pointer-events: none; }   /* 사진처럼: 오른쪽 버튼·아래 화살표는 틀 밖으로, 위쪽(간판)만 보임, 못 끔 */
+.rvlab { position: absolute; right: 8px; bottom: 8px; z-index: 2; font-size: 10px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
 .pgal img { flex: none; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; scroll-snap-align: center; user-select: none; -webkit-user-drag: none; }
 .pdots { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
 .pdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--label3); transition: background .2s, transform .2s; }
@@ -2436,6 +2436,7 @@ function loadKakao() {
   });
   return kakaoReady;
 }
+const RV_ALT = 3, RV_ZOOM = 1;   // 간판 높이(m)·확대. 2026-12-14 부산 중구 3곳으로 맞춤 (0 이하는 하늘 쪽으로 쏠림)
 async function showRoadview(p) {
   try { await loadKakao(); } catch { return; }
   const box = $("#rvbox"); if (!box || state.selected !== p) return;
@@ -2446,9 +2447,9 @@ async function showRoadview(p) {
     const rv = new kakao.maps.Roadview(box);
     rv.setPanoId(panoId, pos);
     kakao.maps.event.addListener(rv, "init", () => {
-      const at = rv.getPosition();
-      const dx = (p.lng - at.getLng()) * Math.cos(p.lat * Math.PI / 180), dy = p.lat - at.getLat();
-      rv.setViewpoint({ pan: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, tilt: 0, zoom: -1 });
+      // 가게 좌표·간판 높이(약 RV_ALT m)를 바라보는 시점을 카카오가 계산 → 그대로 확대
+      const vp = rv.getProjection().viewpointFromCoords(pos, RV_ALT);
+      rv.setViewpoint({ pan: vp.pan, tilt: vp.tilt, zoom: RV_ZOOM });
     });
   });
 }
@@ -2457,7 +2458,7 @@ function renderDetail(p) {
   const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
   $("#pDetail").innerHTML = `
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
-    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : p.lat && p.lng && CFG.kakaoJsKey ? `<div class="rview" id="rview"><div class="rvbox" id="rvbox"></div><span class="rvlab">카카오 로드뷰 · 끌어서 둘러보기</span></div>` : ""}
+    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : p.lat && p.lng && CFG.kakaoJsKey ? `<div class="rview" id="rview"><div class="rvbox" id="rvbox"></div><span class="rvlab">© kakao 로드뷰</span></div>` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.chain ? " · 체인·지점" : originOf(p) ? ` · ${originOf(p)}` : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
@@ -2470,7 +2471,6 @@ function renderDetail(p) {
       <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
       <textarea class="memo" id="memo" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
     </div>` : ""}
-    ${p.types && p.types.length ? `<div class="ttags">${p.types.map((x) => TYPE[x] ? `<span>${TYPE[x].emoji} ${TYPE[x].label}</span>` : "").join("")}</div>` : ""}
     ${tr ? `<div class="transit" id="transitBox"><span style="font-size:24px">${tr.how === "걸어서" ? "🚶" : tr.how === "기차·버스" ? "🚄" : "🚇"}</span><div><div class="big">약 ${fmtMin(tr.min)}</div><small>${esc(state.me.label)}에서 ${tr.how} · ${tr.km.toFixed(1)}km · 거리로 낸 대략값</small></div></div>`
           : `<div class="transit ask"><span style="font-size:22px">🚇</span><div style="flex:1"><small>내 위치를 정하면 대중교통 시간이 나와요</small></div><button id="askLoc">위치 설정</button></div>`}
     ${t.length ? `<div class="seasonhero"><small>${state.month}월 제철 메뉴</small><div>${t.map((x) => fe(x.key, x.emoji) + " " + esc(x.via.menu || x.via.review ? x.via.text : x.key)).join("  ")}</div><p>${esc(t[0].note)}${t[0].via.menu && t[0].via.menu.price ? " · " + esc(t[0].via.menu.price) : ""}${t[0].via.review ? ` · 후기 ${t[0].via.review.count}번 언급` : ""}</p>${t[0].tip ? `<p class="tip">${esc(t[0].tip)}</p>` : ""}</div>` : ""}
