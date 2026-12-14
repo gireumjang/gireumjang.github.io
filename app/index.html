@@ -406,6 +406,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .dshare:active { transform: scale(.94); }
 .pgal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px; margin: 4px 0 6px; background: var(--fill); }
 .pgal::-webkit-scrollbar { display: none; }
+.rview { display: none; position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; margin: 4px 0 10px; background: var(--fill); }
+.rview.on { display: block; animation: rise .4s cubic-bezier(.32,.72,0,1) both; }
+.rvbox { position: absolute; inset: 0; }
+.rvlab { position: absolute; left: 10px; bottom: 10px; z-index: 2; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 999px; pointer-events: none; }
 .pgal img { flex: none; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; scroll-snap-align: center; user-select: none; -webkit-user-drag: none; }
 .pdots { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
 .pdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--label3); transition: background .2s, transform .2s; }
@@ -2411,12 +2415,42 @@ $("#pList").addEventListener("click", (e) => {
 });
 
 // ---------- 상세 ----------
+// ---------- 카카오 로드뷰: 내 사진이 없는 가게는 상세 첫 장에 가게 앞 거리 사진 (2026-12-14) ----------
+// SDK는 필요할 때 한 번만 받음. 가게에서 60m 안 로드뷰 지점을 찾고, 그 지점에서 가게 쪽을 바라보게 돌림. 없으면 아무것도 안 보임
+let kakaoReady = null;
+function loadKakao() {
+  if (kakaoReady) return kakaoReady;
+  kakaoReady = new Promise((ok, no) => {
+    const sc = document.createElement("script");
+    sc.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${CFG.kakaoJsKey}&autoload=false`;
+    sc.onload = () => window.kakao && kakao.maps ? kakao.maps.load(ok) : no();
+    sc.onerror = () => { kakaoReady = null; no(); };
+    document.head.appendChild(sc);
+  });
+  return kakaoReady;
+}
+async function showRoadview(p) {
+  try { await loadKakao(); } catch { return; }
+  const box = $("#rvbox"); if (!box || state.selected !== p) return;
+  const pos = new kakao.maps.LatLng(p.lat, p.lng);
+  new kakao.maps.RoadviewClient().getNearestPanoId(pos, 60, (panoId) => {
+    if (!panoId || $("#rvbox") !== box) return;
+    $("#rview").classList.add("on");
+    const rv = new kakao.maps.Roadview(box);
+    rv.setPanoId(panoId, pos);
+    kakao.maps.event.addListener(rv, "init", () => {
+      const at = rv.getPosition();
+      const dx = (p.lng - at.getLng()) * Math.cos(p.lat * Math.PI / 180), dy = p.lat - at.getLat();
+      rv.setViewpoint({ pan: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, tilt: 0, zoom: 0 });
+    });
+  });
+}
 function renderDetail(p) {
   const t = p.tags, tr = transit(p), wk = p.wk;
   const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
   $("#pDetail").innerHTML = `
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
-    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
+    ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : p.lat && p.lng && CFG.kakaoJsKey ? `<div class="rview" id="rview"><div class="rvbox" id="rvbox"></div><span class="rvlab">카카오 로드뷰 · 끌어서 둘러보기</span></div>` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.chain ? " · 체인·지점" : originOf(p) ? ` · ${originOf(p)}` : ""}</div>
     ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
@@ -2453,6 +2487,7 @@ function renderDetail(p) {
   const gal = $("#pgal"), dots = $("#pdots");
   if (gal && dots) gal.onscroll = () => { const k = Math.round(gal.scrollLeft / gal.clientWidth); [...dots.children].forEach((d, i) => d.classList.toggle("on", i === k)); };
   const ask = $("#askLoc"); if (ask) ask.onclick = () => openLoc();
+  if ($("#rvbox")) showRoadview(p);
   if (tr) loadRealTransit(p);
   fitMemo();
 }
@@ -2537,7 +2572,7 @@ addEventListener("keydown", (e) => {
 });
 (() => {
   const pg = $("#pDetail"); let sx = null, sy = 0;
-  pg.addEventListener("touchstart", (e) => { if (e.target.closest(".pgal, .pthumbs")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  pg.addEventListener("touchstart", (e) => { if (e.target.closest(".pgal, .pthumbs, .rview")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   pg.addEventListener("touchmove", (e) => {
     if (sx == null) return;
     const dx = e.touches[0].clientX - sx, dy = Math.abs(e.touches[0].clientY - sy);
