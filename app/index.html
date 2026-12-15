@@ -1233,7 +1233,7 @@ const matchQ = (p) => {
 };
 const passType = (p) => (!state.type || (p.types || []).includes(state.type));
 const passGrade = (p) => !state.grade || gradeOf(p) === state.grade;
-const passToggles = (p) => passGrade(p) && (!state.old || sinceOf(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
+const passToggles = (p) => passGrade(p) && (!state.old || isNopo(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
 // 검색어가 있으면 지도가 어느 지역을 보고 있든 결과는 전국에서 (가게 하나 고른 뒤 다음 검색이 갇히지 않게)
 const visible = (p) => (state.q || inRegion(p)) && matchQ(p) && passType(p) && passToggles(p);
 const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
@@ -1541,7 +1541,7 @@ function renderChips() {
   $("#typeChips").innerHTML =
     `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
     // 오래된 노포 (since 있는 곳, 등급순): 제철과 종류 사이 (2026-12-15)
-    `<button class="chip oldchip ${state.old ? "on" : ""}" data-toggle="old">노포<b>${scoped.filter((p) => sinceOf(p) && passGrade(p)).length}</b></button>` +
+    `<button class="chip oldchip ${state.old ? "on" : ""}" data-toggle="old">노포<b>${scoped.filter((p) => isNopo(p) && passGrade(p)).length}</b></button>` +
     // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
     (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "");
   $("#typePanel").classList.toggle("on", typeOpen);
@@ -2555,6 +2555,8 @@ const DIRECT = new Set(["1856637619" /* 하동관 여의도역점 */, "133071284
 const originOf = (p) => (/직영/.test(p.name) || DIRECT.has(p.id) ? "직영점" : p.chain ? null : p.main ? "본점" : null);
 // 개업 연도 (since.js): 목록 줄 맨 앞 'since 1958', 상세 부제에 'since 1958 · 서울미래유산'
 const sinceOf = (p) => (window.SINCE || {})[p.id];
+// 노포 칩: 2000년 이전부터 (25년 넘게) 장사한 곳만 — since가 인허가 날짜인 곳이 많아 전부는 너무 많음
+const isNopo = (p) => { const x = sinceOf(p); return !!x && parseInt(x.y) <= 2000; };
 const sinceTag = (p) => { const x = sinceOf(p); return x ? `<span class="since">since ${esc(x.y)}</span>` : ""; };
 const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge${o === "직영점" ? " d" : ""}" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
 // 목록 카드 (2026-12-14 사진 카드): 왼쪽 정사각 사진(내 사진 → 없으면 제철 음식 그림 → 유형 이모지) + 이름 / 한 줄 정보 / 한마디
