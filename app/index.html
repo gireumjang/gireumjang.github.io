@@ -733,6 +733,11 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .bnew em { display: block; font-style: normal; font-weight: 400; font-size: 12px; color: var(--label2); margin-top: 4px; line-height: 1.4; }
 .bpick { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--tier2-soft); font-size: 15px; }
 .bpick > span { flex: 1; min-width: 0; }
+.bgrade { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.bgrade > span { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.bgrade small { display: block; font-size: 12px; font-weight: 400; color: var(--label2); }
+.bgrade .gbtn { width: 38px; height: 34px; font-size: 16px; }
+.bgroup.skip .bgrade { display: none; }
 .bpick button { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--cell); font-size: 13px; font-weight: 600; color: var(--pin); }
 .bulkfoot { padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 0.5px solid var(--sep); background: var(--bg); }
 .bulkfoot button { width: 100%; height: 50px; border-radius: 12px; background: var(--pin); color: var(--on-pin); font-size: 17px; font-weight: 600; }
@@ -2164,8 +2169,19 @@ function bulkGroup(i) {
   el.innerHTML = `<div class="bghead"><b>${bulkTitle(g)}</b><span>${n}장${g.place && n > room ? ` · ${room}장까지` : ""}</span><button data-bskip>${g.skip ? "되살리기" : "건너뛰기"}</button></div>
     <div class="bthumbs${!g.place || !photoNames(g.place).length ? " rep" : ""}">${g.items.map((it, j) => `<button class="bthumb${it.off ? " off" : ""}${it.crop && !it.off ? " cropped" : ""}" data-bt="${j}" aria-label="사진 ${j + 1} 구도 잡기"><img src="${it.thumb}" alt=""></button>`).join("")}</div>
     ${g.place ? `<div class="bpick"><span>📍 <b>${esc(g.place.name)}</b><small>${g.place.pending ? "새 가게 · 동기화가 끝나면 지도에 나와요" : bulkArea(g.place) + bulkHave(g.place)}</small></span><button data-bchange>바꾸기</button></div>`
+      + bulkGradeRow(g.place)
       : `<div class="bsugg">${(g.sugg || []).map((x) => `<button data-bp="${x.p.id}">${esc(x.p.name)}<small>${Math.round(x.d * 1000)}m${bulkHave(x.p)}</small></button>`).join("")}</div>
       <input class="bsearch" placeholder="가게 이름·동네, 또는 네이버 지도 링크" value="${esc(g.q)}" enterkeyhint="search"><div class="bres">${bulkResults(g)}</div>`}`;
+}
+// 사진 올리면서 등급도: 가게마다 하나(bulk.gr), 올리기 누를 때 바뀐 것만 저장. 같은 걸 다시 누르면 지움(상세와 같음)
+const bulkGradeNow = (p) => (bulk.gr && p.id in bulk.gr ? bulk.gr[p.id] : grades[p.id] || null);
+function bulkGradeRow(p) {
+  const cur = bulkGradeNow(p);
+  return `<div class="bgrade"><span>내 등급<small>${cur ? "" : "아직 없어요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${cur === g ? "on g" + g : ""}" data-bgrade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>`;
+}
+function bulkGradeChanges() {
+  const ids = new Set(bulk.groups.filter((g) => !g.skip && g.place).map((g) => g.place.id));
+  return Object.entries(bulk.gr || {}).filter(([id, g]) => ids.has(id) && g !== (grades[id] || null));
 }
 // 방금 네이버에 저장해서 아직 앱에 없는 가게: 네이버 지도 공유 링크를 붙여 넣으면 가게 번호를 알아내 사진부터 올림
 // (앱의 가게 id = 네이버 가게 번호라, 동기화로 가게가 들어오면 사진이 이미 붙어 있음)
@@ -2208,14 +2224,25 @@ function bulkPlan() {   // 가게별로 올릴 사진 (가게당 남은 자리�
 }
 function bulkFoot() {
   const b = bulk.wrap.querySelector("[data-bgo]"); if (!b) return;
-  const { by, n, cut } = bulkPlan(), left = bulk.groups.filter((g) => !g.skip && !g.place).length;
-  b.disabled = !n || bulk.busy;
-  b.textContent = n ? `${by.size}곳 · ${n}장 올리기${cut ? ` (10장 넘는 ${cut}장 빼고)` : ""}` : left ? "가게를 골라 주세요" : "올릴 사진이 없어요";
+  const { by, n, cut } = bulkPlan(), left = bulk.groups.filter((g) => !g.skip && !g.place).length, ng = bulkGradeChanges().length;
+  b.disabled = !(n || ng) || bulk.busy;
+  b.textContent = n ? `${by.size}곳 · ${n}장 올리기${ng ? ` · 등급 ${ng}곳` : ""}${cut ? ` (10장 넘는 ${cut}장 빼고)` : ""}`
+    : ng ? `등급 ${ng}곳 저장` : left ? "가게를 골라 주세요" : "올릴 사진이 없어요";
 }
 async function bulkUpload() {
-  const { by, n } = bulkPlan(); if (!n) return;
+  const { by, n } = bulkPlan(), gch = bulkGradeChanges(); if (!n && !gch.length) return;
   bulk.busy = true; const b = bulk.wrap.querySelector("[data-bgo]"); b.disabled = true;
-  let done = 0, ok = 0, fail = 0;
+  let done = 0, ok = 0, fail = 0, gok = 0;
+  // 등급 먼저 (가볍고, 사진이 중간에 실패해도 남게)
+  for (const [id, g] of gch) {
+    const { error } = g ? await sb.from("grades").upsert({ place_id: id, grade: g, updated_at: new Date().toISOString() })
+      : await sb.from("grades").delete().eq("place_id", id);
+    if (error) continue;
+    if (g) grades[id] = g; else delete grades[id];
+    gok++;
+  }
+  if (gch.length) { store.set("grades", grades); prefs = typePrefs(); }
+  if (gch.length && gok < gch.length) toast(`등급 ${gch.length - gok}곳을 저장하지 못했어요`);
   for (const [p, its] of by) {
     const blobs = [];
     for (const it of its) { b.textContent = `올리는 중… ${++done}/${n}`; const bl = it.crop || (await squareBlob(it.file, 1080)); if (bl) blobs.push({ sq: bl, file: it.file }); else fail++; }
@@ -2224,7 +2251,8 @@ async function bulkUpload() {
   }
   bulk.busy = false;
   const fresh = [...by.keys()].filter((p) => p.pending).length;
-  toast(fail ? `${ok}장 올렸어요 · ${fail}장은 실패했어요` : `${by.size}곳에 사진 ${ok}장을 올렸어요`);
+  const gTxt = gok ? ` · 등급 ${gok}곳` : "";
+  toast(!n ? `등급 ${gok}곳을 저장했어요` : fail ? `${ok}장 올렸어요${gTxt} · ${fail}장은 실패했어요` : `${by.size}곳에 사진 ${ok}장을 올렸어요${gTxt}`);
   bulkClose(); refresh(); if (state.selected) renderDetail(state.selected);
   // 아직 앱에 없는 가게에 올렸으면 바로 동기화 → 가게가 들어오면 사진이 붙어서 나옴
   if (fresh && ok) setTimeout(() => (sync.running ? toast("동기화가 끝나면 새 가게가 사진과 함께 지도에 나와요") : startSync()), 1800);
@@ -2248,7 +2276,14 @@ document.addEventListener("click", (e) => {
     });
     return;
   }
-  else if (t.closest("[data-bskip]")) g.skip = !g.skip;
+  const gr = t.closest("[data-bgrade]");
+  if (gr && g.place) {
+    const v = gr.dataset.bgrade; bulk.gr = bulk.gr || {};
+    bulk.gr[g.place.id] = bulkGradeNow(g.place) === v ? null : v;
+    bulk.groups.forEach((x, k) => { if (x.place && x.place.id === g.place.id) bulkGroup(k); });   // 같은 가게 다른 묶음도
+    return bulkFoot();
+  }
+  if (t.closest("[data-bskip]")) g.skip = !g.skip;
   else if (t.closest("[data-bchange]")) g.place = null;
   else if (pb) { g.place = places.find((p) => p.id === pb.dataset.bp) || null; g.q = ""; g.link = null; }
   else if (t.closest("[data-bnew]") && g.link && g.link.ok) {
