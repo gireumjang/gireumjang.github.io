@@ -1,2 +1,13 @@
 // 자동 (scripts/since_auto.py, 동기화 때) — 직접 고치지 말고 since.js 에 넣으면 그게 우선
-window.SINCE = Object.assign({}, window.SINCE || {});
+window.SINCE = Object.assign({
+"18085955": {
+"y": "1989",
+"src": "https://blog.naver.com/happyhappy_ran/220630446678",
+"blog": 7
+},
+"11730042": {
+"y": "2000",
+"src": "https://blog.naver.com/cckrecipe/223502820229",
+"blog": 3
+}
+}, window.SINCE || {});
