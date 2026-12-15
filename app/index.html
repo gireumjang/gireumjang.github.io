@@ -455,6 +455,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .visitrow .undo { font-size: 13px; color: var(--pin); margin-left: auto; }
 .obadge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%;
   border: 1.5px solid var(--tier3); color: var(--tier3); font-size: 10.5px; font-weight: 700; line-height: 1; vertical-align: 2px; flex: none; }
+.obadge.d { border-style: dashed; }
 .dname .obadge { width: 22px; height: 22px; font-size: 12.5px; vertical-align: 5px; }
 /* 첫 화면 바로가기: 큰 색 카드 대신 작은 버튼 두 칸씩 (2026-12-14) */
 .since { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .2px;
@@ -1124,7 +1125,7 @@ for (const p of places) {
 const now = new Date();
 const state = {
   month: now.getMonth() + 1,
-  season: false, type: null, q: "", food: null, grade: null,
+  season: false, old: false, type: null, q: "", food: null, grade: null,
   focus: { type: "home" },   // home | prov{prov} | area{prov, area, dong?} (dong은 묶음 이름)
   selected: null,
   me: store.get("me"),       // {lat,lng,label}
@@ -1232,7 +1233,7 @@ const matchQ = (p) => {
 };
 const passType = (p) => (!state.type || (p.types || []).includes(state.type));
 const passGrade = (p) => !state.grade || gradeOf(p) === state.grade;
-const passToggles = (p) => passGrade(p) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
+const passToggles = (p) => passGrade(p) && (!state.old || sinceOf(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
 // 검색어가 있으면 지도가 어느 지역을 보고 있든 결과는 전국에서 (가게 하나 고른 뒤 다음 검색이 갇히지 않게)
 const visible = (p) => (state.q || inRegion(p)) && matchQ(p) && passType(p) && passToggles(p);
 const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
@@ -1539,6 +1540,8 @@ function renderChips() {
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   $("#typeChips").innerHTML =
     `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
+    // 오래된 노포 (since 있는 곳, 등급순): 제철과 종류 사이 (2026-12-15)
+    `<button class="chip oldchip ${state.old ? "on" : ""}" data-toggle="old">노포<b>${scoped.filter((p) => sinceOf(p) && passGrade(p)).length}</b></button>` +
     // ④ 유형 19종은 '종류 ▾' 하나로 접고 누르면 아래 격자로 펼침 (2026-12-14). 고른 유형이 있으면 칩에 그 이름. 제철 바로 옆(안 밀어도 보이게)
     (state.type ? `<button class="chip on" data-typeopen>${TYPE[state.type].emoji} ${TYPE[state.type].label} ▾</button>` : `<button class="chip ${typeOpen ? "open" : ""}" data-typeopen>종류 ▾</button>`) + '<span class="vsep"></span>' + (gchips || "");
   $("#typePanel").classList.toggle("on", typeOpen);
@@ -1585,7 +1588,7 @@ $("#typePanel").addEventListener("click", (e) => {
 $("#typeChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   if (b.dataset.typeopen !== undefined) { typeOpen = !typeOpen; renderChips(); return; }
-  if (b.dataset.toggle) { state[b.dataset.toggle] = !state[b.dataset.toggle]; if (!state.season) state.food = null; }
+  if (b.dataset.toggle) { const k = b.dataset.toggle; state[k] = !state[k]; if (state[k]) state[k === "old" ? "season" : "old"] = false; if (!state.season) state.food = null; listLimit = 20; }
   if (b.dataset.type) state.type = state.type === b.dataset.type ? null : b.dataset.type;
   if (b.dataset.gradeF) state.grade = state.grade === b.dataset.gradeF ? null : b.dataset.gradeF;
   refresh();
@@ -1637,7 +1640,7 @@ $("#q").addEventListener("input", (e) => {
   qt = setTimeout(() => {
     const q = e.target.value.trim(), fresh = q && !state.q;
     state.q = q; select(null);
-    if (fresh) { state.type = null; state.season = false; state.food = null; state.grade = null; }  // 새 검색은 유형·제철 조건 없이
+    if (fresh) { state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; }  // 새 검색은 유형·제철 조건 없이
     const da = q && dongArea(q);                                                 // '자양동'처럼 동 이름이면 그 구로 확대
     if (da) { if (!(state.focus.type === "area" && state.focus.prov === da.prov && state.focus.area === da.area)) setFocus(da); }
     else if (q && state.focus.type !== "home") setFocus({ type: "home" });      // 지도도 전국으로 돌아와 결과 핀이 다 보이게
@@ -1650,7 +1653,7 @@ $("#q").addEventListener("input", (e) => {
 $("#homeBtn").addEventListener("click", () => { const b = $("#homeBtn"); b.classList.remove("drip"); void b.offsetWidth; b.classList.add("drip"); $("#title").click(); });
 $("#title").addEventListener("click", () => {   // 제목(전국·지역 이름)을 누르면 처음 화면 (예전 로고 버튼 역할)
   $("#q").value = ""; $("#searchBox").classList.remove("has");
-  Object.assign(state, { q: "", type: null, season: false, food: null, grade: null, sort: "default" });
+  Object.assign(state, { q: "", type: null, season: false, old: false, food: null, grade: null, sort: "default" });
   listLimit = 20; nearOn = false;
   select(null);
   setFocus({ type: "home" });
@@ -2547,11 +2550,13 @@ function searchHit(p) {
   return parts.length ? `<div class="rhit">${parts.join(" · ")}</div>` : "";
 }
 // 본점·직영점 (체인 지점이 아닌 곳): 이름 옆 작은 테두리 배지 '본'·'직' (2026-12-14)
-const originOf = (p) => (p.chain ? null : /직영/.test(p.name) ? "직영점" : p.main ? "본점" : null);
+// 직영점: 이름에 '직영'이 있거나, 본점이 직접 하는 지점으로 확인한 곳(DIRECT, 손으로 관리). 체인으로 묶여도 직영이면 '직'
+const DIRECT = new Set(["1856637619" /* 하동관 여의도역점 */, "1330712840" /* 명동교자 이태원점 */]);
+const originOf = (p) => (/직영/.test(p.name) || DIRECT.has(p.id) ? "직영점" : p.chain ? null : p.main ? "본점" : null);
 // 개업 연도 (since.js): 목록 줄 맨 앞 'since 1958', 상세 부제에 'since 1958 · 서울미래유산'
 const sinceOf = (p) => (window.SINCE || {})[p.id];
 const sinceTag = (p) => { const x = sinceOf(p); return x ? `<span class="since">since ${esc(x.y)}</span>` : ""; };
-const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
+const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge${o === "직영점" ? " d" : ""}" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
 // 목록 카드 (2026-12-14 사진 카드): 왼쪽 정사각 사진(내 사진 → 없으면 제철 음식 그림 → 유형 이모지) + 이름 / 한 줄 정보 / 한마디
 // 목록 사진: 내가 올린 사진이 있을 때만 왼쪽 정사각 (없으면 글자만 — 간판 타일·음식 그림은 해 보고 뺌, 2026-12-14)
 // 내 주변 카드 (두 칸 격자, 1곳이면 한 줄 전체): 사진(있으면) · 이름+등급 · 거리 · 제철 태그 하나
@@ -2576,7 +2581,7 @@ const rowHTML = (p) => {
     <span class="rmain">
       <div class="rname${gradeOf(p) ? " hasg" : ""}"><span class="rn">${state.q ? hl(p.name) : esc(p.name)}</span>${originBadge(p)}${gradeBadge(gradeOf(p))}</div>
       <div class="rsub">${meta}</div>
-      <div class="rtags">${closedToday(p) ? '<span class="tag off">오늘 휴무</span>' : ""}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
+      <div class="rtags">${closedToday(p) ? '<span class="tag off">오늘 휴무</span>' : ""}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain && !originOf(p) ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
       ${searchHit(p)}
     </span>
     ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
@@ -2584,7 +2589,11 @@ const rowHTML = (p) => {
 };
 let nearOn = false;   // '내 주변 갈 만한 곳'을 눌렀을 때만 위에 근처 카드 (처음 화면 버튼으로 끔, 2026-12-14)
 let listLimit = 20;   // 20곳씩 "더 보기" (2026-12-14)
+const sinceYear = (p) => parseInt((sinceOf(p) || {}).y) || 9999;
+const GRANK = { S: 0, A: 1, B: 2, C: 3, X: 5 };
 function sorter() {
+  // 노포 칩: 등급순(S→A→B→C→없음→비추), 같은 등급이면 오래된 곳부터
+  if (state.old && state.sort === "default" && !state.q) return (a, b) => ((GRANK[gradeOf(a)] ?? 4) - (GRANK[gradeOf(b)] ?? 4)) || (sinceYear(a) - sinceYear(b));
   if (state.sort === "near" && state.me) return (a, b) => km(state.me, a) - km(state.me, b);
   if (state.sort === "rating") return (a, b) => ((b.rating || 0) - (a.rating || 0)) || ((b.vr || 0) - (a.vr || 0));
   const nr = state.near && state.near.q === state.q ? state.near : null;
@@ -2669,13 +2678,13 @@ function renderList() {
     $("#pList").innerHTML = h; return;
   }
   // 목록 위 제목: 검색어 > 지역 이름(+유형·등급). 2026-12-14부터 맨 위 제목 줄이 없어서 지역 이름은 여기서만 보임
-  const filt = state.q ? `“${esc(state.q)}”` : [state.type && TYPE[state.type].label, state.grade && gradeName(state.grade)].filter(Boolean).join(" · ");
+  const filt = state.q ? `“${esc(state.q)}”` : [state.old && "노포", state.type && TYPE[state.type].label, state.grade && gradeName(state.grade)].filter(Boolean).join(" · ");
   const title = state.q ? filt : [esc(where), filt].filter(Boolean).join(" · ");
-  const homeView = f.type === "home" && !state.q && !state.type && !state.grade;
+  const homeView = f.type === "home" && !state.q && !state.type && !state.grade && !state.old;
   const showSync = (sync.available || cloudUser) && homeView;
   renderTopAct();
   h += `<div class="sheet-head"><h2>${title}</h2><span>${scope.length}곳${showSync ? `<button class="syncbtn" id="syncBtn">${syncLabel()}</button>` : ""}${homeView && cloudUser ? `<button class="syncbtn widebulk" data-act="bulk">사진 올리기</button>` : ""}${sb && homeView && cloudUser ? `<button class="syncbtn" id="authBtn">${(cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인")}</button>` : ""}</span></div>`;
-  const isHome = !state.q && !state.type && !state.grade && f.type === "home" && state.sort === "default";
+  const isHome = !state.q && !state.type && !state.grade && !state.old && f.type === "home" && state.sort === "default";
   if (isHome) {
     if (state.me && nearOn) {
       const near = places.filter((p) => p.tags.length && !isBad(p) && !closedToday(p))
@@ -2688,14 +2697,14 @@ function renderList() {
     const qa = quickActs();
     h += `<div class="qact">${[qa.near, ...qa.tools].join("")}</div>`;
   }
-  if (!state.q && foods.some((x) => x.n)) {
+  if (!state.q && !state.old && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
-  const season = state.sort === "default" && !state.q ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
+  const season = state.sort === "default" && !state.q && !state.old ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
   if (rest.length) {
-    const label = state.q ? "검색 결과" : state.sort === "near" ? `${esc(state.me.label)}에서 가까운 순` : state.sort === "rating" ? "별점 높은 순" : "저장한 곳";
+    const label = state.q ? "검색 결과" : state.old && state.sort === "default" ? "오래된 노포 · 내 등급 높은 순, 같으면 오래된 곳부터" : state.sort === "near" ? `${esc(state.me.label)}에서 가까운 순` : state.sort === "rating" ? "별점 높은 순" : "저장한 곳";
     h += `<div class="ghead">${label}</div><div class="group">${rest.slice(0, listLimit).map(rowHTML).join("")}`;
     if (rest.length > listLimit) h += `<button class="more" id="more">${Math.min(20, rest.length - listLimit)}곳 더 보기 <small>· 남은 ${rest.length - listLimit}곳</small></button>`;
     h += `</div>`;
@@ -2854,7 +2863,7 @@ function renderDetail(p) {
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
     ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
-    <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.chain ? " · 체인·지점" : originOf(p) ? ` · ${originOf(p)}` : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
+    <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.inBreak ? "브레이크타임" : o.open ? "영업 중" : "영업 전·후"}</b><span>${esc(o.text)}</span></div>` : ""; })()}
     ${p.lat && p.lng ? `<div class="route"><button class="rmain" data-route="naver" aria-label="네이버지도로 길찾기">🧭 길찾기<small>네이버지도</small></button><button class="rsub" data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
