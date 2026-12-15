@@ -63,7 +63,7 @@ def main():
         time.sleep(1.5)
     print(f"저장 목록 {len(after)}곳 · 새로 저장 {len(after - before)}곳 · 빠진 곳 {len(before - after)}곳", flush=True)
 
-    for step in ("collect_naver.py", "fill_phones.py", "build_data.py"):
+    for step in ("collect_naver.py", "fill_phones.py", "build_data.py", "since_auto.py"):
         print(f"== {step}", flush=True)
         subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "scripts" / step)], check=False)
     publish()
