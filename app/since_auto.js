@@ -9,5 +9,10 @@ window.SINCE = Object.assign({
 "y": "2000",
 "src": "https://blog.naver.com/cckrecipe/223502820229",
 "blog": 3
+},
+"38547717": {
+"y": "2010",
+"note": "인허가 기준",
+"lic": "2010-02-18"
 }
 }, window.SINCE || {});
