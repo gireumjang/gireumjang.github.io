@@ -56,9 +56,9 @@
     --label: #fff;
     --label2: rgba(235,235,245,.6);
     --label3: rgba(235,235,245,.3);
-    --fill: rgba(118,118,128,.24);
-    --sheet: rgba(28,28,30,.82);
-    --cell: #2c2c2e;
+    --fill: rgba(255,255,255,.08);      /* 차콜 금지(2026-12-14·16 사용자): 다크의 칸·버튼은 모두 반투명 흰색 + 빛 테두리 */
+    --sheet: rgba(8,8,10,.6);
+    --cell: rgba(255,255,255,.075);
     --sep: rgba(84,84,88,.6);
     --pin: #ffc83c;          /* 다크의 강조 = 기름 노랑 */
     --on-pin: #000;
@@ -117,9 +117,15 @@ button { cursor: pointer; }
 @media (prefers-color-scheme: dark) {
   .main > #panel { --cell: rgba(255,255,255,.075); background: var(--bg); }
 }
-#panel .row.pc, #panel .ncard, #panel .qact button, #panel .fchip, #panel .food, #panel .seasonhero, #panel .group, #panel .saybox, #panel .visitbox,
-#panel .mcard, #panel .bgroup, #panel .cal, #panel .tpick, #panel .vform, #panel .cand, #panel .stats div, #panel .mini, #panel .more {
+/* 앱 전체(목록·상세·약속·정산·창): --cell 위에 빛 테두리 */
+.row.pc, .ncard, .qact button, .fchip, .food, .seasonhero, .group, .saybox, .visitbox, .mcard, .bgroup, .cal, .tpick, .vform, .cand, .vcalc,
+.stats div, .mini, #panel .more, .stepper, .stat4 div, .stattop, .kw, .shero, .sround, .back {
   box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
+.cand.mine { box-shadow: inset 0 0 0 2px var(--pin); }
+@media (prefers-color-scheme: dark) {
+  .seg button.on { background: rgba(255,255,255,.2); }
+  .smodal .card { box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
+}
 #panel .group:has(> .row.pc) { box-shadow: none; }
 #panel .row.pc:active { background: rgba(255,255,255,.12); }
 /* 지도가 움직이는 동안은 헤더 블러를 끄고 조금 더 진한 바탕으로 (블러가 매 프레임 바뀌는 지도를 다시 흐리느라 버벅였음) */
@@ -695,8 +701,6 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .stepper div { display: flex; align-items: center; gap: 4px; }
 .stepper button { width: 38px; height: 38px; border-radius: 10px; background: var(--fill); color: var(--pin); font-size: 22px; font-weight: 600; }
 .stepper b { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
-.vcta { background: rgba(255,149,0,.13); }
-.bcta { background: var(--fill); }
 /* 사진 먼저 고르고 가게 정하기 (로그인한 나만) */
 .bulkwrap { position: fixed; inset: 0; z-index: 45; background: var(--bg); display: flex; flex-direction: column; }
 .bulkwrap > * { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
@@ -794,12 +798,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .mkakao button { display: block; margin-top: 6px; font-weight: 600; color: var(--pin); font-size: 14px; }
 #planPage .route { margin-top: 10px; }
 /* 정산 (settle.js) */
-.scta { background: rgba(175,82,222,.1); }
 /* 정산 간소화 (2026-12-14): 몇 명이서 + 차수(장소·금액·인원)만 */
 #settlePage .vinner { padding-bottom: 110px; }
-/* 차콜(#2c2c2e) 안 씀 — 목록과 같은 반투명 유리 + 빛 테두리 (2026-12-14 사용자) */
-@media (prefers-color-scheme: dark) { #settlePage { --cell: rgba(255,255,255,.075); --fill: rgba(255,255,255,.07); } }
-.shero, .sround { box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
 #settlePage .vtitle { margin-bottom: 16px; }
 .sstep { display: flex; align-items: center; gap: 2px; flex: none; }
 .sstep button { width: 36px; height: 36px; border-radius: 10px; background: var(--fill); color: var(--pin); font-size: 20px; font-weight: 600; transition: transform .2s; }
@@ -884,7 +884,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .vnote { font-size: 13px; color: var(--label2); line-height: 1.45; margin: 4px 4px 16px; }
 .vperson .ico { background: var(--fill); font-size: 15px; font-weight: 700; color: var(--me); }
 .vperson .me { font-size: 12px; font-weight: 600; color: var(--pin); margin-left: 4px; }
-.vperson .leave { flex: none; font-size: 13px; color: var(--label2); }
+.vperson .leave { flex: none; font-size: 13px; color: var(--label2); margin-left: 8px; }
 .vperson .ok { flex: none; font-size: 13px; font-weight: 600; color: var(--me); }
 .vperson .wait { flex: none; font-size: 13px; color: var(--label3); }
 .vempty .ico { background: var(--fill); color: var(--label3); }
@@ -909,6 +909,15 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .cact .pick { flex: 1; background: var(--pin); color: var(--on-pin); }
 .cand.mine .cact .pick { background: var(--fill); color: var(--pin); }
 .cact .see { padding: 0 14px; background: var(--fill); color: var(--pin); }
+.vrow { padding: 0 8px 0 0; }
+.vrow .rmain { display: block; text-align: left; padding: 11px 4px 11px 16px; }
+.vrow .rsub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vdelr { flex: none; height: 32px; padding: 0 10px; border-radius: 999px; font-size: 13px; color: var(--label2); }
+.vdelr:active { background: var(--fill); }
+.vpastbtn { display: block; margin: 4px 4px 8px; font-size: 13px; color: var(--label2); }
+.vdel { margin-top: 18px; }
+.qnum { flex: none; margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: #000;
+  font-style: normal; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 .cvotes { margin-top: 8px; font-size: 13px; color: var(--label2); }
 .cvotes b { color: var(--label); }
 .vwin { border-radius: 16px; padding: 18px 16px; margin-bottom: 16px; color: #000; background: var(--brand);
@@ -931,7 +940,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); color: #fff; }
 .croptitle { font-size: 15px; font-weight: 600; opacity: .9; text-align: center; }
 .croptitle small { display: block; font-size: 13px; font-weight: 400; opacity: .7; margin-top: 2px; }
-.cropbox { position: relative; width: min(88vw, 420px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 14px; touch-action: none; cursor: grab; background: #222;
+.cropbox { position: relative; width: min(88vw, 420px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 14px; touch-action: none; cursor: grab; background: #000;
   box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
 .cropbox:active { cursor: grabbing; }
 .cropbox img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; }
@@ -1780,7 +1789,7 @@ async function cloudPull() {
 if (sb) sb.auth.onAuthStateChange((ev, session) => {
   cloudUser = session ? session.user : null;
   showAuthState();
-  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadStats, 0); }
+  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadStats, 0); setTimeout(loadMyVotes, 0); }
 });
 // ---------- 방문자 수 (supabase/visits.sql): 기기마다 아무 뜻 없는 번호로 하루 1번. 숫자는 로그인한 나만 봄 ----------
 const DEVICE = (() => {
@@ -2744,7 +2753,7 @@ function quickActs(top) {
     near: `<button data-act="near" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 맛집</button>`,
     tools: [
       `<button data-act="settle">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
-      cloudUser && `<button data-act="vote">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기</button>`,
+      cloudUser && `<button data-act="vote">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기${liveVotes() ? `<em class="qnum">${liveVotes()}</em>` : ""}</button>`,
       !top && cloudUser && `<button data-act="bulk">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
     ].filter(Boolean),
   };
@@ -3139,7 +3148,8 @@ $("#locInput").addEventListener("keydown", (e) => { if (e.key === "Enter") submi
 const VS = { id: null, data: null, timer: 0, sig: "", computing: false, prog: null, gps: null, msg: "" };
 const VERR = { name_taken: "이미 있는 이름이에요. 다른 이름으로 해 주세요", full: "인원이 다 찼어요", not_gathering: "모집이 이미 끝났어요",
   not_found: "없는 약속이에요", not_voting: "지금은 투표할 수 없어요", need_two: "2명 이상 모여야 시작할 수 있어요",
-  login_required: "로그인해야 만들 수 있어요", not_allowed: "이 기기에서는 할 수 없어요", no_votes: "아직 아무도 투표하지 않았어요" };
+  login_required: "로그인해야 만들 수 있어요", not_allowed: "이 기기에서는 할 수 없어요", no_votes: "아직 아무도 투표하지 않았어요",
+  expired: "약속 시간이 지나서 참여할 수 없어요", size_small: "지금 모인 사람보다 적게 줄일 수 없어요" };
 const verr = (e) => { const k = Object.keys(VERR).find((x) => e && String(e.message || "").includes(x)); return k ? VERR[k] : "잠시 뒤에 다시 해 주세요"; };
 const voteLink = (id) => `${location.origin}${location.pathname}#v=${id}`;
 const myEntry = (d) => { const m = store.get(`vote:${d.id}`); return m && d.people.some((u) => u.pid === m.pid) ? m : null; };
@@ -3184,7 +3194,7 @@ async function loadVote() {
   const { data, error } = await sb.rpc("get_vote", { p_id: id });
   if (id !== VS.id) return;
   if (error) { if (!VS.data) voteError("약속을 불러오지 못했어요. 인터넷 연결을 확인해 주세요"); }
-  else if (!data) return voteError("없는 약속이에요. 링크를 다시 확인해 주세요");
+  else if (!data) return voteError("만든 사람이 지웠거나 없는 약속이에요");
   else { VS.data = data; renderVote(); maybeCompute(); }
   if (voteOn() && (!VS.data || VS.data.status !== "closed")) VS.timer = setTimeout(loadVote, document.hidden ? 15000 : 4000);
 }
@@ -3269,19 +3279,19 @@ function renderVote(progOnly) {
     $("#vProgTxt").textContent = `대중교통 경로 ${VS.prog.done}/${VS.prog.total}`;
     return;
   }
-  const me = myEntry(d), n = d.people.length;
-  const sig = JSON.stringify([d, me, VS.msg, !!VS.prog, VS.computing]);
+  const me = myEntry(d), n = d.people.length, past = votePast(d);
+  const sig = JSON.stringify([d, me, VS.msg, !!VS.prog, VS.computing, past]);
   if (sig === VS.sig) return;
   VS.sig = sig;
   // 입력 중인 칸은 다시 그려도 그대로
   const keep = { name: $("#vName") && $("#vName").value, loc: $("#vLoc") && $("#vLoc").value, focus: document.activeElement && document.activeElement.id };
-  const sub = d.status === "gather" ? `${n}/${d.size}명 모였어요` : d.status === "computing" ? "후보를 고르고 있어요"
+  const sub = past && d.status !== "closed" ? "지난 약속이에요" : d.status === "gather" ? `${n}/${d.size}명 모였어요` : d.status === "computing" ? "후보를 고르고 있어요"
     : d.status === "voting" ? `${d.people.filter((u) => u.voted).length}/${n}명 투표했어요` : "투표가 끝났어요";
   let h = `<div class="vbar dbar"><button class="back" id="vClose">‹ 지도로</button></div>
     <div class="vtitle">🍻 ${esc(d.title)}</div><div class="vsub">${sub}</div>${d.want || d.meet_at ? `<div class="vchips">${d.meet_at ? `<span class="vwant when">📅 ${esc(fmtWhen(d.meet_at))}</span>` : ""}${d.want ? `<span class="vwant">🍴 ${esc(d.want)} 먹으러 가요</span>` : ""}</div>` : ""}`;
   if (d.status === "gather") {
     h += `<div class="vprog">${Array.from({ length: d.size }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
-    if (!me && n < d.size) {
+    if (!me && n < d.size && !past) {
       h += `<div class="vform"><h4>이름과 출발지를 알려 주세요</h4>
         <input id="vName" placeholder="이름" maxlength="20" autocomplete="nickname" enterkeyhint="next">
         <div class="lrow"><input id="vLoc" placeholder="출발지 (예: 강남역, 성수동)" maxlength="40" enterkeyhint="go"><button id="vGps">📍 현재 위치</button></div>
@@ -3290,15 +3300,16 @@ function renderVote(progOnly) {
     }
     h += `<div class="ghead">모인 사람</div><div class="group">${d.people.map((u) => `<div class="row vperson"><span class="ico">${esc([...u.name][0])}</span>
       <span class="rmain"><div class="rname">${esc(u.name)}${me && me.pid === u.pid ? '<span class="me">나</span>' : ""}</div><div class="rsub">📍 ${esc(u.label)}</div></span>
-      ${me && me.pid === u.pid ? '<button class="leave" id="vLeave">빠지기</button>' : ""}</div>`).join("")}
+      ${me && me.pid === u.pid ? '<button class="leave" id="vLeave">빠지기</button>' : d.is_owner ? `<button class="leave" data-kick="${u.pid}">빼기</button>` : ""}</div>`).join("")}
       ${Array.from({ length: Math.max(0, d.size - n) }, () => `<div class="row vperson vempty"><span class="ico">?</span><span class="rmain"><div class="rsub">기다리는 중</div></span></div>`).join("")}</div>`;
     h += `<div class="vnote">모두 모이면 ${d.want ? `${esc(d.want)} 파는 곳 중에서 ` : ""}각자 출발지에서 대중교통 시간 합이 가장 작은 3곳을 자동으로 골라요. 출발지는 이 링크를 받은 사람에게만 보여요.</div>`;
-    h += `<button class="vbtn ${me || d.is_owner ? "" : "plain"}" id="vShare">🔗 친구에게 링크 보내기</button>`;
-    if (d.is_owner && n >= 2 && n < d.size) h += `<button class="vbtn plain" id="vStart">지금 ${n}명으로 시작하기</button>`;
+    if (!past) h += `<button class="vbtn ${me || d.is_owner ? "" : "plain"}" id="vShare">🔗 친구에게 링크 보내기</button>`;
+    if (d.is_owner && n >= 2 && n < d.size && !past) h += `<button class="vbtn plain" id="vStart">지금 ${n}명으로 시작하기</button>`;
+    if (d.is_owner) h += `<button class="vbtn plain" id="vEdit">내용 고치기</button>`;
   } else if (d.status === "computing") {
     const p = VS.prog;
     h += `<div class="vcalc"><span class="spin"></span><div style="flex:1"><b>모두 가기 편한 곳을 찾고 있어요</b>
-      <small id="vProgTxt">${p ? `대중교통 경로 ${p.done}/${p.total}` : "한 사람 폰에서 계산 중이에요. 30초쯤 걸려요"}</small>
+      <small id="vProgTxt">${p ? `대중교통 경로 ${p.done}/${p.total}` : d.computing_stale ? "계산하던 폰이 멈췄어요. 이 화면을 연 폰이 이어서 계산해요" : "한 사람 폰에서 계산 중이에요. 30초쯤 걸려요"}</small>
       ${p ? `<div class="vbar2"><i id="vProg" style="width:${(p.done / p.total) * 100}%"></i></div>` : ""}</div></div>
       ${p ? `<div class="vnote">이 화면을 닫지 말아 주세요.</div>` : ""}`;
   } else if (d.status === "voting") {
@@ -3311,7 +3322,7 @@ function renderVote(progOnly) {
     </div>`).join("");
     h += `<div class="ghead">투표 현황</div><div class="group">${d.people.map((u) => `<div class="row vperson"><span class="ico">${esc([...u.name][0])}</span>
       <span class="rmain"><div class="rname">${esc(u.name)}${me && me.pid === u.pid ? '<span class="me">나</span>' : ""}</div></span>
-      ${u.voted ? '<span class="ok">✓ 투표함</span>' : '<span class="wait">기다리는 중</span>'}</div>`).join("")}</div>`;
+      ${u.voted ? '<span class="ok">✓ 투표함</span>' : '<span class="wait">기다리는 중</span>'}${d.is_owner && n > 2 && !(me && me.pid === u.pid) ? `<button class="leave" data-kick="${u.pid}">빼기</button>` : ""}</div>`).join("")}</div>`;
     h += `<button class="vbtn plain" id="vShare">🔗 링크 다시 보내기</button>`;
     const nv = d.people.filter((u) => u.voted).length;
     if (d.is_owner) h += `<button class="vbtn plain" id="vReroll">🔄 다른 후보 보기</button>`;
@@ -3326,6 +3337,7 @@ function renderVote(progOnly) {
           <div class="info"><span class="ii">📍</span><div class="iv"><small>주소</small><div>${esc(w.addr) || "-"}</div></div>${w.addr ? `<button class="copy" data-copy="${esc(w.addr)}">복사</button>` : ""}</div>
           <div class="info"><span class="ii">📞</span><div class="iv"><small>전화번호</small><div>${w.phone ? `<a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : "정보 없음"}</div></div>${w.phone ? `<button class="copy" data-copy="${esc(w.phone)}">복사</button>` : ""}</div>
         </div>
+        ${d.meet_at ? `<button class="vbtn kakao" id="vCal">💬 카톡 캘린더에 추가</button>` : `<button class="vbtn" id="vCal">📅 날짜 정해서 캘린더에 넣기</button>`}
         <button class="vbtn plain" data-see="${esc(w.id)}">메뉴·후기 보기</button>
         <button class="vbtn plain" id="vShare">🔗 결과 링크 보내기</button>`;
       const others = cs.filter((c) => c !== w);
@@ -3335,6 +3347,7 @@ function renderVote(progOnly) {
       h += `<div class="vnote" style="margin-top:12px">${esc(w.name)}에 투표: ${votesOf(w).map((u) => esc(u.name)).join(", ") || "-"}${none.length ? `<br>투표 안 함: ${none.map((u) => esc(u.name)).join(", ")}` : ""}</div>`;
     }
   }
+  if (d.is_owner) h += `<button class="vbtn quiet vdel" id="vDel">약속 지우기</button>`;
   $("#vBody").innerHTML = h;
   if (keep.name != null && $("#vName")) $("#vName").value = keep.name;
   else if ($("#vName") && store.get("voteName")) $("#vName").value = store.get("voteName");
@@ -3354,14 +3367,20 @@ async function joinVote() {
     if (!g) return vmsg("출발지를 못 찾았어요. 역 이름이나 동 이름으로 해 볼까요?");
   }
   if (g.lat < 33 || g.lat > 39 || g.lng < 124 || g.lng > 132) return vmsg("국내 출발지만 돼요");
-  if (g.label === "현재 위치") g = { ...g, label: (await placeName(g.lat, g.lng)).slice(0, 40) };
   vmsg("참여하는 중…");
-  const { data, error } = await sb.rpc("join_vote", { p_id: d.id, p_name: name, p_label: String(g.label).slice(0, 40), p_lat: g.lat, p_lng: g.lng });
-  if (error) return vmsg(verr(error));
-  store.set(`vote:${d.id}`, { pid: data.pid, token: data.token });
-  store.set("voteName", name);
+  const err = await joinWith(d.id, name, g);
+  if (err) return vmsg(err);
   VS.msg = ""; toast("참여했어요");
   loadVote();
+}
+// 이름 + 출발지로 참여 (실패하면 알림 글, 되면 null). 만든 사람 자동 참여도 이걸 씀
+async function joinWith(id, name, g) {
+  if (g.label === "현재 위치") g = { ...g, label: (await placeName(g.lat, g.lng)).slice(0, 40) };
+  const { data, error } = await sb.rpc("join_vote", { p_id: id, p_name: name, p_label: String(g.label).slice(0, 40), p_lat: g.lat, p_lng: g.lng });
+  if (error) return verr(error);
+  store.set(`vote:${id}`, { pid: data.pid, token: data.token });
+  store.set("voteName", name);
+  return null;
 }
 async function shareVote() {
   const url = voteLink(VS.data.id);
@@ -3417,6 +3436,31 @@ $("#vBody").addEventListener("click", async (e) => {
     if (error) return toast(verr(error));
     if (data) { VS.data = data; renderVote(); }
     return toast("🎉 마감했어요");
+  }
+  const kb = t.closest("[data-kick]");
+  if (kb) {
+    const u = d.people.find((x) => String(x.pid) === kb.dataset.kick); if (!u) return;
+    if (!confirm(`${u.name} 님을 이 약속에서 뺄까요?${d.status === "voting" ? " 그 사람의 투표도 지워져요" : ""}`)) return;
+    const { data, error } = await sb.rpc("kick_person", { p_id: d.id, p_pid: u.pid });
+    if (error) return toast(verr(error));
+    if (data) { VS.data = data; renderVote(); maybeCompute(); }
+    return toast(`${u.name} 님을 뺐어요`);
+  }
+  if (t.id === "vDel") {
+    if (!confirm("이 약속을 지울까요? 링크를 받은 사람도 더는 못 열어요")) return;
+    const { error } = await sb.rpc("delete_vote", { p_id: d.id });
+    if (error) return toast(verr(error));
+    store.set(`vote:${d.id}`, null); toast("약속을 지웠어요"); loadMyVotes();
+    return closeVote();
+  }
+  if (t.id === "vEdit") return openVoteNew(d);
+  if (t.id === "vCal") {
+    const w = (d.candidates || []).find((c) => c.id === d.winner) || (d.candidates || [])[0], p = w && places.find((x) => x.id === w.id);
+    if (!p) return toast("지금 지도에 없는 가게예요");
+    if (!d.meet_at) { hideVote(true); return openPlanNew(p); }
+    const k = kst(new Date(d.meet_at).getTime());
+    const P = { p: p.id, d: k.slice(0, 10), t: k.slice(11, 16), w: d.people.map((u) => u.name).join(", ").slice(0, 60), n: d.title };
+    return openPlan(b64e(P));
   }
   if (t.id === "vStart") {
     const { error } = await sb.rpc("start_now", { p_id: d.id });
@@ -3498,18 +3542,65 @@ $("#vDays").addEventListener("click", (e) => {
 });
 $("#vTimes").addEventListener("click", (e) => { const b = e.target.closest("[data-time]"); if (!b) return; vTime = b.dataset.time; renderWhen(); });
 vDay = new Date().getHours() >= 17 ? 1 : 0; renderWhen();
-const VSTAT = { gather: "모으는 중", computing: "후보 고르는 중", voting: "투표 중", closed: "끝남" };
-async function openVoteNew() {
-  if (!cloudUser) return openAuth();
-  $("#vNewMsg").textContent = ""; wantHint();
-  if (vDay === undefined) vDay = new Date().getHours() >= 17 ? 1 : 0;
-  renderWhen(true); $("#vSize").textContent = `${vSize}명`; $("#vRecent").innerHTML = "";
-  $("#voteModal").classList.add("on");
-  const { data } = await sb.rpc("my_votes");
-  if (data && data.length) $("#vRecent").innerHTML = `<div class="ghead" style="margin-top:18px">최근 약속</div><div class="group">${data.slice(0, 5).map((v) => `
-    <button class="row" data-vote="${esc(v.id)}"><span class="rmain"><div class="rname">${esc(v.title)}</div><div class="rsub">${v.meet_at ? `${esc(fmtWhen(v.meet_at))} · ` : ""}${v.want ? `${esc(v.want)} · ` : ""}${VSTAT[v.status]} · ${v.n}/${v.size}명 · ${new Date(v.created_at).toLocaleDateString("ko-KR")}</div></span><span class="chev">›</span></button>`).join("")}</div>`;
+const VSTAT = { gather: "모으는 중", computing: "후보 고르는 중", voting: "투표 중", closed: "정해짐" };
+// 지난 약속: 약속 시간 3시간 뒤 / 날짜 없으면 정해진 지 3일, 덜 모인 채 14일
+const HOUR = 3600e3;
+function votePast(v) {
+  const now = Date.now();
+  if (v.meet_at) return Date.parse(v.meet_at) + 3 * HOUR < now;
+  if (v.status === "closed") return Date.parse(v.closed_at || v.created_at) + 72 * HOUR < now;
+  return Date.parse(v.created_at) + 14 * 24 * HOUR < now;
 }
-const closeVoteNew = () => $("#voteModal").classList.remove("on");
+// 내가 만든 약속 (로그인한 나만). 첫 화면 '약속 잡기' 옆 숫자 = 지나지 않은 약속 수
+let myVotes = null, vPastOpen = false;
+async function loadMyVotes() {
+  if (!sb || !cloudUser) { myVotes = null; return; }
+  const { data } = await sb.rpc("my_votes");
+  if (!data) return;
+  const before = myVotes && myVotes.filter((v) => !votePast(v)).length;
+  myVotes = data;
+  if ($("#voteModal").classList.contains("on")) renderRecent();
+  if (before !== myVotes.filter((v) => !votePast(v)).length) { renderTopAct(); if (!state.selected) renderList(); }
+}
+const liveVotes = () => (myVotes || []).filter((v) => !votePast(v)).length;
+const voteRow = (v) => `<div class="row vrow"><button class="rmain" data-vote="${esc(v.id)}"><div class="rname">${esc(v.title)}</div><div class="rsub">${v.meet_at ? `${esc(fmtWhen(v.meet_at))} · ` : ""}${v.status === "closed" && v.winner ? `${esc(v.winner)}` : `${VSTAT[v.status]} · ${v.n}/${v.size}명`}${v.want && v.status !== "closed" ? ` · ${esc(v.want)}` : ""}</div></button>
+  <button class="vdelr" data-delvote="${esc(v.id)}" aria-label="${esc(v.title)} 지우기">지우기</button></div>`;
+function renderRecent() {
+  const box = $("#vRecent");
+  if (vEdit || !myVotes || !myVotes.length) { box.innerHTML = ""; return; }
+  const live = myVotes.filter((v) => !votePast(v)), old = myVotes.filter(votePast);
+  let h = "";
+  if (live.length) h += `<div class="ghead" style="margin-top:18px">진행 중인 약속</div><div class="group">${live.map(voteRow).join("")}</div>`;
+  if (old.length) h += `<button class="vpastbtn" id="vPastT">지난 약속 ${old.length}개 ${vPastOpen ? "▴" : "▾"}</button>${vPastOpen ? `<div class="group">${old.map(voteRow).join("")}</div>${old.length > 1 ? `<button class="vbtn quiet" id="vPastDel">지난 약속 모두 지우기</button>` : ""}` : ""}`;
+  box.innerHTML = h;
+}
+// 만들기 / 고치기(만든 사람, 모으는 중일 때). edit = 고칠 약속 데이터
+let vEdit = null;
+function openVoteNew(edit) {
+  if (!cloudUser) return openAuth();
+  vEdit = edit && edit.id ? edit : null;
+  $("#vNewMsg").textContent = "";
+  if (vEdit) {
+    $("#vTitle").value = vEdit.title; $("#vWant").value = vEdit.want || ""; vSize = vEdit.size;
+    if (vEdit.meet_at) {
+      const m = new Date(vEdit.meet_at), d0 = new Date(m); d0.setHours(0, 0, 0, 0);
+      const n = Math.round((d0 - dayAt(0)) / 864e5);
+      vDay = n >= 0 && n < CAL_DAYS ? n : null;
+      vTime = `${String(m.getHours()).padStart(2, "0")}:${m.getMinutes() >= 30 ? "30" : "00"}`;
+    } else vDay = null;
+  } else if (vDay === undefined) vDay = new Date().getHours() >= 17 ? 1 : 0;
+  $("#voteModal h3").textContent = vEdit ? "약속 고치기" : "🍻 약속 잡기";
+  $("#voteModal .card > p").hidden = !!vEdit;
+  $("#vCreate").textContent = vEdit ? "고치기" : "링크 만들기";
+  wantHint(); renderWhen(true); $("#vSize").textContent = `${vSize}명`;
+  renderRecent();
+  $("#voteModal").classList.add("on");
+  if (!vEdit) loadMyVotes();
+}
+const closeVoteNew = () => {
+  $("#voteModal").classList.remove("on");
+  if (vEdit) { vEdit = null; $("#vTitle").value = ""; $("#vWant").value = ""; vDay = undefined; vTime = "19:00"; vSize = 4; }
+};
 function wantHint() {
   const w = $("#vWant").value.trim(), n = w ? wantPlaces(w).length : 0, h = $("#vWantHint");
   h.textContent = !w ? `저장한 ${places.length}곳 전체에서 골라요` : n ? `${w} 파는 곳 ${n}곳 중에서 골라요` : `저장한 곳 중에 ${w} 파는 곳이 없어요`;
@@ -3517,19 +3608,47 @@ function wantHint() {
 }
 $("#vWant").addEventListener("input", wantHint);
 $("#voteDim").onclick = closeVoteNew;
-$("#vMinus").onclick = () => { vSize = Math.max(2, vSize - 1); $("#vSize").textContent = `${vSize}명`; };
+$("#vMinus").onclick = () => { vSize = Math.max(vEdit ? Math.max(2, vEdit.people.length) : 2, vSize - 1); $("#vSize").textContent = `${vSize}명`; };
 $("#vPlus").onclick = () => { vSize = Math.min(12, vSize + 1); $("#vSize").textContent = `${vSize}명`; };
-$("#vRecent").addEventListener("click", (e) => { const r = e.target.closest("[data-vote]"); if (r) { closeVoteNew(); openVote(r.dataset.vote); } });
+$("#vRecent").addEventListener("click", async (e) => {
+  if (e.target.closest("#vPastT")) { vPastOpen = !vPastOpen; return renderRecent(); }
+  const del = e.target.closest("[data-delvote]"), all = e.target.closest("#vPastDel");
+  if (del || all) {
+    const ids = del ? [del.dataset.delvote] : myVotes.filter(votePast).map((v) => v.id);
+    const one = del && myVotes.find((v) => v.id === ids[0]);
+    if (!confirm(one ? `'${one.title}' 약속을 지울까요? 링크를 받은 사람도 더는 못 열어요` : `지난 약속 ${ids.length}개를 모두 지울까요?`)) return;
+    for (const id of ids) { const { error } = await sb.rpc("delete_vote", { p_id: id }); if (error) { toast(verr(error)); break; } store.set(`vote:${id}`, null); }
+    myVotes = myVotes.filter((v) => !ids.includes(v.id)); renderRecent(); renderTopAct(); if (!state.selected) renderList();
+    return toast("지웠어요");
+  }
+  const r = e.target.closest("[data-vote]"); if (r) { closeVoteNew(); openVote(r.dataset.vote); }
+});
 $("#vCreate").onclick = async () => {
   const want = $("#vWant").value.trim();
   if (want && !wantPlaces(want).length) return ($("#vNewMsg").textContent = `저장한 곳 중에 ${want} 파는 곳이 없어요. 다른 말로 써 볼까요?`);
   const title = $("#vTitle").value.trim() || (want ? `${want} 먹는 날` : `${state.month}월 약속`);
-  $("#vNewMsg").textContent = "만드는 중…";
   const meetAt = meetAtOf();
+  if (vEdit) {
+    $("#vNewMsg").textContent = "고치는 중…";
+    const { data, error } = await sb.rpc("edit_vote", { p_id: vEdit.id, p_title: title, p_size: vSize, p_want: want || null, p_meet_at: meetAt ? meetAt.toISOString() : null });
+    if (error) return ($("#vNewMsg").textContent = verr(error));
+    closeVoteNew();
+    if (data) { VS.data = data; renderVote(); maybeCompute(); }
+    loadMyVotes();
+    return toast("고쳤어요");
+  }
+  $("#vNewMsg").textContent = "만드는 중…";
   const { data, error } = await sb.rpc("create_vote", { p_title: title, p_size: vSize, p_want: want || null, p_meet_at: meetAt ? meetAt.toISOString() : null });
   if (error) return ($("#vNewMsg").textContent = verr(error));
   $("#vTitle").value = ""; $("#vWant").value = ""; vDay = undefined; vTime = "19:00"; closeVoteNew(); openVote(data);
-  toast("링크를 만들었어요. 나도 출발지를 넣어 주세요");
+  // 만든 사람: 이름과 내 위치를 알면 바로 참여
+  const name = store.get("voteName");
+  if (name && state.me) {
+    const err = await joinWith(data, name, state.me);
+    if (!err) { toast(`${name}(${state.me.label === "현재 위치" ? "현재 위치" : state.me.label})로 참여했어요. 링크를 보내세요`); loadVote(); }
+    else toast("링크를 만들었어요. 나도 출발지를 넣어 주세요");
+  } else toast("링크를 만들었어요. 나도 출발지를 넣어 주세요");
+  loadMyVotes();
 };
 
 // ---------- 가게 정해진 약속: 링크(#m=…)에 내용을 담아 보내고, 받은 사람이 자기 캘린더에 추가 ----------

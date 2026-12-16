@@ -3,6 +3,7 @@
 -- 친구는 로그인하지 않는다(anon). 테이블은 아무도 직접 못 읽고 쓴다 (RLS 켜고 정책 없음 + 권한 안 줌).
 -- 대신 아래 함수들만 부를 수 있고, 함수는 투표 ID(추측 불가능한 32자)를 알아야 그 투표 하나만 보여 준다.
 -- 투표 목록을 훑는 방법은 없다 (my_votes 는 로그인한 만든 사람 본인 것만).
+-- 만든 사람만: delete_vote(지우기) · edit_vote(모으는 중 고치기) · kick_person(한 사람 빼기).
 -- kv · sync_requests 테이블은 건드리지 않는다.
 
 create table if not exists public.votes (
@@ -75,8 +76,10 @@ end $$;
 create or replace function public.my_votes() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'title', v.title, 'want', v.want, 'meet_at', v.meet_at, 'size', v.size, 'status', v.status,
-           'created_at', v.created_at, 'n', (select count(*) from public.vote_people p where p.vote_id = v.id)) order by v.created_at desc), '[]'::jsonb)
-  from (select * from public.votes where owner = auth.uid() order by created_at desc limit 20) v;
+           'created_at', v.created_at, 'closed_at', v.closed_at,
+           'winner', (select c->>'name' from jsonb_array_elements(coalesce(v.candidates, '[]'::jsonb)) c where c->>'id' = v.winner limit 1),
+           'n', (select count(*) from public.vote_people p where p.vote_id = v.id)) order by v.created_at desc), '[]'::jsonb)
+  from (select * from public.votes where owner = auth.uid() order by created_at desc limit 50) v;
 $$;
 
 -- 참여: 이름 + 출발지. 이 기기에서 쓸 pid·token 을 돌려준다
@@ -87,6 +90,7 @@ begin
   select * into v from public.votes where id = p_id for update;
   if not found then raise exception 'not_found'; end if;
   if v.status <> 'gather' then raise exception 'not_gathering'; end if;
+  if v.meet_at is not null and v.meet_at < now() - interval '3 hours' then raise exception 'expired'; end if;
   select count(*) into n from public.vote_people where vote_id = p_id;
   if n >= v.size then raise exception 'full'; end if;
   if exists (select 1 from public.vote_people where vote_id = p_id and name = trim(p_name)) then raise exception 'name_taken'; end if;
@@ -189,16 +193,59 @@ begin
   return public.get_vote(p_id);
 end $$;
 
+-- 만든 사람만: 약속 지우기 (참여자 기록도 같이 지워짐). 링크를 연 친구에겐 '없는 약속'으로 보임
+create or replace function public.delete_vote(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.votes where id = p_id and owner = auth.uid();
+  if not found then raise exception 'not_allowed'; end if;
+end $$;
+
+-- 만든 사람만: 모으는 중이면 제목·인원·먹고 싶은 것·날짜 고치기 (인원은 지금 모인 수보다 작게 못 함)
+create or replace function public.edit_vote(p_id text, p_title text, p_size int, p_want text default null, p_meet_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform 1 from public.votes where id = p_id and owner = auth.uid() and status = 'gather' for update;
+  if not found then raise exception 'not_allowed'; end if;
+  select count(*) into n from public.vote_people where vote_id = p_id;
+  if p_size < greatest(n, 2) then raise exception 'size_small'; end if;
+  update public.votes set title = trim(p_title), size = p_size, want = nullif(trim(coalesce(p_want, '')), ''), meet_at = p_meet_at where id = p_id;
+  return public.get_vote(p_id);
+end $$;
+
+-- 만든 사람만: 한 사람 빼기 (모으는 중·투표 중). 투표 중에 빼서 남은 사람이 다 투표했으면 마감
+create or replace function public.kick_person(p_id text, p_pid bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v public.votes; left_n int; n int;
+begin
+  select * into v from public.votes where id = p_id and owner = auth.uid() for update;
+  if not found or v.status not in ('gather', 'voting') then raise exception 'not_allowed'; end if;
+  if v.status = 'voting' then
+    select count(*) into n from public.vote_people where vote_id = p_id;
+    if n <= 2 then raise exception 'need_two'; end if;
+  end if;
+  delete from public.vote_people where vote_id = p_id and id = p_pid;
+  if v.status = 'voting' then
+    update public.votes set size = size - 1 where id = p_id;
+    select count(*) into left_n from public.vote_people where vote_id = p_id and choice is null;
+    if left_n = 0 then perform public.finish_vote(p_id); end if;
+  end if;
+  return public.get_vote(p_id);
+end $$;
+
 -- 함수는 기본으로 누구나(PUBLIC) 부를 수 있게 만들어지므로 먼저 막고 필요한 것만 연다
 revoke execute on function public.vote_json(public.votes), public.finish_vote(text) from public, anon, authenticated;
 revoke execute on function public.get_vote(text), public.create_vote(text, int, text, timestamptz), public.my_votes(),
   public.join_vote(text, text, text, double precision, double precision),
   public.leave_vote(text, bigint, uuid),
   public.start_now(text), public.close_now(text), public.reroll(text), public.claim_compute(text), public.save_candidates(text, jsonb),
+  public.delete_vote(text), public.edit_vote(text, text, int, text, timestamptz), public.kick_person(text, bigint),
   public.cast_vote(text, bigint, uuid, text) from public;
 grant usage on schema public to anon, authenticated;
 grant execute on function public.get_vote(text), public.join_vote(text, text, text, double precision, double precision),
   public.leave_vote(text, bigint, uuid),
   public.claim_compute(text), public.save_candidates(text, jsonb), public.cast_vote(text, bigint, uuid, text)
   to anon, authenticated;
-grant execute on function public.create_vote(text, int, text, timestamptz), public.my_votes(), public.start_now(text), public.close_now(text), public.reroll(text) to authenticated;
+grant execute on function public.create_vote(text, int, text, timestamptz), public.my_votes(), public.start_now(text), public.close_now(text), public.reroll(text),
+  public.delete_vote(text), public.edit_vote(text, text, int, text, timestamptz), public.kick_person(text, bigint) to authenticated;
