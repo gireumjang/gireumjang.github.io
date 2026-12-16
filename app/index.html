@@ -774,13 +774,13 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .calnone { display: block; margin: 6px auto 0; height: 32px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--label2); background: var(--fill); }
 .calnone.on { background: var(--pin); color: var(--on-pin); font-weight: 600; }
 .cday:not(:disabled):active, .calnone:active, .thour:active { transform: scale(.92); }
-/* 시간: [오전|오후] [정각|30분] + 시 칸 6×2 */
-.tpick { background: var(--cell); border-radius: 14px; padding: 8px; margin-top: 8px; }
-.trow { display: flex; gap: 8px; }
-.trow .seg { flex: 1; margin: 0 0 8px; }
-.trow .seg button { height: 32px; font-size: 15px; }
-.tgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.thour { height: 38px; border-radius: 10px; background: var(--fill); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
+/* 시간 (2026-12-16 한 줄로): [오전|오후] + 30분 단위 가로 줄 (넘겨서 고름, PC는 휠·끌기 HSEL) */
+.tpick { display: flex; align-items: center; gap: 8px; background: var(--cell); border-radius: 14px; padding: 6px; margin-top: 8px; }
+.tpick .seg { flex: none; flex-direction: column; margin: 0; width: 58px; }
+.tpick .seg button { flex: none; height: 24px; font-size: 14px; }
+.tstrip { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 30%; }
+.tstrip::-webkit-scrollbar { display: none; }
+.thour { flex: none; min-width: 54px; padding: 0 10px; height: 52px; border-radius: 10px; background: var(--fill); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
   transition: transform .25s cubic-bezier(.32,.72,0,1), background .2s, color .2s; }
 .thour.on { background: var(--pin); color: var(--on-pin); font-weight: 600; }
 .vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -1051,7 +1051,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
     <div class="cal" id="vDays"></div>
     <div class="tpick" id="vTimes"></div>
     <div class="vwanthint">그날 쉬는 곳은 빼고, 그 시간에 맞춰 이동시간을 계산해요</div>
-    <div class="stepper"><span>모일 인원 (나 포함)</span><div><button id="vMinus" aria-label="한 명 줄이기">−</button><b id="vSize">4명</b><button id="vPlus" aria-label="한 명 늘리기">+</button></div></div>
+    <div class="stepper"><span>총 인원 (나 포함)</span><div><button id="vMinus" aria-label="한 명 줄이기">−</button><b id="vSize">4명</b><button id="vPlus" aria-label="한 명 늘리기">+</button></div></div>
     <div class="msg" id="vNewMsg"></div>
     <button class="bigbtn primary" id="vCreate">링크 만들기</button>
     <div id="vRecent"></div>
@@ -3518,19 +3518,30 @@ function calHTML(key, sel, none) {
 }
 // 달 넘김(data-cal)이면 true
 const calNav = (key, e) => { const b = e.target.closest("[data-cal]"); if (!b || b.disabled) return false; calM[key] += +b.dataset.cal; return true; };
-// 시간 고르기: [오전|오후] [정각|30분] + 시(12·1~11) 칸. 버튼마다 눌렀을 때의 'HH:MM'을 data-time에 담음
+// 시간 고르기 (2026-12-16 한 줄): [오전|오후] + 그 반나절의 30분 단위 칸을 가로로. 버튼마다 눌렀을 때의 'HH:MM'을 data-time에 담음
 function timePick(sel) {
   const [h, m] = sel.split(":").map(Number), pm = h >= 12, mm = m ? "30" : "00";
   const T = (H, M) => `${String(H).padStart(2, "0")}:${M}`;
   const b = (on, v, txt, cls = "") => `<button class="${cls} ${on ? "on" : ""}" data-time="${v}">${txt}</button>`;
-  return `<div class="trow"><div class="seg">${b(!pm, T(h % 12, mm), "오전")}${b(pm, T(h % 12 + 12, mm), "오후")}</div>`
-    + `<div class="seg">${b(!m, T(h, "00"), "정각")}${b(!!m, T(h, "30"), "30분")}</div></div>`
-    + `<div class="tgrid">${Array.from({ length: 12 }, (_, k) => b(h % 12 === k, T(k + (pm ? 12 : 0), mm), `${k || 12}시`, "thour")).join("")}</div>`;
+  let strip = "";
+  for (let k = 0; k < 12; k++) for (const M of ["00", "30"]) {
+    const H = k + (pm ? 12 : 0);
+    strip += b(H === h && M === mm, T(H, M), M === "00" ? `${k || 12}시` : `${k || 12}:30`, "thour");
+  }
+  return `<div class="seg">${b(!pm, T(h % 12, mm), "오전")}${b(pm, T(h % 12 + 12, mm), "오후")}</div><div class="tstrip">${strip}</div>`;
+}
+// 시간 줄 다시 그리기: 넘겨 둔 자리 그대로 두고, 고른 칸이 가운데 오게 (처음 열 땐 바로)
+function putTimes(box, sel, first) {
+  const old = box.querySelector(".tstrip"), left = old ? old.scrollLeft : 0;
+  box.innerHTML = timePick(sel);
+  const st = box.querySelector(".tstrip"), on = st.querySelector(".on");
+  st.scrollLeft = left;
+  if (on) requestAnimationFrame(() => st.scrollTo({ left: on.offsetLeft - st.offsetLeft - (st.clientWidth - on.offsetWidth) / 2, behavior: old && !first ? "smooth" : "auto" }));
 }
 function renderWhen(scroll) {
   if (scroll) calM.v = vDay == null ? 0 : monthsAhead(vDay);
   $("#vDays").innerHTML = calHTML("v", vDay, true);
-  $("#vTimes").innerHTML = timePick(vTime);
+  putTimes($("#vTimes"), vTime, scroll);
   $("#vTimes").style.display = vDay == null ? "none" : "";
   const m = meetAtOf();
   $("#vWhenTxt").textContent = m ? fmtWhen(m.toISOString()) : "날짜 없이 장소만 정해요";
@@ -3663,7 +3674,7 @@ const planOn = () => $("#planPage").classList.contains("on");
 function renderPlanWhen(scroll) {
   if (scroll) calM.m = monthsAhead(mDay);
   $("#mDays").innerHTML = calHTML("m", mDay);
-  $("#mTimes").innerHTML = timePick(mTime);
+  putTimes($("#mTimes"), mTime, scroll);
   const t = dayAt(mDay), [h, m] = mTime.split(":").map(Number); t.setHours(h, m);
   $("#mWhenTxt").textContent = fmtWhen(t.toISOString());
 }
@@ -3809,7 +3820,7 @@ $("#planPage").addEventListener("click", async (e) => {
 
 // ---------- PC 마우스로 가로 줄 넘기기: 세로 휠을 가로로, 마우스로 끌어서 넘기기 ----------
 // (아이폰은 손가락으로 밀면 되지만 PC 마우스는 가로로 넘길 방법이 없어서 뒤쪽 칩이 안 보였음)
-const HSEL = ".chips, .foodstrip, .dstrip, .pgal";
+const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip";
 document.addEventListener("wheel", (e) => {
   const el = e.target.closest && e.target.closest(HSEL);
   if (!el || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // 트랙패드 가로 밀기는 그대로
