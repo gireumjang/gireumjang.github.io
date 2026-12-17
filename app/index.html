@@ -1120,7 +1120,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="geo.js"></script>
+<script src="geo.js?v=20261217"></script>
 <script src="places.js"></script>
 <script src="types.js"></script>
 <script src="season.js?v=20261214"></script>
@@ -1149,11 +1149,41 @@ const TYPE = Object.fromEntries(TYPES.map((t) => [t.id, t]));
 
 // ---------- 데이터 ----------
 const places = window.PLACES;
+// 경계 고리 풀기 (build_geo.py): [x0,y0,k0, dx,dy,k, …] → { x: 경도들, y: 위도들, k: 점마다 중요도 단계, n, bb: 범위 }
+// (점마다 배열을 만들면 큰 도 파일을 풀 때 수백 ms 멈춰서 typed array 로)
+function decRing(a) {
+  const n = a.length / 3, X = new Float64Array(n), Y = new Float64Array(n), k = new Int8Array(n);
+  let x = 0, y = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) {
+    x += a[i * 3]; y += a[i * 3 + 1]; k[i] = a[i * 3 + 2];
+    const lng = x / 1e5, lat = y / 1e5; X[i] = lng; Y[i] = lat;
+    if (lng < x0) x0 = lng; if (lng > x1) x1 = lng; if (lat < y0) y0 = lat; if (lat > y1) y1 = lat;
+  }
+  return { x: X, y: Y, k, n, bb: [x0, y0, x1, y1] };
+}
+// 고리가 많으면(섬) 0.25도 칸으로 묶어 둠 → 그릴 때 칸 단위로 먼저 화면 밖을 거름
+function decPolys(polys) {
+  const out = polys.map(decRing);
+  out.bb = out.reduce((b, r) => [Math.min(b[0], r.bb[0]), Math.min(b[1], r.bb[1]), Math.max(b[2], r.bb[2]), Math.max(b[3], r.bb[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+  if (out.length > 12) {
+    const cells = new Map();
+    for (const r of out) {
+      const key = Math.floor((r.bb[0] + r.bb[2]) * 2) + "," + Math.floor((r.bb[1] + r.bb[3]) * 2);
+      let c = cells.get(key);
+      if (!c) cells.set(key, (c = { bb: [Infinity, Infinity, -Infinity, -Infinity], rings: [] }));
+      c.rings.push(r);
+      c.bb[0] = Math.min(c.bb[0], r.bb[0]); c.bb[1] = Math.min(c.bb[1], r.bb[1]); c.bb[2] = Math.max(c.bb[2], r.bb[2]); c.bb[3] = Math.max(c.bb[3], r.bb[3]);
+    }
+    out.groups = [...cells.values()];
+  }
+  return out;
+}
+for (const part of ["provinces", "seoul", "munis"]) for (const f of window.GEO[part]) f.polys = decPolys(f.polys);
 const centroid = (polys) => {
   let best = polys[0], n = 0;
-  for (const r of polys) if (r.length > n) { n = r.length; best = r; }
-  let x = 0, y = 0; for (const [a, b] of best) { x += a; y += b; }
-  return [x / best.length, y / best.length];
+  for (const r of polys) if (r.n > n) { n = r.n; best = r; }
+  let x = 0, y = 0; for (let i = 0; i < best.n; i++) { x += best.x[i]; y += best.y[i]; }
+  return [x / best.n, y / best.n];
 };
 const provinces = window.GEO.provinces.map((f) => ({ ...f, short: PROV_SHORT[f.name] || f.name, c: centroid(f.polys) }));
 const gus = window.GEO.seoul.map((f) => ({ ...f, prov: "서울", c: centroid(f.polys) }));
@@ -1220,11 +1250,14 @@ function warp(lng, lat) {
 }
 let view = { W: 0, H: 0, top: 0, bottom: 0 };
 let fit = { s: 1, ox: 0, oy: 0 };
+// 화면 맞춤에 쓰는 점: 처음 받은 거친 경계에서 큰 점만 (자세한 경계로 바뀌어도 맞춤이 흔들리지 않게)
+const FIT_PTS = [];
+for (const f of window.GEO.provinces) for (const ring of f.polys) for (let i = 0; i < ring.n; i++)
+  if (ring.k[i] >= 9 && ring.x[i] <= 130.3) FIT_PTS.push([ring.x[i], ring.y[i]]);   // 울릉도·독도(저장한 가게 없음)는 화면 맞춤에서 뺌
 function computeFit() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const f of provinces) for (const ring of f.polys) for (let i = 0; i < ring.length; i += 3) {
-    if (ring[i][0] > 130.3) continue;   // 울릉도·독도(저장한 가게 없음)는 화면 맞춤에서 뺌
-    const [x, y] = warp(ring[i][0], ring[i][1]);
+  for (const pt of FIT_PTS) {
+    const [x, y] = warp(pt[0], pt[1]);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
   const pad = 12, aw = view.W - pad * 2, ah = view.bottom - view.top - pad * 2;
@@ -1234,14 +1267,97 @@ function computeFit() {
 // 사용자 확대/이동 (휠·핀치·드래그). 화면 좌표에 배율 z, 이동 x·y. 핀 크기는 그대로 두고 위치만 벌어진다.
 const uz = { z: new Spring(1, 300, 1), x: new Spring(0, 300, 1), y: new Spring(0, 300, 1) };
 const P = (lng, lat) => { const [x, y] = warp(lng, lat); return [(x * fit.s + fit.ox) * uz.z.v + uz.x.v, (y * fit.s + fit.oy) * uz.z.v + uz.y.v]; };
-const pathOf = (polys) => {
+// ---------- 경계 그리기: 화면 배율에 맞춰 점 고르기 (2026-12-17) ----------
+// 점마다 중요도 단계 k (그 점이 없으면 1e-5·2^k 도까지 어긋남). 지금 배율에서 LOD_PX 넘게 어긋나는 점만 그린다.
+// 돋보기는 가운데만 크게 키우므로, 먼저 거친 점(돋보기 없는 배율 기준)을 찍고 그 사이 구간마다 실제 화면 길이로 배율을 재서 더 채운다.
+// 화면 밖 구간은 거친 점만 → 확대해도 그리는 점 수가 크게 안 늘어남.
+// 움직이는 동안엔 1px 기준으로 거칠게(눈에 안 띔), 멈춘 마지막 프레임에 0.35px 로 선명하게
+const LOD_M = 60, LOD_SKEL = 9;
+const lod = { kc: 15, kf: 0, S: 1, px: 0.35 };
+const kOf = (S) => Math.max(0, Math.min(15, Math.floor(Math.log2(lod.px / (S * 1e-5)))));
+function setLod(still = true) {
+  lod.px = still ? 0.35 : 1;
+  const s0 = fit.s * uz.z.v;
+  lod.S = s0 * (1 + Math.max(0, cam.d.v));   // 돋보기 가운데 배율 (가장 큼)
+  lod.kc = Math.max(LOD_SKEL, kOf(s0)); lod.kf = kOf(lod.S);   // 뼈대 점은 k 9 위로만 — 그보다 자세한 점은 화면에 걸친 구간에서만 (확대해도 화면 밖 해안선은 안 셈)
+}
+const offView = (x0, y0, x1, y1, m) => x1 < -m || x0 > view.W + m || y1 < -m || y0 > view.H + m;
+// 범위 bb 가 화면 밖이거나 2px도 안 되면 true (모서리 4개 + 돋보기 중심에서 가장 가까운 점 — 돋보기는 그쪽을 가장 부풀림)
+function culled(bb) {
+  // 가장 크게 키워도 1.5px 안 되면 계산 없이 버림
+  if (Math.max((bb[2] - bb[0]) * COSLAT, bb[3] - bb[1]) * lod.S < 2) return true;
+  const cx = cam.lng.v, cy = cam.lat.v;
+  if (cx >= bb[0] && cx <= bb[2] && cy >= bb[1] && cy <= bb[3]) return false;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (lng, lat) => { const [x, y] = P(lng, lat); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  add(bb[0], bb[1]); add(bb[2], bb[3]); add(bb[0], bb[3]); add(bb[2], bb[1]);
+  add(Math.min(bb[2], Math.max(bb[0], cx)), Math.min(bb[3], Math.max(bb[1], cy)));
+  return offView(x0, y0, x1, y1, LOD_M) || (x1 - x0 < 2 && y1 - y0 < 2);   // 2px 안 되는 섬은 점 티끌로만 보여서 뺌
+}
+// 범위 bb 의 대략적인 화면 배율 (px / 도, 가로·세로 중 작은 쪽)
+function bbScale(bb) {
+  const a = P(bb[0], bb[1]), b = P(bb[2], bb[3]), c = P(bb[0], bb[3]), d = P(bb[2], bb[1]);
+  const w = Math.max(Math.abs(b[0] - a[0]), Math.abs(d[0] - c[0])), h = Math.max(Math.abs(b[1] - a[1]), Math.abs(c[1] - d[1]));
+  return Math.min(w / Math.max(1e-9, (bb[2] - bb[0]) * COSLAT), h / Math.max(1e-9, bb[3] - bb[1]));   // 작은 쪽: 돋보기 가장자리에 띠처럼 눌린 도는 작게 나옴
+}
+function pathOf(polys) {
+  if (polys.bb && culled(polys.bb)) return "";
+  if (!polys.groups) return ringsPath(polys);
   let s = "";
+  for (const g of polys.groups) if (!culled(g.bb)) s += ringsPath(g.rings);
+  return s;
+}
+function ringsPath(polys) {
+  let s = "";
+  const kc = lod.kc, kf = lod.kf;
   for (const ring of polys) {
-    for (let i = 0; i < ring.length; i++) { const [x, y] = P(ring[i][0], ring[i][1]); s += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
-    s += "Z";
+    const n = ring.n, K = ring.k, RX = ring.x, RY = ring.y;
+    if (polys.length > 1 && culled(ring.bb)) continue;
+    let pa = -1, ax = 0, ay = 0, first = true, cnt = 0;
+    const emit = (x, y) => { s += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; cnt++; };
+    // 앞 거친 점 a → 다음 거친 점 b 사이 구간 채우기
+    const fill = (a, b, bx, by) => {
+      if (kf >= kc || b - a < 2) return;
+      const dev = Math.min(400, 1e-5 * 2 ** kc * lod.S);   // 이 구간 점들이 현에서 벗어날 수 있는 최대 화면 거리
+      if (offView(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), dev + 4)) return;
+      const g = Math.hypot((RX[b % n] - RX[a]) * COSLAT, RY[b % n] - RY[a]);
+      const loc = g > 1e-9 ? Math.min(lod.S, (Math.hypot(bx - ax, by - ay) / g) * 1.6) : lod.S;
+      const kt = Math.max(kf, kOf(loc));
+      if (kt >= kc) return;
+      for (let i = a + 1; i < b; i++) if (K[i] >= kt) { const [x, y] = P(RX[i], RY[i]); emit(x, y); }
+    };
+    for (let i = 0; i < n; i++) {
+      if (K[i] < kc) continue;
+      const [x, y] = P(RX[i], RY[i]);
+      if (pa >= 0) fill(pa, i, x, y);
+      emit(x, y); pa = i; ax = x; ay = y;
+    }
+    if (pa >= 0) { const [x, y] = P(RX[0], RY[0]); fill(pa, n, x, y); }
+    if (cnt) s += "Z";
   }
   return s;
-};
+}
+
+const GEO_V = "20261217";   // 경계 파일을 다시 만들면 올릴 것 (geo.js 의 ?v= 도 같이)
+const fineGot = {};
+function loadFine(f) {
+  if (fineGot[f.code]) return;
+  fineGot[f.code] = 1;
+  fetch(`geo/${f.code}.json?v=${GEO_V}`).then((r) => r.json()).then((o) => {
+    for (const [name, polys] of Object.entries(o.provinces)) { const p = provinces.find((x) => x.name === name); if (p) p.polys = decPolys(polys); }
+    for (const [name, polys] of Object.entries(o.munis)) { const m = munis.find((x) => x.name === name && x.prov === f.short); if (m) m.polys = decPolys(polys); }
+    kick();
+  }).catch(() => { fineGot[f.code] = 0; });
+}
+// 행정동 파일 (도 하나씩, 받은 뒤 고리를 풀어 둠)
+const dongCache = {};
+async function dongFile(code) {
+  if (!dongCache[code]) dongCache[code] = fetch(`dong/${code}.json?v=${GEO_V}`).then((r) => r.json()).then((o) => {
+    for (const list of Object.values(o)) for (const d of list) d[2] = decPolys(d[2]);
+    return o;
+  }).catch((e) => { delete dongCache[code]; throw e; });
+  return dongCache[code];
+}
 
 // ---------- SVG ----------
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
@@ -1367,7 +1483,7 @@ function fitArea() {
   const s = uz.z.v, ox = uz.x.v, oy = uz.y.v;
   const shapes = f.dong ? dongs.filter((d) => d.group === f.dong) : munis.filter((m) => m.prov === f.prov && m.name.startsWith(f.area));
   for (const m of shapes) {
-    for (const ring of m.polys) for (const [lng, lat] of ring) {
+    for (const ring of m.polys) for (let i = 0; i < ring.n; i++) { const lng = ring.x[i], lat = ring.y[i];
       const [X, Y] = P(lng, lat), x = (X - ox) / s, y = (Y - oy) / s;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
@@ -1379,7 +1495,6 @@ function fitArea() {
 }
 
 // ---------- 동 경계: 시·군·구를 눌렀을 때만. 도 단위 파일(dong/{코드}.json)을 한 번 받아 둔다 ----------
-const dongCache = {};
 let dongs = [], dongKey = "";
 async function loadDongs(focus) {
   const key = focus.type === "area" ? `${focus.prov}:${focus.area}` : "";
@@ -1391,9 +1506,10 @@ async function loadDongs(focus) {
   if (!key) return kick();
   const prov = provinces.find((f) => f.short === focus.prov);
   if (!prov) return;
-  try { dongCache[prov.code] ||= await fetch(`dong/${prov.code}.json`).then((r) => r.json()); } catch { return; }
+  let file;
+  try { file = await dongFile(prov.code); } catch { return; }
   if (dongKey !== key) return;  // 받는 사이 다른 지역을 눌렀으면 버림
-  for (const [muni, list] of Object.entries(dongCache[prov.code])) {
+  for (const [muni, list] of Object.entries(file)) {
     if (!muni.startsWith(focus.area)) continue;
     for (const [name, c, polys] of list) {
       const t = el("text", { class: "dlab" }, $("#gDongLab")); t.textContent = name;
@@ -1503,9 +1619,20 @@ function frame(ts) {
   const dt = Math.min(0.033, (ts - (last || ts)) / 1000 || 0.016); last = ts;
   cam.lng.step(dt); cam.lat.step(dt); cam.d.step(dt); cam.r0.step(dt);
   uz.z.step(dt); uz.x.step(dt); uz.y.step(dt);
-  computeFit();
+  // 거의 멈췄으면 선명하게 + 자세한 경계 받기 (완전히 멈출 때까지 기다리면 1초 넘게 늦음)
+  const still = Math.abs(cam.d.v - cam.d.t) < 0.02 + cam.d.t * 0.01 && Math.abs(cam.r0.v - cam.r0.t) < 1e-3 &&
+    Math.abs(cam.lng.v - cam.lng.t) < 2e-4 && Math.abs(cam.lat.v - cam.lat.t) < 2e-4 &&
+    Math.abs(uz.z.v - uz.z.t) < uz.z.t * 0.004 && Math.abs(uz.x.v - uz.x.t) < 1.5 && Math.abs(uz.y.v - uz.y.t) < 1.5;
+  computeFit(); setLod(still);
+  // 자세한 경계가 필요한 배율이면 화면에 보이는 도의 geo/{코드}.json 을 받음 (시·도는 k 7, 시·군·구 선은 k 9까지 처음부터 있음)
+  // 멈췄을 때만, 그 도가 화면에서 실제로 크게 보일 때만 받음 (돋보기 밖에 눌려 작게 보이는 도는 안 받음)
+  // 시·도 경계는 k 7까지, 시·군·구 선은 k 9까지 이미 있음 → 0.7~1px 넘게 어긋날 배율부터
+  const fineK = uz.z.v > ZOOM_DETAIL || state.focus.type !== "home" ? 7 : 6;
+  const needFine = still && lod.kf < fineK;
   for (const f of provinces) {
-    f.el.setAttribute("d", pathOf(f.polys));
+    const d = pathOf(f.polys);
+    f.el.setAttribute("d", d);
+    if (needFine && d && !fineGot[f.code] && kOf(bbScale(f.polys.bb)) < fineK) loadFine(f);
     if (f.lab) { const [x, y] = P(f.c[0], f.c[1]); f.lab.setAttribute("x", x.toFixed(1)); f.lab.setAttribute("y", (y + 3).toFixed(1)); f.lab.style.display = state.focus.type === "home" && uz.z.v <= ZOOM_DETAIL ? "" : "none"; }
   }
   for (const g of gus) g.el.setAttribute("d", pathOf(g.polys));
@@ -3527,8 +3654,8 @@ const avgMin = (c) => { const n = Object.keys(c.times || {}).length; return n ? 
 // 좌표 → '성동구 성수1가1동' (행정동 경계로 찾고, 안 되면 가까운 시·군·구)
 function inPolys(polys, x, y) {
   let inside = false;
-  for (const r of polys) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const [xi, yi] = r[i], [xj, yj] = r[j];
+  for (const r of polys) for (let i = 0, j = r.n - 1; i < r.n; j = i++) {
+    const xi = r.x[i], yi = r.y[i], xj = r.x[j], yj = r.y[j];
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
@@ -3537,8 +3664,8 @@ async function placeName(lat, lng) {
   const prov = provinces.find((f) => inPolys(f.polys, lng, lat));
   if (prov) {
     try {
-      dongCache[prov.code] ||= await fetch(`dong/${prov.code}.json`).then((r) => r.json());
-      for (const [muni, list] of Object.entries(dongCache[prov.code]))
+      const file = await dongFile(prov.code);
+      for (const [muni, list] of Object.entries(file))
         for (const [name, , polys] of list) if (inPolys(polys, lng, lat)) return `${muni.replace(/^.+시(.+[구])$/, "$1")} ${name}`;
     } catch {}
   }

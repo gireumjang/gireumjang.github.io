@@ -41,51 +41,6 @@ def r5(v):
     return round(v, 5)
 
 
-def simplify_ring(ring, step):
-    """좌표를 step 간격으로 솎아내서 용량을 줄인다 (애니메이션용이라 정밀도 불필요)."""
-    if len(ring) <= 8:
-        return [[r5(x), r5(y)] for x, y in ring]
-    pts = ring[::step]
-    if pts[-1] != ring[-1]:
-        pts.append(ring[-1])
-    return [[r5(x), r5(y)] for x, y in pts]
-
-
-def polys(geom, step):
-    if geom["type"] == "Polygon":
-        gs = [geom["coordinates"]]
-    else:
-        gs = geom["coordinates"]
-    out = []
-    for poly in gs:
-        outer = poly[0]
-        if len(outer) < 4:
-            continue
-        out.append(simplify_ring(outer, step))
-    return out
-
-
-def build_geo():
-    prov = json.loads((GEO / "skorea_provinces_geo_simple.json").read_text(encoding="utf-8"))
-    muni = json.loads((GEO / "skorea_municipalities_geo_simple.json").read_text(encoding="utf-8"))
-    provinces = [
-        {"name": f["properties"]["name"], "code": f["properties"]["code"], "polys": polys(f["geometry"], 2)}
-        for f in prov["features"]
-    ]
-    seoul = [
-        {"name": f["properties"]["name"], "polys": polys(f["geometry"], 1)}
-        for f in muni["features"]
-        if f["properties"]["code"].startswith("11")
-    ]
-    code2short = {f["code"]: REGION.get(f["name"], f["name"]) for f in provinces}
-    munis = [
-        {"name": f["properties"]["name"], "prov": code2short.get(f["properties"]["code"][:2], ""), "polys": polys(f["geometry"], 2)}
-        for f in muni["features"]
-        if not f["properties"]["code"].startswith("11")
-    ]
-    return {"provinces": provinces, "seoul": seoul, "munis": munis}
-
-
 def build_places():
     places = {}
     for f in sorted(RAW.glob("*.json")):   # 공유 폴더마다 하나 (data/shares.json 에 넣은 폴더 전부)
@@ -212,14 +167,11 @@ def add_dongs(places):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    geo = build_geo()
     places = build_places()
     add_dongs(places)
-    (OUT / "geo.js").write_text("window.GEO=" + json.dumps(geo, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
     (OUT / "types.js").write_text("window.TYPES=" + json.dumps(TYPE_INFO, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
     (OUT / "places.js").write_text("window.PLACES=" + json.dumps(places, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
     print(f"places: {len(places)}  (찐맛집 {sum('찐맛집' in p['folders'] for p in places)})")
-    print(f"geo: provinces {len(geo['provinces'])}, seoul gu {len(geo['seoul'])}")
 
 
 if __name__ == "__main__":
