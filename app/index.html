@@ -1685,7 +1685,7 @@ $("#q").addEventListener("input", (e) => {
     const raw = e.target.value.trim(), nopo = /(^|\s)노포(?=\s|$)/.test(raw);   // '자양동 노포' → 검색어 '자양동' + 노포 칩 (2026-12-17)
     const q = nopo ? raw.replace(/(^|\s)노포(?=\s|$)/g, " ").replace(/\s+/g, " ").trim() : raw, fresh = q && !state.q;
     state.q = q; select(null); oldLimit = 20; oldSel = null;
-    if (fresh) { state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; }  // 새 검색은 유형·제철 조건 없이
+    if (fresh) { const keepOld = state.old; state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; if (keepOld) state.old = true; }  // 새 검색은 유형·제철 조건 없이 — 노포 칩을 켜 둔 채 동네를 치면 노포 찾기로 (안내 문구대로)
     if (nopo) { state.old = true; state.season = false; state.food = null; }
     const da = q && dongArea(q);                                                 // '자양동'처럼 동 이름이면 그 구로 확대
     if (da) { if (!(state.focus.type === "area" && state.focus.prov === da.prov && state.focus.area === da.area)) setFocus(da); }
