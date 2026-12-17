@@ -673,6 +673,16 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 
 /* location sheet (modal) */
 .smodal { position: fixed; inset: 0; z-index: 30; display: none; }
+/* 아직 안 가 본 노포 (인허가 기준, 2026-12-17): 지도엔 빈 동그라미, 목록엔 '인허가' 표시 */
+.opin { fill: none; stroke: var(--label2); stroke-width: 1.5; pointer-events: none; }
+.opin.sel { stroke: var(--season); stroke-width: 2.5; }
+.oldnote { margin: -2px 4px 8px; font-size: 12.5px; color: var(--label2); line-height: 1.45; }
+.olic { flex: none; align-self: flex-start; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--label2); border: 1px solid var(--sep); border-radius: 6px; padding: 1px 6px; }
+#oldCard .osub { font-size: 14px; color: var(--label); margin: 0 0 4px; }
+#oldCard .oaddr { font-size: 14px; color: var(--label2); margin: 0 0 10px; line-height: 1.45; }
+#oldCard .oaddr a { color: var(--season); }
+#oldCard .onote { font-size: 12.5px; color: var(--label2); background: var(--fill); border-radius: 10px; padding: 9px 11px; margin: 0 0 12px; line-height: 1.45; }
+#oldCard .route { margin: 10px 0 0; }
 .smodal.on { display: block; }
 .smodal .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); animation: fade .3s both; }
 .smodal .card { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); border-radius: 16px;
@@ -1008,7 +1018,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <div class="main">
   <div id="mapWrap">
     <svg id="map" aria-label="저장한 맛집 지도">
-      <g id="gProv"></g><g id="gGu"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gPulse"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
+      <g id="gProv"></g><g id="gGu"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gPulse"></g><g id="gOld"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
     </svg>
     <div class="maphint" id="mapHint">지역을 누르거나 휠·두 손가락으로 확대해 보세요</div>
     <button class="zreset" id="zoomReset">↺ 전체 보기</button>
@@ -1033,6 +1043,10 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
     <button class="bigbtn primary" id="locGps">📍 현재 위치 사용</button>
     <button class="bigbtn plain" id="locClear">위치 지우기</button>
   </div>
+</div>
+<div id="oldModal" class="smodal">
+  <div class="dim" id="oldDim"></div>
+  <div class="card" id="oldCard"></div>
 </div>
 <div id="authModal" class="smodal">
   <div class="dim" id="authDim"></div>
@@ -1483,6 +1497,7 @@ function frame(ts) {
     p.el.setAttribute("r", p.inCl ? "0" : (pinR(p) * backOut(k)).toFixed(2));
   }
   if (drawClusters(el_t)) intro = true;
+  drawOld();
   for (const pl of pulses) { pl.el.setAttribute("cx", pl.p.x.toFixed(1)); pl.el.setAttribute("cy", pl.p.y.toFixed(1)); pl.el.style.visibility = pl.p.inCl ? "hidden" : ""; }
   if (state.me) {
     const [x, y] = P(state.me.lng, state.me.lat);
@@ -1654,6 +1669,7 @@ function maybeStation(q) {
     const hit = places.filter((p) => km(r, p) <= NEAR_KM).sort((a, b) => km(r, a) - km(r, b));
     if (hit[0] && hit[0].area && hit.every((p) => p.region === hit[0].region)) setFocus({ type: "area", prov: hit[0].region, area: hit[0].area });
     refresh();
+    oldFocus();
   }, 450);
 }
 let qt = 0;
@@ -1661,16 +1677,95 @@ $("#q").addEventListener("input", (e) => {
   $("#searchBox").classList.toggle("has", !!e.target.value);
   clearTimeout(qt);
   qt = setTimeout(() => {
-    const q = e.target.value.trim(), fresh = q && !state.q;
-    state.q = q; select(null);
+    const raw = e.target.value.trim(), nopo = /(^|\s)노포(?=\s|$)/.test(raw);   // '자양동 노포' → 검색어 '자양동' + 노포 칩 (2026-12-17)
+    const q = nopo ? raw.replace(/(^|\s)노포(?=\s|$)/g, " ").replace(/\s+/g, " ").trim() : raw, fresh = q && !state.q;
+    state.q = q; select(null); oldLimit = 20; oldSel = null;
     if (fresh) { state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; }  // 새 검색은 유형·제철 조건 없이
+    if (nopo) { state.old = true; state.season = false; state.food = null; }
     const da = q && dongArea(q);                                                 // '자양동'처럼 동 이름이면 그 구로 확대
     if (da) { if (!(state.focus.type === "area" && state.focus.prov === da.prov && state.focus.area === da.area)) setFocus(da); }
     else if (q && state.focus.type !== "home") setFocus({ type: "home" });      // 지도도 전국으로 돌아와 결과 핀이 다 보이게
     maybeStation(q);
     refresh(); if (state.q && cur === "peek") snap("half");
+    oldFocus();
   }, 120);
 });
+
+// ---------- 아직 안 가 본 노포 (2026-12-17, 서울만 시험) ----------
+// old/seoul.json = 구청 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·내 저장 가게 뺌)
+// '자양동 노포'처럼 노포 + 동·구·역·이름으로 찾으면 내 저장 노포 아래에 나옴. 인허가일이라 주인이 바뀐 곳도 섞임 → '인허가' 표시
+let OLD = null, oldLoading = false, oldHits = [], oldLimit = 20, oldSel = null;
+const oldEls = [];
+function loadOld() {
+  if (OLD || oldLoading) return;
+  oldLoading = true;
+  fetch("old/seoul.json?v=1").then((r) => r.json()).then((j) => {
+    OLD = j.rows.map((r, i) => ({ i, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8] }));
+    oldLoading = false; refresh(); oldFocus();
+  }).catch(() => { oldLoading = false; });
+}
+function oldMatch(o, w) {
+  const b = w.replace(/\d+가?\d*동$/, "").replace(/[동구]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진'
+  if (b.length >= 2 && (o.dong.startsWith(b) || o.gu.startsWith(b))) return true;
+  return w.length >= 2 && o.name.includes(w);
+}
+function oldHitsFor() {
+  if (!state.old || !state.q || !OLD) return [];
+  const nr = state.near && state.near.q === state.q ? state.near : null;
+  const ws = state.q.split(/\s+/).filter(Boolean);
+  return (nr ? OLD.filter((o) => km(nr, o) <= NEAR_KM) : OLD.filter((o) => ws.every((w) => oldMatch(o, w)))).sort((a, b) => a.yr - b.yr);
+}
+// 저장한 가게가 없어서 지도가 전국에 있으면, 찾은 곳이 가장 많은 구로
+function oldFocus() {
+  const hs = oldHitsFor();
+  if (!hs.length || state.focus.type !== "home") return;
+  const n = countBy(hs, (o) => o.gu), gu = Object.keys(n).sort((x, y) => n[y] - n[x])[0];   // 여러 구에 걸치면(역 주변) 가장 많은 구
+  if (gu) setFocus({ type: "area", prov: "서울", area: gu });
+}
+const oldRowHTML = (o) => `
+  <button class="row pc old" data-old="${o.i}">
+    <span class="rmain">
+      <div class="rname"><span class="rn">${esc(o.name)}</span></div>
+      <div class="rsub"><b class="rsince">since ${o.yr}</b> · ${esc(o.kind)} · ${esc(o.dong || o.gu)}</div>
+    </span>
+    <span class="olic">인허가</span>
+  </button>`;
+function drawOld() {
+  const list = oldHits.slice(0, 400), g = $("#gOld");
+  while (oldEls.length < list.length) oldEls.push(el("circle", { class: "opin", r: 0 }, g));
+  oldEls.forEach((c, i) => {
+    const o = list[i];
+    if (!o) return c.setAttribute("r", "0");
+    const [x, y] = P(o.lng, o.lat); o.x = x; o.y = y;
+    c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
+    c.setAttribute("r", o === oldSel ? "5.5" : "3.4"); c.setAttribute("class", "opin" + (o === oldSel ? " sel" : ""));
+  });
+}
+// 네이버 지도 검색 화면 (저장 안 한 가게는 네이버 가게 번호를 몰라서 이름+동으로 찾음. 사용자 결정 2026-12-17: 이 가게들만 예외로 허용)
+function openNaverSearch(o) {
+  const q = encodeURIComponent(`${o.name} ${o.dong || o.gu}`);
+  const app = `nmap://search?query=${q}&appname=gireumjang.github.io`, web = `https://map.naver.com/p/search/${q}`;
+  if (IS_MOBILE) { location.href = app; setTimeout(() => { if (!document.hidden) window.open(web, "_blank"); }, 1600); }
+  else window.open(web, "_blank");
+}
+function openOld(o) {
+  oldSel = o; kick();
+  const tel = o.tel && o.tel.replace(/[^\d-]/g, "");
+  $("#oldCard").innerHTML = `<h3>${esc(o.name)}</h3>
+    <div class="osub"><b class="rsince">since ${o.yr}</b> · 인허가 기준 · ${esc(o.kind)}</div>
+    <div class="oaddr">${esc(o.addr)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(o.tel)}</a>` : ""}</div>
+    <div class="onote">아직 저장 안 한 곳이에요. 구청 인허가 날짜라, 가게를 넘겨받았으면 지금 가게와 다를 수 있어요.</div>
+    <button class="bigbtn primary" id="oldNaver">네이버에서 상세보기</button>
+    <div class="route"><button id="oldRoute">길찾기 · 네이버지도</button><button id="oldKakao">카카오맵</button></div>
+    <button class="bigbtn plain" id="oldClose">닫기</button>`;
+  $("#oldNaver").onclick = () => openNaverSearch(o);
+  $("#oldRoute").onclick = () => openRoute("naver", o);
+  $("#oldKakao").onclick = () => openRoute("kakao", o);
+  $("#oldClose").onclick = closeOld;
+  $("#oldModal").classList.add("on");
+}
+function closeOld() { $("#oldModal").classList.remove("on"); oldSel = null; kick(); }
+$("#oldDim").onclick = closeOld;
 
 // 로고: 처음 화면으로 (검색·필터·지역·확대 모두 초기화)
 $("#homeBtn").addEventListener("click", () => { const b = $("#homeBtn"); b.classList.remove("drip"); void b.offsetWidth; b.classList.add("drip"); $("#title").click(); });
@@ -2729,12 +2824,19 @@ function renderList() {
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
   if (rest.length) {
-    const label = state.q ? "검색 결과" : state.old && state.sort === "default" ? "오래된 노포 · 내 등급 높은 순, 같으면 오래된 곳부터" : state.sort === "near" ? `${esc(state.me.label)}에서 가까운 순` : state.sort === "rating" ? "별점 높은 순" : "저장한 곳";
+    const label = state.q ? (state.old ? "내가 저장한 노포" : "검색 결과") : state.old && state.sort === "default" ? "오래된 노포 · 내 등급 높은 순, 같으면 오래된 곳부터" : state.sort === "near" ? `${esc(state.me.label)}에서 가까운 순` : state.sort === "rating" ? "별점 높은 순" : "저장한 곳";
     h += `<div class="ghead">${label}</div><div class="group">${rest.slice(0, listLimit).map(rowHTML).join("")}`;
     if (rest.length > listLimit) h += `<button class="more" id="more">${Math.min(20, rest.length - listLimit)}곳 더 보기 <small>· 남은 ${rest.length - listLimit}곳</small></button>`;
     h += `</div>`;
   }
-  if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.` : "이 조건에 맞는 곳이 없어요."}</div></div>`;
+  if (state.old && state.q && !OLD) loadOld();
+  const oh = (oldHits = oldHitsFor());
+  if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `저장한 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
+  if (oh.length) {
+    h += `<div class="ghead">아직 저장 안 한 노포 · 인허가 기준 ${oh.length}곳</div><div class="oldnote">구청 인허가 날짜 기준 오래된 순이에요. 가게를 넘겨받아도 날짜가 그대로라, 주인이 바뀐 곳도 섞여 있어요.</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
+    if (oh.length > oldLimit) h += `<button class="more" id="oldMore">${Math.min(20, oh.length - oldLimit)}곳 더 보기 <small>· 남은 ${oh.length - oldLimit}곳</small></button>`;
+    h += `</div>`;
+  }
   if (homeView && sb && !cloudUser) h += `<button class="adminlogin" id="authBtn">관리자 로그인</button>`;   // ② 친구 화면엔 로그인 버튼을 맨 아래 작게
   $("#pList").innerHTML = h;
 }
@@ -2834,6 +2936,8 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "authBtn") return openAuth();
   if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
+  if (e.target.closest("#oldMore")) { oldLimit += 20; renderList(); return; }
+  const ob = e.target.closest("[data-old]"); if (ob && OLD) return openOld(OLD[+ob.dataset.old]);
   if (e.target.closest("#nearOff")) { nearOn = false; return renderList(); }
   if (e.target.closest('[data-act="near"]')) {   // 누를 때마다 켬/끔. 현재 위치면 지금 위치로 다시 잡음
     nearOn = !nearOn;
@@ -2995,6 +3099,7 @@ addEventListener("popstate", (e) => {
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if ($("#locModal").classList.contains("on")) return closeLoc();
+  if ($("#oldModal").classList.contains("on")) return closeOld();
   if ($("#authModal").classList.contains("on")) return closeAuth();
   if ($("#voteModal").classList.contains("on")) return closeVoteNew();
   if ($("#planModal").classList.contains("on")) return closePlanNew();
@@ -3084,6 +3189,11 @@ svg.addEventListener("pointerup", (e) => {
     if (d < bd) { bd = d; best = p; }
   }
   if (best) return select(best);
+  if (oldHits.length) {   // 아직 안 가 본 노포 빈 동그라미
+    let ob = null, od = 14;
+    for (const o of oldHits.slice(0, 400)) { if (o.x == null) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < od) { od = d; ob = o; } }
+    if (ob) return openOld(ob);
+  }
   const t = document.elementFromPoint(e.clientX, e.clientY);
   if (t && t.dataset.dong) {
     const { prov, area, dong } = t.dataset, f = { type: "area", prov, area, dong };
