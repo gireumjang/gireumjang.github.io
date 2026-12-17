@@ -273,6 +273,17 @@ header { flex: none; position: relative; z-index: 5;
 .typepanel { display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0 10px; }
 .typepanel.on { display: grid; animation: rise .3s cubic-bezier(.32,.72,0,1) both; }
 @media (min-width: 720px) { .typepanel { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+/* 폰: 박스 격자(화면 44%를 덮었음) → 지역 칩과 같은 한 줄 알약, 옆으로 넘김 (2026-12-17). 넓은 화면은 격자 그대로 */
+@media (max-width: 719px) {
+  .typepanel.on { display: flex; gap: 8px; margin: 8px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; animation: none; }
+  .typepanel::-webkit-scrollbar { display: none; }
+  .typepanel .tcell { flex: none; flex-direction: row; gap: 5px; height: 32px; padding: 0 13px; border-radius: 999px; font-size: 15px; font-weight: 500; overflow: visible;
+    background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
+  .typepanel .tcell span { font-size: 16px; line-height: 1; }
+  .typepanel .tcell b { font-size: 15px; font-weight: 600; color: inherit; opacity: .55; }
+  .typepanel .tcell.on { background: var(--label); color: var(--bg); box-shadow: none; }
+  .typepanel .tcell.clear { order: -1; }
+}
 .tcell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px 6px; border-radius: 12px; background: var(--fill); font-size: 12.5px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tcell span { font-size: 20px; line-height: 1.2; }
 .tcell b { font-size: 11px; font-weight: 500; color: var(--label2); }
@@ -1559,6 +1570,8 @@ function renderChips() {
     .sort((a, b) => (tc[b.id] || 0) - (tc[a.id] || 0))
     .map((t) => `<button class="tcell ${state.type === t.id ? "on" : ""}" data-type="${t.id}"><span>${t.emoji}</span>${t.label}<b>${tc[t.id] || 0}</b></button>`).join("")
     + (state.type ? `<button class="tcell clear" data-type="${state.type}">전체 종류</button>` : "");
+  const on = typeOpen && $("#typePanel .tcell.on");   // 폰 한 줄 칩: 고른 종류가 보이게 가운데로
+  if (on) { const p = $("#typePanel"); p.scrollLeft = on.offsetLeft - (p.clientWidth - on.offsetWidth) / 2; }
 }
 let typeOpen = false, regionMore = false;
 // 넓은 화면 첫 화면 지역 줄: 넘치면 뒤(가게 적은 쪽)부터 '그 외 n ▾'로 옮김 → 누르면 아래에 펼침
@@ -3820,7 +3833,7 @@ $("#planPage").addEventListener("click", async (e) => {
 
 // ---------- PC 마우스로 가로 줄 넘기기: 세로 휠을 가로로, 마우스로 끌어서 넘기기 ----------
 // (아이폰은 손가락으로 밀면 되지만 PC 마우스는 가로로 넘길 방법이 없어서 뒤쪽 칩이 안 보였음)
-const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip";
+const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip, .typepanel";
 document.addEventListener("wheel", (e) => {
   const el = e.target.closest && e.target.closest(HSEL);
   if (!el || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // 트랙패드 가로 밀기는 그대로
