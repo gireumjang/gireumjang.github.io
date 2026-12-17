@@ -143,7 +143,7 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
     box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
   header .chip.region { background: transparent; }
   header .chip.on { background: var(--label); box-shadow: none; }
-  header .chip.season.on { background: var(--brand); }
+  header .chip.season.on, header .chip.oldchip.on { background: var(--brand); }
   header .chip.region.on { background: var(--pin); }
 }
 @media (max-width: 719px) {
@@ -158,7 +158,7 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
     box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
   header .chip.region { background: transparent; }
   header .chip.on { background: var(--label); box-shadow: none; }
-  header .chip.season.on { background: var(--brand); }
+  header .chip.season.on, header .chip.oldchip.on { background: var(--brand); }
   header .chip.region.on { background: var(--pin); }
   /* 목록은 지도 위에 얹힌 판처럼 위 모서리 둥글게 */
   .main > #panel { position: relative; z-index: 2; margin-top: -14px; border-radius: 16px 16px 0 0; overflow: hidden;
@@ -307,7 +307,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 @keyframes hdrip { 40% { transform: translateY(3px) scaleY(.86) scaleX(1.08); } }
 .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--fill); }
 .search svg { flex: none; opacity: .5; }
-.qtag { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 9px; border-radius: 999px; background: var(--label); color: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
+.qtag { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 9px; border-radius: 999px; background: var(--brand); color: #000; font-size: 13px; font-weight: 600; cursor: pointer; }
 .qtag[hidden] { display: none; }
 .qtag i { font-style: normal; font-size: 10px; opacity: .7; }
 .search input { flex: 1; min-width: 0; height: 100%; font-size: 17px; outline: none; }
@@ -324,7 +324,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
   box-shadow: 0 0 0 .5px var(--sep); transition: transform .2s cubic-bezier(.32,.72,0,1), background .2s, color .2s; white-space: nowrap; }
 .chip:active { transform: scale(.94); }
 .chip.on { background: var(--label); color: var(--bg); box-shadow: none; }
-.chip.season.on { background: var(--brand); color: #000; }
+.chip.season.on, .chip.oldchip.on { background: var(--brand); color: #000; }
 /* 제철 칩 포인트 (2026-12-14 사용자): 꺼져 있을 때 네온 노랑 빛이 얇은 테두리를 따라 천천히 돎. 켜지면(노란 바탕) 멈춤 */
 @property --sang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 .chip.season:not(.on) { position: relative; }
@@ -1666,7 +1666,7 @@ function refresh() { stylePins(); renderChips(); renderList(); syncOldSearch(); 
 // 노포 칩을 켜면 위 검색창이 '노포 검색창'으로: 꼬리표 + 안내 문구 (2026-12-17, 검색창을 따로 두지 않음)
 function syncOldSearch() {
   $("#qTag").hidden = !state.old;
-  $("#q").placeholder = state.old ? "동네·역 이름 (서울)" : baseHint;
+  $("#q").placeholder = state.old ? "동네·역 이름" : baseHint;
 }
 $("#qTag").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); state.old = false; listLimit = 20; refresh(); });
 
@@ -1735,37 +1735,75 @@ $("#q").addEventListener("input", (e) => {
   }, 120);
 });
 
-// ---------- 아직 안 가 본 노포 (2026-12-17, 서울만 시험) ----------
-// old/seoul.json = 구청 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·내 저장 가게 뺌)
-// '자양동 노포'처럼 노포 + 동·구·역·이름으로 찾으면 내 저장 노포 아래에 나옴. 인허가일이라 주인이 바뀐 곳도 섞임 → '인허가' 표시
-let OLD = null, oldLoading = false, oldHits = [], oldLimit = 20, oldSel = null;
-const oldEls = [];
-function loadOld() {
-  if (OLD || oldLoading) return;
-  oldLoading = true;
-  fetch("old/seoul.json?v=1").then((r) => r.json()).then((j) => {
-    OLD = j.rows.map((r, i) => ({ i, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8] }));
-    oldLoading = false; refresh(); oldFocus();
-  }).catch(() => { oldLoading = false; });
+// ---------- 아직 안 가 본 노포 (2026-12-17, 서울 → 같은 날 전국) ----------
+// old/{시도}.json = 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·요즘 이름·내 저장 가게 뺌)
+// old/index.json = 시·도마다 동네 이름·범위 → 검색어에 맞는 시·도 파일만 받음 ('성남' → 경기, 역이면 그 위치가 든 시·도)
+let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null;
+const oldFiles = {}, oldEls = [];
+const oldBase = (w) => w.replace(/\d+가?\d*동$/, "").replace(/[동구시군읍면]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진', '성남시' → '성남'
+function oldNeed() {
+  if (!OLDIDX || !state.q) return [];
+  const ws = state.q.split(/\s+/).filter(Boolean), nr = state.near && state.near.q === state.q ? state.near : null, need = new Set();
+  for (const [f, v] of Object.entries(OLDIDX.files)) {
+    const bx = v.box;
+    if (nr && nr.lat > bx[0] - .01 && nr.lat < bx[2] + .01 && nr.lng > bx[1] - .01 && nr.lng < bx[3] + .01) need.add(f);
+    for (const w of ws) {
+      if ((PROV_ALIAS[v.sido] || []).includes(w)) need.add(f);
+      const b = oldBase(w);
+      if (v.names.some((n) => n === w || (b.length >= 2 && n.startsWith(b)))) need.add(f);
+    }
+  }
+  if (!need.size) {   // 가게 이름만 쳤으면: 지금 보는 시·도(전국이면 서울)
+    const sido = state.focus.type !== "home" ? state.focus.prov : "서울";
+    for (const [f, v] of Object.entries(OLDIDX.files)) if (v.sido === sido) need.add(f);
+  }
+  return [...need];
 }
+function loadOld() {
+  if (!OLDIDX) {
+    if (oldIdxLoading) return;
+    oldIdxLoading = true;
+    fetch("old/index.json?v=2").then((r) => r.json()).then((j) => { OLDIDX = j; oldIdxLoading = false; refresh(); }).catch(() => { oldIdxLoading = false; });
+    return;
+  }
+  for (const f of oldNeed()) {
+    if (oldFiles[f]) continue;
+    oldFiles[f] = "loading";
+    const sido = OLDIDX.files[f].sido;
+    fetch(`old/${f}.json?v=2`).then((r) => r.json()).then((j) => {
+      for (const r of j.rows) OLD.push({ i: OLD.length, sido, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8] });
+      oldFiles[f] = "done"; refresh(); oldFocus();
+    }).catch(() => { oldFiles[f] = null; });
+  }
+}
+const oldReady = () => !!OLDIDX && oldNeed().every((f) => oldFiles[f] === "done");
 function oldMatch(o, w) {
-  if (/^서울(시|특별시)?$/.test(w)) return true;
-  const b = w.replace(/\d+가?\d*동$/, "").replace(/[동구]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진'
-  if (b.length >= 2 && (o.dong.startsWith(b) || o.gu.startsWith(b))) return true;
-  return w.length >= 2 && o.name.includes(w);
+  if ((PROV_ALIAS[o.sido] || []).includes(w)) return true;
+  const gus = o.gu.split(" ");
+  if (o.dong === w || gus.includes(w)) return true;
+  const b = oldBase(w);
+  if (b.length >= 2 && (o.dong.startsWith(b) || gus.some((g) => g.startsWith(b)))) return true;
+  return w.length >= 2 && !oldIsPlace(w) && o.name.includes(w);   // '전주'·'부산'처럼 지역 이름이면 '전주식당' 같은 이름으로는 안 잡음
+}
+const oldPlaceCache = {};
+function oldIsPlace(w) {
+  if (w in oldPlaceCache) return oldPlaceCache[w];
+  const b = oldBase(w);
+  return (oldPlaceCache[w] = !!OLDIDX && Object.values(OLDIDX.files).some((v) => (PROV_ALIAS[v.sido] || []).includes(w) || v.names.some((n) => n === w || (b.length >= 2 && n.startsWith(b)))));
 }
 function oldHitsFor() {
-  if (!state.old || !state.q || !OLD) return [];
+  if (!state.old || !state.q || !OLD.length) return [];
   const nr = state.near && state.near.q === state.q ? state.near : null;
   const ws = state.q.split(/\s+/).filter(Boolean);
   return (nr ? OLD.filter((o) => km(nr, o) <= NEAR_KM) : OLD.filter((o) => ws.every((w) => oldMatch(o, w)))).sort((a, b) => a.yr - b.yr);
 }
-// 저장한 가게가 없어서 지도가 전국에 있으면, 찾은 곳이 가장 많은 구로
+// 저장한 가게가 없어서 지도가 전국에 있으면, 찾은 곳이 가장 많은 시·군·구로
 function oldFocus() {
   const hs = oldHitsFor();
   if (!hs.length || state.focus.type !== "home") return;
-  const n = countBy(hs, (o) => o.gu), gu = Object.keys(n).sort((x, y) => n[y] - n[x])[0];   // 여러 구에 걸치면(역 주변) 가장 많은 구
-  if (gu) setFocus({ type: "area", prov: "서울", area: gu });
+  const n = countBy(hs, (o) => o.sido + "|" + o.gu.split(" ")[0]), top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+  const [prov, area] = top.split("|");
+  setFocus(area ? { type: "area", prov, area } : { type: "prov", prov });
 }
 const oldRowHTML = (o) => `
   <button class="row pc old" data-old="${o.i}">
@@ -1849,7 +1887,7 @@ function setSearchHint() {
   for (const p of places) for (const t of p.tags) cnt[t.key] = (cnt[t.key] || 0) + 1;
   const top = Object.keys(cnt).sort((a, b) => (cnt[b] >= 2) - (cnt[a] >= 2) || foodInterest(b) - foodInterest(a)).slice(0, 2);   // 관심도 순 (제철 칸과 같은 기준)
   baseHint = top.length ? `${top[0]}, 강남역, 가게 이름` : "메뉴, 역, 동네, 가게 이름으로 찾기";
-  $("#q").placeholder = state.old ? "동네·역 이름 (서울)" : baseHint;
+  $("#q").placeholder = state.old ? "동네·역 이름" : baseHint;
 }
 setSearchHint();
 function setMonth(m) {
@@ -2884,7 +2922,7 @@ function renderList() {
   if (!state.q && !state.old && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
-  if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 아직 안 가 본 노포도 보여요 <span>(서울)</span><div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
+  if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 아직 안 가 본 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
   const season = state.sort === "default" && !state.q && !state.old ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
@@ -2894,12 +2932,12 @@ function renderList() {
     if (rest.length > listLimit) h += `<button class="more" id="more">${Math.min(20, rest.length - listLimit)}곳 더 보기 <small>· 남은 ${rest.length - listLimit}곳</small></button>`;
     h += `</div>`;
   }
-  if (state.old && state.q && !OLD) loadOld();
+  if (state.old && state.q) loadOld();
   const oh = (oldHits = oldHitsFor());
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `저장한 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
-  if (state.old && state.q && OLD && !oh.length && !scope.length) {   // '성남 노포'처럼 서울 밖이면: 서울만 된다고 + 노포 빼고 보기
+  if (state.old && state.q && oldReady() && !oh.length && !scope.length) {   // 노포가 하나도 없으면: 노포 빼고 보기
     const n = places.filter(matchQ).length;
-    h += `<div class="oldhint">아직 안 가 본 노포 찾기는 서울만 돼요.${n ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
+    h += `<div class="oldhint">“${esc(state.q)}”엔 아직 안 가 본 노포도 없어요.${n ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
   }
   if (oh.length) {
     h += `<div class="ghead">아직 저장 안 한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
