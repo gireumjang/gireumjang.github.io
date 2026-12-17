@@ -162,6 +162,15 @@ def main():
     s_tel = {re.sub(r"\D", "", p.get("phone") or ""): p for p in saved if len(re.sub(r"\D", "", p.get("phone") or "")) >= 9}
     s_name = {norm(p["name"]) for p in saved}
 
+    # 같은 동 이름이 있는 시·군·구 전부 (노포가 없는 곳도: '대장동' → 성남 분당구·창원 진해구…) → old/dongs.json, 앱의 고르는 칩
+    dongs = {}
+    for r in rows:
+        sido, gu, dong = parse_addr(r[H["지번주소"]], r[H["도로명주소"]])
+        if not sido or not dong: continue
+        base = re.sub(r"\d+가?\d*동$", "동", re.sub(r"동\d+가$", "동", dong))   # 자양3동·성수1가2동·성수동1가 → 자양동·성수동
+        dongs.setdefault(base, set()).add(f"{sido}|{gu}")
+    dongs = {k: sorted(v) for k, v in dongs.items() if len(v) >= 2}
+
     out, why, seen = {}, Counter(), set()
     for r in rows:
         d8 = r[H["인허가일자"]]
@@ -204,6 +213,9 @@ def main():
         lats, lngs = [o[5] for o in rs], [o[6] for o in rs]
         index[FILE[sido]] = {"sido": sido, "n": len(rs), "box": [min(lats), min(lngs), max(lats), max(lngs)], "names": sorted(names)}
         print(f"{sido}: {len(rs)}곳 ({(OUTDIR / f'{FILE[sido]}.json').stat().st_size // 1024}KB)")
+    with open(OUTDIR / "dongs.json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dongs, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"겹치는 동 이름 {len(dongs)}개 → dongs.json {(OUTDIR / 'dongs.json').stat().st_size // 1024}KB")
     with open(OUTDIR / "index.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump({"built": meta["built"], "files": index}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"전국 {sum(map(len, out.values()))}곳 · index {(OUTDIR / 'index.json').stat().st_size // 1024}KB · 뺀 것 {dict(why)}")

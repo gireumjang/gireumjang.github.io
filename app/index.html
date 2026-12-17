@@ -682,6 +682,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .oldhint { margin: 2px 4px 12px; font-size: 13px; color: var(--label2); line-height: 1.45; }
 .oldhint span { opacity: .7; }
 .oldhint button.on { background: var(--brand); color: #000; box-shadow: none; }
+.oldhint button.zero:not(.on) { color: var(--label2); }
 .oldhint div { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
 .oldhint button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--label); cursor: pointer;
   background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
@@ -1764,14 +1765,15 @@ function loadOld() {
   if (!OLDIDX) {
     if (oldIdxLoading) return;
     oldIdxLoading = true;
-    fetch("old/index.json?v=2").then((r) => r.json()).then((j) => { OLDIDX = j; oldIdxLoading = false; refresh(); }).catch(() => { oldIdxLoading = false; });
+    Promise.all([fetch("old/index.json?v=3").then((r) => r.json()), fetch("old/dongs.json?v=3").then((r) => r.json()).catch(() => ({}))])
+      .then(([j, d]) => { OLDIDX = j; OLDDONGS = d; oldIdxLoading = false; refresh(); }).catch(() => { oldIdxLoading = false; });
     return;
   }
   for (const f of oldNeed()) {
     if (oldFiles[f]) continue;
     oldFiles[f] = "loading";
     const sido = OLDIDX.files[f].sido;
-    fetch(`old/${f}.json?v=2`).then((r) => r.json()).then((j) => {
+    fetch(`old/${f}.json?v=3`).then((r) => r.json()).then((j) => {
       for (const r of j.rows) OLD.push({ i: OLD.length, sido, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8] });
       oldFiles[f] = "done"; refresh(); oldFocus();
     }).catch(() => { oldFiles[f] = null; });
@@ -1782,6 +1784,7 @@ function oldMatch(o, w) {
   if ((PROV_ALIAS[o.sido] || []).includes(w)) return true;
   const gus = o.gu.split(" ");
   if (o.dong === w || gus.includes(w)) return true;
+  if (/[동읍면]$/.test(w) && !/[구시군]$/.test(w)) return dongBase(o.dong) === dongBase(w) || (w.length >= 2 && o.name.includes(w) && !oldIsPlace(w));   // '자양동'은 자양동만 (영천 '자양면'은 아님)
   const b = oldBase(w);
   if (b.length >= 2 && (o.dong.startsWith(b) || gus.some((g) => g.startsWith(b)))) return true;
   return w.length >= 2 && !oldIsPlace(w) && o.name.includes(w);   // '전주'·'부산'처럼 지역 이름이면 '전주식당' 같은 이름으로는 안 잡음
@@ -1801,19 +1804,31 @@ function oldHitsFor() {
 // 같은 동 이름이 여러 시·군·구에 있으면(대장동: 성남·창원, 중구: 서울·부산…) 고르는 칩 (2026-12-17)
 const oldKey = (o) => o.sido + "|" + o.gu;
 const oldGroupName = (o) => (!o.gu ? o.sido : /^[가-힣]+구$/.test(o.gu) ? `${o.sido} ${o.gu}` : o.gu);   // 광역시 구는 '부산 중구', 그 밖은 '성남시 분당구'
+let OLDDONGS = null;   // old/dongs.json: 같은 동 이름이 있는 시·군·구 전부 (노포가 없는 곳 포함)
+const dongBase = (w) => String(w || "").replace(/동\d+가$/, "동").replace(/\d+가?\d*동$/, "동");   // 자양3동·성수1가2동·성수동1가 → 자양동·성수동
 function oldGroups(hs) {
-  if (state.near && state.near.q === state.q) return [];                       // 역 주변은 묶지 않음
-  if (state.q.split(/\s+/).some((w) => Object.values(PROV_ALIAS).some((a) => a.includes(w)))) return [];   // '부산 노포'처럼 시·도 전체면 묶지 않음
+  const none = Object.assign([], { word: "" });
+  if (!state.old || !state.q || (state.near && state.near.q === state.q)) return none;   // 노포 찾기일 때만, 역 주변은 묶지 않음
+  const ws = state.q.split(/\s+/).filter(Boolean);
+  if (ws.some((w) => Object.values(PROV_ALIAS).some((a) => a.includes(w)))) return none;   // '부산 노포'처럼 시·도 전체면 묶지 않음
   const m = new Map();
-  for (const o of hs) { const k = oldKey(o); if (!m.has(k)) m.set(k, { k, name: oldGroupName(o), n: 0, o }); m.get(k).n++; }
+  for (const o of hs) { const k = oldKey(o); if (!m.has(k)) m.set(k, { k, sido: o.sido, gu: o.gu, name: oldGroupName(o), n: 0, o }); m.get(k).n++; }
+  let word = state.q, all = null;
+  if (ws.length === 1 && OLDDONGS) {                                             // 한 단어 동 이름이면 노포 없는 곳까지
+    const b = dongBase(ws[0]);
+    all = OLDDONGS[b] || OLDDONGS[b + "동"];
+    if (all) word = OLDDONGS[b] ? b : b + "동";
+  }
+  if (all) for (const k of all) if (!m.has(k)) { const [sido, gu] = k.split("|"); m.set(k, { k, sido, gu, name: oldGroupName({ sido, gu }), n: 0, o: null }); }
   const gs = [...m.values()];
-  if (gs.length < 2 || gs.length > 8) return [];
+  if (gs.length < 2 || (!all && gs.length > 8)) return none;
   const me = state.me && state.me.lat ? state.me : null;
-  return gs.sort((a, b) => (me ? km(me, a.o) - km(me, b.o) : b.n - a.n));
+  gs.sort((a, b) => (!a.n - !b.n) || (me && a.o && b.o ? km(me, a.o) - km(me, b.o) : b.n - a.n));   // 노포 없는 곳은 뒤로
+  return Object.assign(gs, { word });
 }
 function oldPickFocus(g) {
-  const area = g.o.gu.split(" ")[0];
-  setFocus(area ? { type: "area", prov: g.o.sido, area } : { type: "prov", prov: g.o.sido });
+  const area = g.gu.split(" ")[0];
+  setFocus(area ? { type: "area", prov: g.sido, area } : { type: "prov", prov: g.sido });
 }
 // 저장한 가게가 없어서 지도가 전국에 있으면, 찾은 곳이 가장 많은 시·군·구로
 function oldFocus() {
@@ -2940,7 +2955,7 @@ function renderList() {
   if (!state.q && !state.old && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
-  if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 아직 안 가 본 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
+  if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 가볼 만한 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
   const season = state.sort === "default" && !state.q && !state.old ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
@@ -2955,13 +2970,14 @@ function renderList() {
   if (oldPick && !ogs.some((g) => g.k === oldPick)) oldPick = null;
   const oh = (oldHits = oldPick ? ohAll.filter((o) => oldKey(o) === oldPick) : ohAll);
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `저장한 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
-  if (state.old && state.q && oldReady() && !oh.length && !scope.length) {   // 노포가 하나도 없으면: 노포 빼고 보기
+  const pickG = oldPick && ogs.find((g) => g.k === oldPick);
+  if (ogs.length) h += `<div class="oldhint">“${esc(ogs.word)}”${(ogs.word.charCodeAt(ogs.word.length - 1) - 0xac00) % 28 ? "이" : "가"} ${ogs.length}곳에 있어요<div>${ogs.map((g) => `<button data-oldpick="${esc(g.k)}" class="${g.k === oldPick ? "on" : ""}${g.n ? "" : " zero"}">${esc(g.name)} · ${g.n ? g.n + "곳" : "노포 없음"}</button>`).join("")}</div></div>`;
+  if (state.old && state.q && oldReady() && !oh.length && (pickG || !scope.length)) {   // 노포가 하나도 없으면: 노포 빼고 보기
     const n = places.filter(matchQ).length;
-    h += `<div class="oldhint">“${esc(state.q)}”엔 아직 안 가 본 노포도 없어요.${n ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
+    h += `<div class="oldhint">${pickG ? `${esc(pickG.name)} ` : ""}“${esc(state.q)}”엔 가볼 만한 노포가 없어요. <span>(2000년 전부터 영업 중인 곳 기준)</span>${n && !pickG ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
   }
   if (oh.length) {
-    if (ogs.length) h += `<div class="oldhint">“${esc(state.q)}”${(state.q.charCodeAt(state.q.length - 1) - 0xac00) % 28 ? "이" : "가"} ${ogs.length}곳에 있어요<div>${ogs.map((g) => `<button data-oldpick="${esc(g.k)}" class="${g.k === oldPick ? "on" : ""}">${esc(g.name)} · ${g.n}곳</button>`).join("")}</div></div>`;
-    h += `<div class="ghead">아직 저장 안 한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
+    h += `<div class="ghead">가볼 만한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
     if (oh.length > oldLimit) h += `<button class="more" id="oldMore">${Math.min(20, oh.length - oldLimit)}곳 더 보기 <small>· 남은 ${oh.length - oldLimit}곳</small></button>`;
     h += `</div>`;
   }
