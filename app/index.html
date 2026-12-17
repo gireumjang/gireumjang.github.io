@@ -686,6 +686,12 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
 .oldnote { margin: -2px 4px 8px; font-size: 12.5px; color: var(--label2); line-height: 1.45; }
 .olic { flex: none; align-self: flex-start; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--label2); border: 1px solid var(--sep); border-radius: 6px; padding: 1px 6px; }
+#oldCard .ophotos { display: none; gap: 6px; margin: -4px -20px 12px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; position: relative; }
+#oldCard .ophotos.on { display: flex; }
+#oldCard .ophotos::-webkit-scrollbar { display: none; }
+#oldCard .ophotos a { flex: none; width: 104px; height: 104px; border-radius: 10px; overflow: hidden; background: var(--fill); }
+#oldCard .ophotos img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+#oldCard .osrc { flex: none; align-self: flex-end; font-size: 11px; color: var(--label3); white-space: nowrap; padding-right: 4px; }
 #oldCard .osub { font-size: 14px; color: var(--label); margin: 0 0 4px; }
 #oldCard .oaddr { font-size: 14px; color: var(--label2); margin: 0 0 10px; line-height: 1.45; }
 #oldCard .oaddr a { color: var(--season); }
@@ -1159,10 +1165,24 @@ function dongNames(d) {
 }
 // 동으로 좁혀 보기에서 쓰는 묶음 이름: 중곡1~4동 → 중곡동, 가락본동 → 가락동, 읍·면은 그대로
 const dongGroup = (d) => (d ? (dongNames(d)[1] || d).replace(/^(.{2,})본동$/, "$1동") : "");
+// 시·도·시군구 이름도 검색되게 (2026-12-17): '경기'·'경기도', '성남'·'성남시', '분당'·'분당구', '서울시'·'서울특별시'
+const PROV_ALIAS = {};
+for (const [full, sh] of Object.entries(PROV_SHORT)) (PROV_ALIAS[sh] = PROV_ALIAS[sh] || [sh]).push(full);
+for (const sh of ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종"]) PROV_ALIAS[sh].push(sh + "시");
+PROV_ALIAS["강원"].push("강원특별자치도"); PROV_ALIAS["전북"].push("전북특별자치도"); PROV_ALIAS["제주"].push("제주도");
+function placeNames(p) {
+  const out = [...(PROV_ALIAS[p.region] || [p.region])];
+  for (const t of [p.area, ...String(p.addr || "").split(/\s+/).slice(0, 3)]) {
+    if (!t) continue;
+    for (const u of t.match(/[가-힣]+?[시군구]/g) || []) { out.push(u); if (u.length >= 3) out.push(u.slice(0, -1)); }   // '성남시분당구' → 성남시·성남·분당구·분당
+  }
+  return [...new Set(out.filter(Boolean))];
+}
 for (const p of places) {
+  p.names = placeNames(p).map((n) => n.toLowerCase());
   // 검색용 텍스트 (이름, 업종, 유형, 메뉴, 후기 메뉴, 키워드, 주소)
   p.hay = [p.name, p.kind, p.cat, ...(p.types || []).map((t) => TYPE[t] && TYPE[t].label), ...(p.menus || []).map((m) => m.name),
-    ...(p.reviewMenus || []).map((m) => m.name), ...(p.keywords || []).map((k) => k.name), p.addr, ...dongNames(p.dong)].filter(Boolean).join(" ").toLowerCase();
+    ...(p.reviewMenus || []).map((m) => m.name), ...(p.keywords || []).map((k) => k.name), p.addr, ...dongNames(p.dong), ...p.names].filter(Boolean).join(" ").toLowerCase();
 }
 
 // ---------- 상태 ----------
@@ -1652,6 +1672,14 @@ $("#qTag").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagat
 
 // ---------- 검색 ----------
 // 검색어가 동 이름과 딱 맞고 그 가게들이 한 시·군·구에 모여 있으면 그 지역 → 지도를 거기로 (동 경계도 보임)
+function regionArea(q) {
+  const w = q.toLowerCase(); if (/\s/.test(w) || w.length < 2) return null;
+  const hit = places.filter((p) => p.names.includes(w));
+  if (!hit.length) return null;
+  const a = hit[0];
+  if (a.area && hit.every((p) => p.region === a.region && p.area === a.area)) return { type: "area", prov: a.region, area: a.area };
+  return hit.every((p) => p.region === a.region) ? { type: "prov", prov: a.region } : null;
+}
 function dongArea(q) {
   const w = q.toLowerCase(); if (/\s/.test(w) || w.length < 2) return null;
   const ws = /[동읍면가]$/.test(w) ? [w] : [w + "동"];                       // '압구정' → '압구정동'
@@ -1698,7 +1726,7 @@ $("#q").addEventListener("input", (e) => {
     state.q = q; select(null); oldLimit = 20; oldSel = null;
     if (fresh) { const keepOld = state.old; state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; if (keepOld) state.old = true; }  // 새 검색은 유형·제철 조건 없이 — 노포 칩을 켜 둔 채 동네를 치면 노포 찾기로 (안내 문구대로)
     if (nopo) { state.old = true; state.season = false; state.food = null; }
-    const da = q && dongArea(q);                                                 // '자양동'처럼 동 이름이면 그 구로 확대
+    const da = q && (dongArea(q) || regionArea(q));                                                 // '자양동'처럼 동 이름이면 그 구로 확대
     if (da) { if (!(state.focus.type === "area" && state.focus.prov === da.prov && state.focus.area === da.area)) setFocus(da); }
     else if (q && state.focus.type !== "home") setFocus({ type: "home" });      // 지도도 전국으로 돌아와 결과 핀이 다 보이게
     maybeStation(q);
@@ -1721,6 +1749,7 @@ function loadOld() {
   }).catch(() => { oldLoading = false; });
 }
 function oldMatch(o, w) {
+  if (/^서울(시|특별시)?$/.test(w)) return true;
   const b = w.replace(/\d+가?\d*동$/, "").replace(/[동구]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진'
   if (b.length >= 2 && (o.dong.startsWith(b) || o.gu.startsWith(b))) return true;
   return w.length >= 2 && o.name.includes(w);
@@ -1766,7 +1795,7 @@ function openNaverSearch(o) {
 function openOld(o) {
   oldSel = o; kick();
   const tel = o.tel && o.tel.replace(/[^\d-]/g, "");
-  $("#oldCard").innerHTML = `<h3>${esc(o.name)}</h3>
+  $("#oldCard").innerHTML = `<div class="ophotos" id="oldPhotos"></div><h3>${esc(o.name)}</h3>
     <div class="osub"><b class="rsince">since ${o.yr}</b> · ${esc(o.kind)}</div>
     <div class="oaddr">${esc(o.addr)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(o.tel)}</a>` : ""}</div>
     <button class="bigbtn primary" id="oldNaver">네이버에서 상세보기</button>
@@ -1777,6 +1806,25 @@ function openOld(o) {
   $("#oldKakao").onclick = () => openRoute("kakao", o);
   $("#oldClose").onclick = closeOld;
   $("#oldModal").classList.add("on");
+  oldPhotos(o);
+}
+// 저장 안 한 노포 사진: 카카오(다음) 이미지 검색 '가게 이름 + 동' 상위 6장 (2026-12-17). 공개 REST 키, CORS 허용이라 바로 부름.
+// 사진은 카카오 썸네일 주소 그대로 쓰고 누르면 원래 글로 (저장·복사 안 함)
+const oldPicCache = {};
+async function oldPhotos(o) {
+  const box = $("#oldPhotos"); if (!box || !CFG.kakaoRestKey) return;
+  const dong = String(o.dong || "").replace(/\d+가$/, "").replace(/\d+동$/, "동");
+  const q = `${o.name} ${dong || o.gu}`;
+  let docs = oldPicCache[q];
+  if (!docs) {
+    try {
+      const r = await fetch(`https://dapi.kakao.com/v2/search/image?size=6&query=${encodeURIComponent(q)}`, { headers: { Authorization: `KakaoAK ${CFG.kakaoRestKey}` } });
+      docs = oldPicCache[q] = r.ok ? (await r.json()).documents || [] : [];
+    } catch { docs = []; }
+  }
+  if (oldSel !== o || !docs.length) return;
+  box.innerHTML = docs.map((d) => `<a href="${esc(d.doc_url)}" target="_blank" rel="noopener"><img src="${esc(d.thumbnail_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>`).join("") + `<span class="osrc">사진: 다음 검색</span>`;
+  box.classList.add("on");
 }
 function closeOld() { $("#oldModal").classList.remove("on"); oldSel = null; kick(); }
 $("#oldDim").onclick = closeOld;
@@ -2849,6 +2897,10 @@ function renderList() {
   if (state.old && state.q && !OLD) loadOld();
   const oh = (oldHits = oldHitsFor());
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `저장한 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
+  if (state.old && state.q && OLD && !oh.length && !scope.length) {   // '성남 노포'처럼 서울 밖이면: 서울만 된다고 + 노포 빼고 보기
+    const n = places.filter(matchQ).length;
+    h += `<div class="oldhint">아직 안 가 본 노포 찾기는 서울만 돼요.${n ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
+  }
   if (oh.length) {
     h += `<div class="ghead">아직 저장 안 한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
     if (oh.length > oldLimit) h += `<button class="more" id="oldMore">${Math.min(20, oh.length - oldLimit)}곳 더 보기 <small>· 남은 ${oh.length - oldLimit}곳</small></button>`;
@@ -2953,6 +3005,7 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "authBtn") return openAuth();
   if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
+  if (e.target.closest("[data-oldoff]")) { state.old = false; listLimit = 20; refresh(); return; }
   const oq = e.target.closest("[data-oldq]"); if (oq) { const q = $("#q"); q.value = oq.dataset.oldq; q.dispatchEvent(new Event("input", { bubbles: true })); $("#searchBox").classList.add("has"); return; }
   if (e.target.closest("#oldMore")) { oldLimit += 20; renderList(); return; }
   const ob = e.target.closest("[data-old]"); if (ob && OLD) return openOld(OLD[+ob.dataset.old]);
@@ -3961,7 +4014,7 @@ $("#planPage").addEventListener("click", async (e) => {
 
 // ---------- PC 마우스로 가로 줄 넘기기: 세로 휠을 가로로, 마우스로 끌어서 넘기기 ----------
 // (아이폰은 손가락으로 밀면 되지만 PC 마우스는 가로로 넘길 방법이 없어서 뒤쪽 칩이 안 보였음)
-const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip, .typepanel";
+const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip, .typepanel, .ophotos";
 document.addEventListener("wheel", (e) => {
   const el = e.target.closest && e.target.closest(HSEL);
   if (!el || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // 트랙패드 가로 밀기는 그대로
