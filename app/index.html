@@ -681,6 +681,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .opin.sel { stroke: var(--season); stroke-width: 2.5; }
 .oldhint { margin: 2px 4px 12px; font-size: 13px; color: var(--label2); line-height: 1.45; }
 .oldhint span { opacity: .7; }
+.oldhint button.on { background: var(--brand); color: #000; box-shadow: none; }
 .oldhint div { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
 .oldhint button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--label); cursor: pointer;
   background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
@@ -1723,7 +1724,7 @@ $("#q").addEventListener("input", (e) => {
   qt = setTimeout(() => {
     const raw = e.target.value.trim(), nopo = /(^|\s)노포(?=\s|$)/.test(raw);   // '자양동 노포' → 검색어 '자양동' + 노포 칩 (2026-12-17)
     const q = nopo ? raw.replace(/(^|\s)노포(?=\s|$)/g, " ").replace(/\s+/g, " ").trim() : raw, fresh = q && !state.q;
-    state.q = q; select(null); oldLimit = 20; oldSel = null;
+    state.q = q; select(null); oldLimit = 20; oldSel = null; oldPick = null;
     if (fresh) { const keepOld = state.old; state.type = null; state.season = false; state.old = false; state.food = null; state.grade = null; if (keepOld) state.old = true; }  // 새 검색은 유형·제철 조건 없이 — 노포 칩을 켜 둔 채 동네를 치면 노포 찾기로 (안내 문구대로)
     if (nopo) { state.old = true; state.season = false; state.food = null; }
     const da = q && (dongArea(q) || regionArea(q));                                                 // '자양동'처럼 동 이름이면 그 구로 확대
@@ -1738,7 +1739,7 @@ $("#q").addEventListener("input", (e) => {
 // ---------- 아직 안 가 본 노포 (2026-12-17, 서울 → 같은 날 전국) ----------
 // old/{시도}.json = 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·요즘 이름·내 저장 가게 뺌)
 // old/index.json = 시·도마다 동네 이름·범위 → 검색어에 맞는 시·도 파일만 받음 ('성남' → 경기, 역이면 그 위치가 든 시·도)
-let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null;
+let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null, oldPick = null;
 const oldFiles = {}, oldEls = [];
 const oldBase = (w) => w.replace(/\d+가?\d*동$/, "").replace(/[동구시군읍면]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진', '성남시' → '성남'
 function oldNeed() {
@@ -1797,10 +1798,27 @@ function oldHitsFor() {
   const ws = state.q.split(/\s+/).filter(Boolean);
   return (nr ? OLD.filter((o) => km(nr, o) <= NEAR_KM) : OLD.filter((o) => ws.every((w) => oldMatch(o, w)))).sort((a, b) => a.yr - b.yr);
 }
+// 같은 동 이름이 여러 시·군·구에 있으면(대장동: 성남·창원, 중구: 서울·부산…) 고르는 칩 (2026-12-17)
+const oldKey = (o) => o.sido + "|" + o.gu;
+const oldGroupName = (o) => (!o.gu ? o.sido : /^[가-힣]+구$/.test(o.gu) ? `${o.sido} ${o.gu}` : o.gu);   // 광역시 구는 '부산 중구', 그 밖은 '성남시 분당구'
+function oldGroups(hs) {
+  if (state.near && state.near.q === state.q) return [];                       // 역 주변은 묶지 않음
+  if (state.q.split(/\s+/).some((w) => Object.values(PROV_ALIAS).some((a) => a.includes(w)))) return [];   // '부산 노포'처럼 시·도 전체면 묶지 않음
+  const m = new Map();
+  for (const o of hs) { const k = oldKey(o); if (!m.has(k)) m.set(k, { k, name: oldGroupName(o), n: 0, o }); m.get(k).n++; }
+  const gs = [...m.values()];
+  if (gs.length < 2 || gs.length > 8) return [];
+  const me = state.me && state.me.lat ? state.me : null;
+  return gs.sort((a, b) => (me ? km(me, a.o) - km(me, b.o) : b.n - a.n));
+}
+function oldPickFocus(g) {
+  const area = g.o.gu.split(" ")[0];
+  setFocus(area ? { type: "area", prov: g.o.sido, area } : { type: "prov", prov: g.o.sido });
+}
 // 저장한 가게가 없어서 지도가 전국에 있으면, 찾은 곳이 가장 많은 시·군·구로
 function oldFocus() {
   const hs = oldHitsFor();
-  if (!hs.length || state.focus.type !== "home") return;
+  if (!hs.length || state.focus.type !== "home" || !oldReady()) return;   // 여러 시·도 파일을 받는 중이면 다 받은 뒤에 (먼저 온 부산으로 가 버리던 문제)
   const n = countBy(hs, (o) => o.sido + "|" + o.gu.split(" ")[0]), top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
   const [prov, area] = top.split("|");
   setFocus(area ? { type: "area", prov, area } : { type: "prov", prov });
@@ -2933,13 +2951,16 @@ function renderList() {
     h += `</div>`;
   }
   if (state.old && state.q) loadOld();
-  const oh = (oldHits = oldHitsFor());
+  const ohAll = oldHitsFor(), ogs = oldGroups(ohAll);
+  if (oldPick && !ogs.some((g) => g.k === oldPick)) oldPick = null;
+  const oh = (oldHits = oldPick ? ohAll.filter((o) => oldKey(o) === oldPick) : ohAll);
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `저장한 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `저장한 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
   if (state.old && state.q && oldReady() && !oh.length && !scope.length) {   // 노포가 하나도 없으면: 노포 빼고 보기
     const n = places.filter(matchQ).length;
     h += `<div class="oldhint">“${esc(state.q)}”엔 아직 안 가 본 노포도 없어요.${n ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
   }
   if (oh.length) {
+    if (ogs.length) h += `<div class="oldhint">“${esc(state.q)}”${(state.q.charCodeAt(state.q.length - 1) - 0xac00) % 28 ? "이" : "가"} ${ogs.length}곳에 있어요<div>${ogs.map((g) => `<button data-oldpick="${esc(g.k)}" class="${g.k === oldPick ? "on" : ""}">${esc(g.name)} · ${g.n}곳</button>`).join("")}</div></div>`;
     h += `<div class="ghead">아직 저장 안 한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
     if (oh.length > oldLimit) h += `<button class="more" id="oldMore">${Math.min(20, oh.length - oldLimit)}곳 더 보기 <small>· 남은 ${oh.length - oldLimit}곳</small></button>`;
     h += `</div>`;
@@ -3043,6 +3064,13 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.id === "authBtn") return openAuth();
   if (e.target.closest("#foodAll")) { foodAll = !foodAll; renderList(); return; }
   if (e.target.closest("#more")) { listLimit += 20; renderList(); return; }
+  const opk = e.target.closest("[data-oldpick]");
+  if (opk) {
+    const k = opk.dataset.oldpick; oldPick = oldPick === k ? null : k; oldLimit = 20;
+    const g = oldPick && oldGroups(oldHitsFor()).find((x) => x.k === oldPick);
+    if (g) oldPickFocus(g);
+    refresh(); return;
+  }
   if (e.target.closest("[data-oldoff]")) { state.old = false; listLimit = 20; refresh(); return; }
   const oq = e.target.closest("[data-oldq]"); if (oq) { const q = $("#q"); q.value = oq.dataset.oldq; q.dispatchEvent(new Event("input", { bubbles: true })); $("#searchBox").classList.add("has"); return; }
   if (e.target.closest("#oldMore")) { oldLimit += 20; renderList(); return; }
