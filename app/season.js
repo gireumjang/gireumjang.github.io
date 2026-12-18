@@ -5,16 +5,21 @@
 // months: 제철 기간, peak: 가장 맛있는 달(없으면 생략), tip: 산지·먹는 법 한 줄.
 window.SEASON_ITEMS = {
   굴:     { emoji: "🦪", re: /굴(?!다리|비)|석화/, months: [10, 11, 12, 1, 2], peak: [12, 1], note: "찬 바람 불 때 살이 차오르는 바다의 우유", tip: "통영·거제는 생굴, 보령 천북은 껍데기째 굴구이", origin: "경남:통영시|경남:거제시|충남:보령시|충남:서산시" },
-  방어:   { emoji: "🐟", re: /방어/, months: [11, 12, 1, 2], peak: [12, 1], note: "겨울 대방어는 기름이 올라 고소함이 절정", tip: "8kg 넘는 대방어일수록 좋다. 뱃살·배꼽살·사잇살을 부위별로", origin: "제주:서귀포시|제주:제주시" },
+  방어:   { emoji: "🐟", re: /방어/, raw: 1, months: [11, 12, 1, 2], peak: [12, 1], note: "겨울 대방어는 기름이 올라 고소함이 절정", tip: "8kg 넘는 대방어일수록 좋다. 뱃살·배꼽살·사잇살을 부위별로", origin: "제주:서귀포시|제주:제주시" },
   과메기: { emoji: "🐟", re: /과메기/, months: [11, 12, 1], peak: [12], note: "해풍에 말리는 포항 겨울 별미", tip: "요즘은 꽁치가 대부분. 김·쪽파·마늘·초장에 싸서", origin: "경북:포항시" },
   도루묵: { emoji: "🐟", re: /도루묵/, months: [11, 12, 1], peak: [11, 12], note: "동해안 초겨울, 알이 꽉 차는 때", tip: "알 밴 암컷은 구이, 수컷은 찌개로", origin: "강원:고성군|강원:속초시|강원:양양군" },
   양미리: { emoji: "🐟", re: /양미리/, months: [11, 12, 1], peak: [12], note: "그물째 걸어 말리는 속초 겨울 풍경", tip: "속초 동명항 연탄불 구이가 정석", origin: "강원:속초시" },
   도치:   { emoji: "🐡", re: /도치|심퉁이|뚝지/, months: [12, 1, 2], peak: [1, 2], note: "못생겨도 맛은 동해 겨울 으뜸", tip: "알탕과 데친 숙회로", origin: "강원:속초시|강원:삼척시" },
   곰치:   { emoji: "🐟", re: /곰치|물곰|물메기|꼼치/, months: [12, 1, 2, 3], peak: [1, 2], note: "흐물흐물한 살이 국물에 풀리는 해장국", tip: "삼척은 김치 넣은 곰칫국, 통영은 맑은 물메기탕", origin: "강원:삼척시|경남:통영시" },
-  숭어:   { emoji: "🐟", re: /숭어/, months: [11, 12, 1, 2], peak: [12, 1], note: "겨울 숭어는 기름이 올라 쫄깃하다", tip: "두툼하게 썬 회로", origin: "전남:무안군|전남:신안군" },
+  숭어:   { emoji: "🐟", re: /숭어|밀치/, raw: 1, months: [11, 12, 1, 2], peak: [12, 1], note: "겨울 숭어는 기름이 올라 쫄깃하다", tip: "두툼하게 썬 회로", origin: "전남:무안군|전남:신안군" },
+  감성돔: { emoji: "🐟", re: /감성돔|감생이/, raw: 1, months: [11, 12, 1, 2], peak: [12, 1], note: "찬 물에 살이 단단해지는 겨울 감성돔", tip: "자연산은 겨울이 제일, 두툼한 회로", origin: "전남:완도군|경남:거제시" },
+  학꽁치: { emoji: "🐟", re: /학꽁치/, raw: 1, months: [12, 1, 2, 3], peak: [1, 2], note: "겨울 학꽁치는 기름이 올라 회가 달다", tip: "가늘게 썬 회나 통째 구이로", origin: "경남:통영시|전남:여수시" },
+  볼락:   { emoji: "🐟", re: /볼락|뽈락/, raw: 1, months: [12, 1, 2, 3, 4], peak: [2, 3], note: "겨울~봄 남해 볼락", tip: "작은 건 구이·매운탕, 큰 건 회로", origin: "경남:통영시|전남:여수시" },
+  해삼:   { emoji: "🥒", re: /해삼(?!탕|쥬스|주스|요리|볶음|송|누룽지)/, raw: 1, months: [12, 1, 2, 3], peak: [1, 2], note: "여름잠 자고 찬 물에서 살이 오르는 겨울 해삼", tip: "썰어서 초장에, 오독한 맛이 겨울에 가장 좋다", origin: "강원:고성군|경남:통영시" },
+  개불:   { emoji: "🪱", re: /개불/, raw: 1, months: [12, 1, 2, 3], peak: [1, 2], note: "겨울 남해 개불은 단맛이 진하다", tip: "썰어 날로, 오독오독한 식감", origin: "경남:창원시|전남:여수시" },
   홍어:   { emoji: "🐟", re: /홍어/, months: [12, 1, 2, 3], peak: [1, 2], note: "겨울 흑산도 참홍어", tip: "삭힌 정도가 가게마다 달라 물어보고 주문", origin: "전남:신안군|전남:목포시" },
   새조개: { emoji: "🐚", re: /새조개/, months: [1, 2, 3], peak: [2, 3], note: "늦겨울 서해 한철 조개", tip: "홍성 남당항, 샤부샤부로 살짝 데쳐서", origin: "충남:홍성군|충남:보령시" },
-  가자미: { emoji: "🐟", re: /가자미/, months: [12, 1, 2, 3], peak: [1, 2], note: "동해 참가자미 뼈째회", tip: "세꼬시로 썰어 초장, 남은 건 미역국", origin: "강원:속초시|경북:포항시" },
+  가자미: { emoji: "🐟", re: /가자미(?!식해)/, raw: 1, months: [12, 1, 2, 3], peak: [1, 2], note: "동해 참가자미 뼈째회", tip: "세꼬시로 썰어 초장, 남은 건 미역국", origin: "강원:속초시|경북:포항시" },
   대게:   { emoji: "🦀", re: /대게|킹크랩|홍게/, months: [12, 1, 2, 3, 4], peak: [2, 3], note: "살이 꽉 차는 겨울~초봄 제철", tip: "6~11월은 금어기. 다리 끝까지 살 찬 박달대게가 최상", origin: "경북:영덕군|경북:울진군" },
   꼬막:   { emoji: "🐚", re: /꼬막/, months: [11, 12, 1, 2, 3], peak: [12, 1], note: "벌교 참꼬막은 찬 바다에서 쫄깃해진다", tip: "참꼬막은 살짝만 삶아 핏기가 남게", origin: "전남:보성군|전남:여수시" },
   홍합:   { emoji: "🐚", re: /홍합|섭/, months: [11, 12, 1, 2], note: "겨울 홍합탕은 국물부터 달다", tip: "자연산 참홍합(섭)은 섭국으로", origin: "강원:속초시|강원:양양군" },
@@ -26,7 +31,7 @@ window.SEASON_ITEMS = {
   꽃게:   { emoji: "🦀", re: /꽃게/, months: [4, 5, 6, 9, 10, 11], note: "봄엔 알 찬 암게, 가을엔 살 찬 수게", tip: "6월 말~8월 중순은 금어기", origin: "인천:옹진군|인천:중구|충남:태안군" },
   전어:   { emoji: "🐟", re: /전어/, months: [9, 10], peak: [9], note: "집 나간 며느리도 돌아온다는 가을 전어", tip: "뼈째 썬 회, 통째 소금구이", origin: "전남:광양시|전남:보성군|충남:서천군" },
   대하:   { emoji: "🦐", re: /대하(?!여)/, months: [9, 10, 11], peak: [10], note: "가을 서해 대하 소금구이", tip: "자연산은 9~10월 잠깐, 대부분은 양식 흰다리새우", origin: "충남:홍성군|충남:태안군" },
-  삼치:   { emoji: "🐟", re: /삼치/, months: [10, 11, 12, 1], peak: [11, 12], note: "기름진 늦가을 삼치", tip: "큰 삼치일수록 맛있다. 여수·거문도는 삼치회", origin: "전남:여수시|전남:완도군" },
+  삼치:   { emoji: "🐟", re: /삼치/, raw: 1, months: [10, 11, 12, 1], peak: [11, 12], note: "기름진 늦가을 삼치", tip: "큰 삼치일수록 맛있다. 여수·거문도는 삼치회", origin: "전남:여수시|전남:완도군" },
   벚굴:   { emoji: "🦪", re: /벚굴/, months: [2, 3, 4], peak: [3], note: "섬진강 벚꽃 필 무렵의 강굴", tip: "손바닥만 한 굴을 구이나 찜으로", origin: "경남:하동군|전남:광양시" },
   주꾸미: { emoji: "🐙", re: /주꾸미|쭈꾸미/, months: [3, 4], note: "알이 꽉 찬 봄 주꾸미", tip: "알 찬 머리까지 살짝 데쳐서", origin: "충남:서천군|충남:보령시" },
   도다리: { emoji: "🐟", re: /도다리/, months: [3, 4], note: "봄 도다리쑥국", tip: "통영 도다리쑥국은 3~4월 한정", origin: "경남:통영시" },
@@ -57,17 +62,19 @@ window.originOf = function (key) {
 };
 
 // 대표 메뉴일 때만 제철로 친다: 네이버 메뉴 앞 3개 + 후기 언급 상위 3개 + 가게 이름 (곁들임 메뉴는 제외)
+// 단 횟감(raw: 1)은 받아 온 메뉴 전부를 봄 — 횟집 메뉴판은 생선을 나란히 적어 순서가 곁들임을 뜻하지 않음 (2026-12-18, 소랑도 학꽁치회가 4번째라 빠졌음)
 const TOP_MENUS = 3, TOP_REVIEW_MENUS = 3;
 window.seasonTags = function (place, month) {
-  const sources = [
-    ...(place.menus || []).slice(0, TOP_MENUS).map((m) => ({ text: m.name, menu: m })),
-    ...(place.reviewMenus || []).slice(0, TOP_REVIEW_MENUS).map((m) => ({ text: m.name, review: m })),
+  const src = (all) => [
+    ...(place.menus || []).slice(0, all ? 99 : TOP_MENUS).map((m) => ({ text: m.name, menu: m })),
+    ...(place.reviewMenus || []).slice(0, all ? 99 : TOP_REVIEW_MENUS).map((m) => ({ text: m.name, review: m })),
     { text: place.name, isName: true },
   ];
+  const top = src(false), every = src(true);
   const out = [];
   for (const [key, item] of Object.entries(window.SEASON_ITEMS)) {
     if (!item.months.includes(month)) continue;
-    const hit = sources.find((s) => s.text && item.re.test(s.text));
+    const hit = (item.raw ? every : top).find((s) => s.text && item.re.test(s.text));
     if (hit) out.push({ key, ...item, via: hit });
   }
   return out;

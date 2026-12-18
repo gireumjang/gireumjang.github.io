@@ -1135,7 +1135,7 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <script src="geo.js?v=20261217"></script>
 <script src="places.js"></script>
 <script src="types.js"></script>
-<script src="season.js?v=20261214"></script>
+<script src="season.js?v=20261218"></script>
 <script src="settle.js?v=20261214d"></script>
 <script src="drink.js"></script>
 <script src="since.js"></script>
@@ -3034,7 +3034,12 @@ const fmtMin = (m) => (m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60
 // ---------- 리스트 ----------
 // 제철 음식 그림 (app/food/{이름}.png). 그림 없는 음식은 이모지 그대로
 const FOOD_IMG = new Set("굴,방어,과메기,도루묵,양미리,도치,곰치,숭어,홍어,새조개,홍합,대구,생태,아귀,매생이,복어,꽃게,전어,대하,삼치,벚굴,주꾸미,도다리,참돔,바지락,멍게,성게,병어,농어,갯장어,민어,장어,전복,냉면,조개,낙지,고등어,갈치,한치,오징어,삼계탕,추어탕,버섯,나물,보쌈,전골,팥죽,떡국,콩국수,우럭,가자미,대게,꼬막".split(","));
-const fe = (key, emoji) => (FOOD_IMG.has(key) ? `<img class="fimg" src="food/${encodeURIComponent(key)}.png?v=1" alt="">` : emoji);
+// 그림이 없는 음식은 닮은 생선 그림을 빌려 씀 (볼락 = 우럭과 같은 볼락과, 감성돔 = 참돔을 회색으로)
+const FOOD_ALIAS = { 볼락: ["우럭"], 감성돔: ["참돔", "filter:grayscale(1) brightness(.85)"] };
+const fe = (key, emoji) => {
+  const [src, css] = FOOD_IMG.has(key) ? [key] : FOOD_ALIAS[key] || [];
+  return src ? `<img class="fimg" src="food/${encodeURIComponent(src)}.png?v=1" alt=""${css ? ` style="${css}"` : ""}>` : emoji;
+};
 const hl = (s) => {
   let out = esc(s);
   for (const w of state.q.split(/\s+/).filter(Boolean)) out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`);
