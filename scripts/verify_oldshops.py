@@ -8,7 +8,8 @@ app/old/{시도}.json 의 가게마다 네이버 통합검색 '이름 동' 1번 
   renamed 같은 자리인데 이름이 다름 (개업 상호에서 바뀜 → 넘겨받았을 수 있어서 뺌, 사용자 결정 2026-12-18)
   none    같은 자리 가게를 못 찾음 (폐업·검색 안 됨 → 확실하지 않아서 뺌)
 
-요청 간격 2.5~4초 (더 빠르면 막힘). 지도 API(allSearch)·플레이스 목록은 자동 요청에 보안문자를 걸어서 안 씀.
+요청 간격 4~7초. 2.5~4초로 하니 약 400번째부터 '조용한 차단'(제목 ' :: 네이버 검색', 24KB, 가게 자료 없음)이 와서
+'못 찾음'이 잘못 쌓였음 → 막힘을 알아채면 30분 쉬고 같은 가게부터 다시. 지도 API(allSearch)·플레이스 목록은 자동 요청에 보안문자를 걸어서 안 씀.
 
 실행: python3 scripts/verify_oldshops.py seoul [--limit 20]   (확인만)
       python3 scripts/verify_oldshops.py seoul --apply          (app/old/seoul.json 에 반영 — build_oldshops.py 도 끝에 같이 함)
@@ -36,6 +37,12 @@ def fetch(q):
     r = subprocess.run(["curl", "-s", "-L", "--compressed", "--max-time", "25", "-A", UA, "-H", "Accept-Language: ko-KR,ko;q=0.9", url],
                        capture_output=True)
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+
+
+def blocked(html):
+    """조용한 차단·보안문자 페이지: 제목이 ' :: 네이버 검색'이거나, 가게 자료 없이 작은 페이지
+    (정상 페이지에도 'captcha' 글자는 설정값으로 들어 있어서 그걸로는 못 가림. 정상 결과 없음 페이지는 약 500KB)"""
+    return " :: 네이버 검색" in html[:20000] or (MARK not in html and len(html) < 100_000)
 
 
 def places(html):
@@ -148,18 +155,19 @@ def main():
     stat = {}
     with f.open("a", encoding="utf-8", newline="\n") as w:
         for n, r in enumerate(todo, 1):
-            html = fetch(f"{r['name']} {r['dong'] or r['gu']}")
-            if html is None:
-                print("  요청 실패 — 잠시 뒤 다시", flush=True); time.sleep(30); continue
-            if ": 네이버 검색</title>" not in html[:20000]:   # 보안문자·차단 페이지 (정상 페이지에도 'captcha' 글자는 설정값으로 들어 있음)
-                sys.exit("  보안문자가 떴어요 — 멈춤 (나중에 이어서)")
+            while True:
+                html = fetch(f"{r['name']} {r['dong'] or r['gu']}")
+                if html is not None and not blocked(html):
+                    break
+                print(f"  {time.strftime('%H:%M')} 막힘·실패 — 30분 쉼 ({n - 1}곳 했음)", flush=True)
+                time.sleep(1800)
             found = places(html)
             v, p = judge(r, found)
             stat[v] = stat.get(v, 0) + 1
             w.write(json.dumps({"key": f"{r['name']}|{r['addr']}", "v": v, "p": p, "n": len(found)}, ensure_ascii=False) + "\n"); w.flush()
             if limit or n % 50 == 0:
                 print(f"  {n} {r['name']} ({r['dong']}, {r['year']}) → {v} {p and p['name'] or ''} {stat if n % 50 == 0 else ''}", flush=True)
-            time.sleep(random.uniform(2.5, 4))
+            time.sleep(random.uniform(4, 7))
     print(stat)
 
 
