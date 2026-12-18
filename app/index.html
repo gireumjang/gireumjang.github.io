@@ -24,8 +24,8 @@
   --bg: #f2f2f7;
   --land: #ffffff;
   --land-stroke: #d8d8de;
-  --seoul: #ffe9d6;
-  --seoul-stroke: #f0b787;
+  --seoul: #fff5d6;          /* 고른 지역 칠: 살구색 → 옅은 기름 노랑 (브랜드 색만, 2026-12-18) */
+  --seoul-stroke: #e3c062;
   --sea: #e8eef6;
   --label: #000;
   --label2: rgba(60,60,67,.6);
@@ -50,8 +50,8 @@
     --bg: #000;
     --land: #1c1c1e;
     --land-stroke: #38383a;
-    --seoul: #3d2a1a;
-    --seoul-stroke: #8a5a33;
+    --seoul: #1c180c;
+    --seoul-stroke: rgba(255,200,60,.45);
     --sea: #0a0a0c;
     --label: #fff;
     --label2: rgba(235,235,245,.6);
@@ -152,7 +152,7 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
   header .chip.region { background: transparent; }
   header .chip.on { background: var(--label); box-shadow: none; }
   header .chip.season.on, header .chip.oldchip.on { background: var(--brand); }
-  header .chip.region.on { background: var(--pin); }
+  header .chip.region.on { background: var(--label); color: var(--bg); }
 }
 @media (max-width: 719px) {
   #head { position: absolute; top: 0; left: 0; right: 0; background: var(--glass);
@@ -167,7 +167,7 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
   header .chip.region { background: transparent; }
   header .chip.on { background: var(--label); box-shadow: none; }
   header .chip.season.on, header .chip.oldchip.on { background: var(--brand); }
-  header .chip.region.on { background: var(--pin); }
+  header .chip.region.on { background: var(--label); color: var(--bg); }
   /* 목록은 지도 위에 얹힌 판처럼 위 모서리 둥글게 */
   .main > #panel { position: relative; z-index: 2; margin-top: -14px; border-radius: 16px 16px 0 0; overflow: hidden;
     box-shadow: 0 -.5px 0 var(--glass-edge), 0 -8px 24px rgba(0,0,0,.18); }
@@ -338,7 +338,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 @keyframes hdrip { 40% { transform: translateY(3px) scaleY(.86) scaleX(1.08); } }
 .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--fill); }
 .search svg { flex: none; opacity: .5; }
-.qtag { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 9px; border-radius: 999px; background: var(--brand); color: #000; font-size: 13px; font-weight: 600; cursor: pointer; }
+.qtag { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 9px; border-radius: 999px; background: var(--fill); color: var(--label); font-size: 13px; font-weight: 600; cursor: pointer; }
 .qtag[hidden] { display: none; }
 .qtag i { font-style: normal; font-size: 10px; opacity: .7; }
 .search input { flex: 1; min-width: 0; height: 100%; font-size: 17px; outline: none; }
@@ -366,7 +366,7 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 @keyframes sspin { to { --sang: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .chip.season:not(.on)::after { animation: none; background: rgba(255,200,60,.5); } }
 .chip.region { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.chip.region.on { background: var(--pin); color: var(--on-pin); box-shadow: none; }
+.chip.region.on { background: var(--label); color: var(--bg); box-shadow: none; }   /* 고른 지역 = 흑백 (노랑은 제철·노포 칩만, 2026-12-18) */
 .chip.gchip { padding-left: 6px; }
 .chip.gchip .grade { margin-left: 0; }
 .chip b { font-weight: 600; opacity: .55; margin-left: 4px; font-variant-numeric: tabular-nums; }
@@ -516,7 +516,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 /* 첫 화면 바로가기: 큰 색 카드 대신 작은 버튼 두 칸씩 (2026-12-14) */
 .since { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .2px;
   color: var(--tier3); border: 1px solid color-mix(in srgb, var(--tier3) 45%, transparent); font-variant-numeric: tabular-nums; }
-.dsince { margin: -6px 0 14px; font-size: 13.5px; font-weight: 600; color: var(--tier3); letter-spacing: .2px; }
+.dsince { margin: -6px 0 14px; font-size: 13.5px; font-weight: 600; color: var(--label2); letter-spacing: .2px; }
+.dsince .rsince.st1 { font-size: 13px; }
 .topnear, .widebulk { display: none; }
 @media (min-width: 720px) {
   #panel .qact { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로 */
@@ -589,7 +590,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .rthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .row.pc .rname { font-size: 16.5px; font-weight: 600; }
 .row.pc .rsub { margin-top: 3px; }
-.rsince { color: var(--tier3); font-weight: 700; }
+.rsince { color: var(--tier3); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rsince.st1 { display: inline-block; padding: 1px 6px 1.5px; border-radius: 5px; background: var(--brand); color: #000; line-height: 1.25; }
+.rsince.st3 { color: var(--label2); font-weight: 600; }
+.rsince.st4 { color: var(--label3); font-weight: 500; }
 .rtags { display: flex; align-items: center; gap: 4px; margin-top: 5px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .rtags:empty { display: none; }
 .rtags .rsay { margin: 0 0 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1781,7 +1785,7 @@ $("#crumb").onclick = () => setFocus(state.focus.dong ? { ...state.focus, dong: 
 let raf = 0, last = 0;
 // ---------- 핀 묶기 (좁은 화면만): 화면에서 CL_R px 안에 3개 이상 모이면 숫자 동그라미 하나로 ----------
 const CL_MIN = 3, cluPool = [];
-const cluR = (n) => Math.min(13, 7.5 + Math.log2(n) * 1.5);
+const cluR = (n) => Math.min(n >= 100 ? 15 : 13, 7.5 + Math.log2(n) * 1.5);   // 세 자리 숫자는 조금 크게 (349가 동그라미 밖으로 나왔음, 12-18)
 let clusters = [];
 const EDGE_K = 0.3;
 function computeClusters() {
@@ -1805,7 +1809,7 @@ function computeClusters() {
     merged = false;
     outer: for (let i = 0; i < clusters.length; i++) for (let j = i + 1; j < clusters.length; j++) {
       const a = clusters[i], b = clusters[j];
-      if (Math.hypot(a.x - b.x, a.y - b.y) < (cluR(a.n) + cluR(b.n)) * 0.75) {
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (cluR(a.n) + cluR(b.n)) * 0.95) {   // 0.75면 수도권 18·345·16이 반쯤 겹친 채 남았음 (12-18)
         const n = a.n + b.n;
         clusters[i] = { x: (a.x * a.n + b.x * b.n) / n, y: (a.y * a.n + b.y * b.n) / n, n, season: a.season || b.season, peak: a.peak || b.peak };
         clusters.splice(j, 1); merged = true; break outer;
@@ -1951,20 +1955,20 @@ function renderChips() {
   if (f.type === "home") {
     // 가게 많은 순 (2026-12-14). 넓은 화면은 한 줄에 안 들어가는 지역을 '그 외 ▾'로 접음(fitRegions), 폰은 옆으로 넘김
     const c = countBy(base, (p) => p.region), all = countBy(places, (p) => p.region);
-    html = Object.keys(all).sort((a, b) => all[b] - all[a])
+    html = Object.keys(all).sort((a, b) => all[b] - all[a]).filter((r) => c[r])   // 0곳인 지역은 안 보임 (2026-12-18)
       .map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join("");
   } else if (f.type === "area" && dongGroups(f).length > 1) {
     // 시·군·구 안: 동으로 좁혀 보기
     const inArea = base.filter((p) => p.region === f.prov && p.area === f.area), c = countBy(inArea, (p) => dongGroup(p.dong));
     const at = `data-prov="${f.prov}" data-area="${esc(f.area)}"`;
     html = `<button class="chip region ${f.dong ? "" : "on"}" ${at}>${esc(f.area)} 전체<b>${inArea.length}</b></button><span class="vsep"></span>` +
-      dongGroups(f).map((g) => `<button class="chip region ${f.dong === g ? "on" : ""} ${c[g] ? "" : "disabled"}" ${at} data-dong="${esc(g)}">${esc(g)}<b>${c[g] || 0}</b></button>`).join("");
+      dongGroups(f).filter((g) => c[g] || f.dong === g).map((g) => `<button class="chip region ${f.dong === g ? "on" : ""} ${c[g] ? "" : "disabled"}" ${at} data-dong="${esc(g)}">${esc(g)}<b>${c[g] || 0}</b></button>`).join("");
   } else {
     const inProv = base.filter((p) => p.region === f.prov);
     const c = countBy(inProv, (p) => p.area);
     const all = Object.entries(countBy(places.filter((p) => p.region === f.prov), (p) => p.area)).sort((a, b) => b[1] - a[1]);
     html = `<button class="chip region ${f.type === "prov" ? "on" : ""}" data-prov="${f.prov}">${f.prov} 전체<b>${inProv.length}</b></button><span class="vsep"></span>` +
-      all.map(([a]) => `<button class="chip region ${f.type === "area" && f.area === a ? "on" : ""} ${c[a] ? "" : "disabled"}" data-prov="${f.prov}" data-area="${esc(a)}">${esc(a)}<b>${c[a] || 0}</b></button>`).join("");
+      all.filter(([a]) => c[a] || (f.type === "area" && f.area === a)).map(([a]) => `<button class="chip region ${f.type === "area" && f.area === a ? "on" : ""} ${c[a] ? "" : "disabled"}" data-prov="${f.prov}" data-area="${esc(a)}">${esc(a)}<b>${c[a] || 0}</b></button>`).join("");
   }
   if (f.type !== "home") html = `<button class="chip upchip" data-back aria-label="한 단계 위로">‹ ${esc(f.dong ? f.area : f.type === "area" ? f.prov : "전국")}</button>` + html;
   const rc = $("#regionChips"), rk = f.type === "home" ? "" : f.type === "prov" ? f.prov : `${f.prov}:${f.area}`;
@@ -2217,7 +2221,7 @@ const oldRowHTML = (o) => `
   <button class="row pc old" data-old="${o.i}">
     <span class="rmain">
       <div class="rname"><span class="rn">${esc(o.name)}</span></div>
-      <div class="rsub"><b class="rsince">since ${o.yr}</b> · ${esc(o.kind)} · ${esc(o.dong || o.gu)}</div>
+      <div class="rsub">${sinceHTML(o.yr)} · ${esc(o.kind)} · ${esc(o.dong || o.gu)}</div>
     </span>
   </button>`;
 function drawOld() {
@@ -2245,7 +2249,7 @@ function openOld(o) {
   oldSel = o; kick();
   const tel = o.tel && o.tel.replace(/[^\d-]/g, "");
   $("#oldCard").innerHTML = `<div class="ophotos" id="oldPhotos"></div><h3>${esc(o.name)}</h3>
-    <div class="osub"><b class="rsince">since ${o.yr}</b> · ${esc(o.kind)}</div>
+    <div class="osub">${sinceHTML(o.yr)} · ${esc(o.kind)}</div>
     <div class="oaddr">${esc(o.addr)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(o.tel)}</a>` : ""}</div>
     <button class="bigbtn primary" id="oldNaver">네이버에서 상세보기</button>
     <div class="route"><button id="oldRoute">길찾기 · 네이버지도</button><button id="oldKakao">카카오맵</button></div>
@@ -3201,6 +3205,10 @@ const originOf = (p) => (/직영/.test(p.name) || DIRECT.has(p.id) ? "직영점"
 const sinceOf = (p) => (window.SINCE || {})[p.id];
 // 노포 칩: 2000년 이전부터 (25년 넘게) 장사한 곳만 — since가 인허가 날짜인 곳이 많아 전부는 너무 많음
 const isNopo = (p) => { const x = sinceOf(p); return !!x && parseInt(x.y) <= 2000; };
+// 업력 티어 (2026-12-18, 등급이 흑백이면 업력은 기름 노랑): 50년↑(1975 이전) 노랑 채움 배지 · 25년↑(2000 이전, 노포 칩과 같은 기준) 노랑 글자
+// · 10년↑ 회색 글자 · 10년 안 됨 = 목록에선 안 보이고(list) 상세에선 연한 회색
+const sinceTier = (y) => { const n = parseInt(y) || 9999; return n <= 1975 ? 1 : n <= 2000 ? 2 : n <= 2015 ? 3 : 4; };
+const sinceHTML = (y, list) => { const t = sinceTier(y); return list && t === 4 ? "" : `<b class="rsince st${t}">since ${esc(String(y))}</b>`; };
 const sinceTag = (p) => { const x = sinceOf(p); return x ? `<span class="since">since ${esc(x.y)}</span>` : ""; };
 const originBadge = (p) => { const o = originOf(p); return o ? `<span class="obadge${o === "직영점" ? " d" : ""}" title="${o}" aria-label="${o}">${o[0]}</span>` : ""; };
 // 목록 카드 (2026-12-14 사진 카드): 왼쪽 정사각 사진(내 사진 → 없으면 제철 음식 그림 → 유형 이모지) + 이름 / 한 줄 정보 / 한마디
@@ -3232,7 +3240,7 @@ const thumbHTML = (p) => {
 const rowHTML = (p) => {
   const t = transit(p), sv = sinceOf(p), rate = p.rating ? (p.wk && p.wk.avgRating || p.rating) : 0;
   const what = p.reviewMenus && p.reviewMenus[0] ? p.reviewMenus.slice(0, 2).map((m) => m.name).join(" · ") : (p.kind || "");
-  const meta = [sv && `<b class="rsince">since ${esc(sv.y)}</b>`, esc(what), esc(p.area || "")].filter(Boolean).join(" · ");
+  const meta = [sv && sinceHTML(sv.y, true), esc(what), esc(p.area || "")].filter(Boolean).join(" · ");
   const say = says[p.id] && (says[p.id].say || says[p.id].dish);
   return `
   <button class="row pc" data-id="${esc(p.id)}">
@@ -3259,7 +3267,8 @@ function sorter() {
   if (nr) return (a, b) => km(nr, a) - km(nr, b);
   const q = state.q.toLowerCase();
   const nameHit = (p) => (q && p.name.toLowerCase().includes(q) ? 1 : 0);  // 검색할 땐 가게 이름이 맞는 곳이 먼저
-  return (a, b) => (nameHit(b) - nameHit(a)) || (isBad(a) - isBad(b)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.vr || 0) - (a.vr || 0)) || (b.saved - a.saved);
+  // 내 등급 S→A→B→C→없음 (2026-12-18: 검색에서 S가 B 뒤로 밀렸음 — 가 본 곳만 두니 내 판단이 순서의 중심)
+  return (a, b) => (nameHit(b) - nameHit(a)) || (isBad(a) - isBad(b)) || ((GW[gradeOf(b)] || 0) - (GW[gradeOf(a)] || 0)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.vr || 0) - (a.vr || 0)) || (b.saved - a.saved);
 }
 // 이번 달 제철 음식 카드 (가게 수 포함). scope: 지역·유형 조건만 적용
 function seasonFoods() {
@@ -3571,7 +3580,7 @@ function renderDetail(p) {
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
     ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
-    <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
+    <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">${sinceHTML(sinceOf(p).y)}${sinceOf(p).note ? `<span> · ${esc(sinceOf(p).note)}</span>` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] && (says[p.id].say || says[p.id].dish) ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.short}</b><span>${esc(o.text)}</span></div>` : ""; })()}
     <div class="nearst" id="nearSt" hidden></div>
