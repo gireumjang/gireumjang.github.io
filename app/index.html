@@ -842,6 +842,41 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .bulkfoot { padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 0.5px solid var(--sep); background: var(--bg); }
 .bulkfoot button { width: 100%; height: 50px; border-radius: 12px; background: var(--pin); color: var(--on-pin); font-size: 17px; font-weight: 600; }
 .bulkfoot button:disabled { background: var(--fill); color: var(--label3); }
+/* 등급 몰아 매기기 (2026-12-18) */
+.ratewrap > * { max-width: 520px; }
+.ratecnt { font-size: 14px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.ratebody { display: flex; flex-direction: column; padding-top: 14px; }
+.ratecard { display: flex; flex-direction: column; gap: 6px; }
+.ratecard.inl { animation: ratein .32s cubic-bezier(.32,.72,0,1); } .ratecard.inr { animation: ratein-r .32s cubic-bezier(.32,.72,0,1); }
+@keyframes ratein { from { opacity: 0; transform: translateX(28px); } } @keyframes ratein-r { from { opacity: 0; transform: translateX(-28px); } }
+@media (prefers-reduced-motion: reduce) { .ratecard.inl, .ratecard.inr { animation: none; } }
+.rateph { width: min(100%, 300px); aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--fill); margin-bottom: 8px; }
+.rateph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ratename { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.ratesub { font-size: 15px; color: var(--label2); }
+.ratesince { font-size: 13.5px; }
+.ratemenu { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.ratemenu small { width: 100%; font-size: 12px; color: var(--label3); }
+.ratemenus { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.ratemenus small { font-size: 12px; color: var(--label3); }
+.ratemenus div { display: flex; gap: 10px; justify-content: space-between; }
+.ratemenus span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ratemenus em { flex: none; font-style: normal; color: var(--label2); font-variant-numeric: tabular-nums; }
+.rateaddr { margin-top: 10px; font-size: 13px; color: var(--label3); }
+.ratecard .sayin { margin-top: 16px; }
+.ratefoot { display: flex; flex-direction: column; gap: 8px; }
+.rategrades { display: flex; gap: 8px; }
+.ratefoot .rategrades .gbtn { flex: 1; width: auto; height: 56px; border-radius: 14px; font-size: 24px; }
+.ratefoot .rategrades .gbtn:not(.on) { background: var(--fill); color: var(--label2); }
+.rateopts { display: flex; gap: 8px; }
+.ratefoot .rateopts button { flex: 1; width: auto; height: 42px; border-radius: 12px; background: transparent; color: var(--label2); font-size: 15px; font-weight: 600; box-shadow: inset 0 0 0 .5px var(--glass-edge); }
+.ratefoot .rateopts button.on { background: var(--label); color: var(--bg); }
+.ratefoot .rateopts button:disabled { color: var(--label3); background: transparent; }
+.ratedone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 60px 0; text-align: center; }
+.ratedone b { font-size: 22px; } .ratedone span { color: var(--label2); font-size: 14px; }
+.ratedone button { margin-top: 14px; height: 44px; padding: 0 28px; border-radius: 999px; background: var(--fill); font-weight: 600; }
+.nvtag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; font-style: normal; color: var(--label2); box-shadow: inset 0 0 0 1px var(--sep); vertical-align: 2px; }
+.nvbtn { display: block; margin: 8px 0 2px; padding: 4px 0; font-size: 13px; color: var(--label2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--sep); }
 .bulkload { flex: 1; display: grid; place-items: center; font-size: 15px; color: var(--label2); text-align: center; padding: 20px; }
 .vwanthint { font-size: 13px; color: var(--label2); min-height: 18px; margin: 6px 4px 0; }
 .vwanthint.none { color: var(--season); }
@@ -1598,7 +1633,7 @@ const matchQ = (p) => {
 };
 const passType = (p) => (!state.type || (p.types || []).includes(state.type));
 const passGrade = (p) => !state.grade || gradeOf(p) === state.grade;
-const passToggles = (p) => passGrade(p) && (!state.old || isNopo(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
+const passToggles = (p) => (cloudUser || !isNV(p)) && passGrade(p) && (!state.old || isNopo(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
 // 검색어가 있으면 지도가 어느 지역을 보고 있든 결과는 전국에서 (가게 하나 고른 뒤 다음 검색이 갇히지 않게)
 const visible = (p) => (state.q || inRegion(p)) && matchQ(p) && passType(p) && passToggles(p);
 const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
@@ -1982,7 +2017,7 @@ function renderChips() {
   const scoped = scope.filter(passType);
   const gScope = scoped.filter((p) => (!state.season || p.tags.length) && (!state.food || p.tags.some((t) => t.key === state.food)));
   const gc = countBy(gScope.filter(gradeOf), gradeOf);
-  const gchips = GRADES.filter((g) => gc[g] || state.grade === g)
+  const gchips = [...GRADES, ...(cloudUser ? ["N"] : [])].filter((g) => gc[g] || state.grade === g)
     .map((g) => `<button class="chip gchip ${state.grade === g ? "on" : ""}" data-grade-f="${g}" aria-label="${gradeName(g)}만 보기">${gradeBadge(g)}<b>${gc[g] || 0}</b></button>`).join("");
   $("#typeChips").innerHTML =
     `<button class="chip season ${state.season ? "on" : ""}" data-toggle="season">${state.month}월 제철<b>${scoped.filter((p) => p.tags.length).length}</b></button>` +
@@ -2369,9 +2404,10 @@ let visits = store.get("visits") || {};          // {placeId: ["2026-11-23", …
 let grades = store.get("grades") || {};          // {placeId: "S"} 내 등급, 마지막으로 받은 것
 const GRADES = ["S", "A", "B", "C", "X"], GW = { S: 4, A: 3, B: 2, C: 1 };
 const gradeOf = (p) => grades[p.id] || null;
-const isBad = (p) => grades[p.id] === "X";
-const gradeMark = (g) => (g === "X" ? "⊘" : g), gradeName = (g) => (g === "X" ? "비추" : g + "등급");
-const gradeBadge = (g, big) => (g ? `<span class="grade g${g}${big ? " big" : ""}" aria-label="${gradeName(g)}">${gradeMark(g)}</span>` : "");
+const isBad = (p) => grades[p.id] === "X" || grades[p.id] === "N";   // N = 안 가 봄: 추천에서 빠지는 건 비추와 같음
+const isNV = (p) => grades[p.id] === "N";   // 안 가 봄 (2026-12-18): 친구 화면에선 아예 안 보임, 나는 흐리게
+const gradeMark = (g) => (g === "X" ? "⊘" : g === "N" ? "안 가 봄" : g), gradeName = (g) => (g === "X" ? "비추" : g === "N" ? "안 가 봄" : g + "등급");
+const gradeBadge = (g, big) => (g === "N" ? `<span class="nvtag">안 가 봄</span>` : g ? `<span class="grade g${g}${big ? " big" : ""}" aria-label="${gradeName(g)}">${gradeMark(g)}</span>` : "");
 // X = 💣 비추: 친구도 봄. 추천(지금 갈 만한 곳·제철·약속 후보)에서 빠지고 추천순 맨 아래, 핀은 작고 흐리게
 let says = store.get("says") || {};              // {placeId: {say, dish}} 내 한마디, 친구도 봄 (supabase/says.sql)
 let notes = store.get("notes") || {};            // {placeId: "메모"}
@@ -3094,8 +3130,92 @@ async function setGrade(p, g) {
     store.set("grades", grades); prefs = typePrefs(); if (state.selected === p) renderDetail(p); refresh();
     return toast(error.code === "23514" ? "Supabase에서 grades.sql을 먼저 실행해 주세요" : "등급을 저장하지 못했어요");
   }
-  if (g) toast(g === "X" ? "비추로 정했어요" : `${g}등급으로 정했어요`);
+  if (g) toast(g === "X" ? "비추로 정했어요" : g === "N" ? "안 가 본 곳으로 표시했어요 · 친구에겐 안 보여요" : `${g}등급으로 정했어요`);
 }
+// ---------- 등급 몰아 매기기 (2026-12-18): 등급 없는 가게를 한 장씩 → S·A·B·C·⊘ 또는 '안 가 봄', 한마디는 선택 ----------
+// 순서: 가게 많은 시·도부터, 그 안은 시·군·구·동 순 (기억이 이어지게). 연 순간의 목록 그대로 (이전으로 돌아가 고칠 수 있음)
+let rate = null;
+const ungradedN = () => places.filter((p) => !grades[p.id]).length;
+function openRate() {
+  if (!cloudUser) return openAuth();
+  const rc = countBy(places, (p) => p.region), ko = (a, b) => (a || "").localeCompare(b || "", "ko");
+  const q = places.filter((p) => !grades[p.id]).sort((a, b) => (rc[b.region] - rc[a.region]) || ko(a.region, b.region) || ko(a.area, b.area) || ko(dongGroup(a.dong), dongGroup(b.dong)) || ko(a.name, b.name));
+  if (!q.length) return toast("등급 없는 가게가 없어요");
+  const wrap = document.createElement("div"); wrap.className = "bulkwrap ratewrap";
+  document.body.appendChild(wrap);
+  rate = { wrap, q, i: 0, n: 0 };
+  wrap.addEventListener("click", rateClick);
+  drawRate();
+}
+function drawRate(dir) {
+  const r = rate, p = r.q[r.i];
+  const head = `<div class="bulkhead"><h3>등급 매기기</h3>${p ? `<span class="ratecnt">${r.i + 1} / ${r.q.length}</span>` : ""}<button data-rclose>닫기</button></div>`;
+  if (!p) {
+    r.wrap.innerHTML = head + `<div class="bulkbody"><div class="ratedone"><b>${r.n ? `${r.n}곳 매겼어요` : "끝까지 봤어요"}</b><span>${ungradedN() ? `아직 등급 없는 곳 ${ungradedN()}곳 (건너뛴 곳)` : "등급 없는 가게가 이제 없어요"}</span><button data-rclose>닫기</button></div></div>`;
+    return;
+  }
+  const ph = photoNames(p)[0], sv = sinceOf(p), cur = grades[p.id];
+  const rm = (p.reviewMenus || []).filter((m) => !Drink.isDrink(m.name)).slice(0, 4).map((m) => m.name);
+  r.wrap.innerHTML = head + `
+    <div class="bulkbody ratebody"><div class="ratecard${dir ? " in" + dir : ""}">
+      ${ph ? `<div class="rateph"><img src="${photoSrc(p, ph)}" alt="" draggable="false"></div>` : ""}
+      <div class="ratename">${esc(p.name)}${originBadge(p)}</div>
+      <div class="ratesub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${p.dong ? " " + esc(dongGroup(p.dong)) : ""}</div>
+      ${sv ? `<div class="ratesince">${sinceHTML(sv.y)}</div>` : ""}
+      ${rm.length ? `<div class="ratemenu"><small>후기에 많이 나온 음식</small>${rm.map((n) => `<span class="tag gray">${esc(n)}</span>`).join("")}</div>` : ""}
+      ${(p.menus || []).length ? `<div class="ratemenus"><small>메뉴</small>${p.menus.slice(0, 3).map((m) => `<div><span>${esc(m.name)}</span><em>${esc(m.price || "")}</em></div>`).join("")}</div>` : ""}
+      <div class="rateaddr">${esc(p.addr || "")}${p.saved ? `<span> · ${new Date(p.saved).getFullYear()}년 ${new Date(p.saved).getMonth() + 1}월 저장</span>` : ""}</div>
+      <input class="sayin" id="rateSay" maxlength="120" placeholder="한마디 (선택 · 친구에게도 보여요)" value="${esc((says[p.id] || {}).say || "")}">
+    </div></div>
+    <div class="bulkfoot ratefoot">
+      <div class="rategrades">${GRADES.map((g) => `<button class="gbtn${cur === g ? " on g" + g : ""}" data-rg="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div>
+      <div class="rateopts"><button data-rprev${r.i ? "" : " disabled"}>‹ 이전</button><button class="${cur === "N" ? "on" : ""}" data-rg="N">안 가 봄</button><button data-rskip>건너뛰기 ›</button></div>
+    </div>`;
+}
+function closeRate() {
+  if (!rate) return;
+  const n = rate.n; rate.wrap.remove(); rate = null;
+  prefs = typePrefs(); refresh();
+  if (n) toast(`${n}곳 매겼어요`);
+}
+async function rateGrade(g) {
+  const r = rate; if (!r || r.busy) return;
+  const p = r.q[r.i]; if (!p) return;
+  const say = ($("#rateSay")?.value || "").trim();
+  const btn = r.wrap.querySelector(`[data-rg="${g}"]`);
+  r.wrap.querySelectorAll("[data-rg].on").forEach((b) => b.classList.remove("on", "gS", "gA", "gB", "gC", "gX"));
+  if (btn) btn.classList.add("on", "g" + g);
+  r.busy = true;
+  const { error } = await sb.from("grades").upsert({ place_id: p.id, grade: g, updated_at: new Date().toISOString() });
+  r.busy = false;
+  if (error) { if (btn) btn.classList.remove("on", "g" + g); return toast(error.code === "23514" ? "Supabase에서 grades.sql을 다시 실행해 주세요" : "저장하지 못했어요"); }
+  if (!grades[p.id]) r.n++;
+  grades[p.id] = g; store.set("grades", grades);
+  const cur = says[p.id] || { say: "", dish: "", photo: "" };
+  if (g !== "N" && say !== (cur.say || "")) {
+    says[p.id] = { ...cur, say }; store.set("says", says);
+    sb.from("says").upsert({ place_id: p.id, say, dish: cur.dish || "", updated_at: new Date().toISOString() }).then(({ error: e }) => e && toast("한마디를 저장하지 못했어요"));
+  }
+  r.i++; setTimeout(() => rate === r && drawRate("l"), 140);
+}
+function rateClick(e) {
+  const r = rate; if (!r) return;
+  if (e.target.closest("[data-rclose]")) return closeRate();
+  if (e.target.closest("[data-rskip]")) { r.i++; return drawRate("l"); }
+  if (e.target.closest("[data-rprev]")) { if (r.i) { r.i--; drawRate("r"); } return; }
+  const b = e.target.closest("[data-rg]"); if (b) rateGrade(b.dataset.rg);
+}
+// PC 자판: S·A·B·C·X(비추)·N(안 가 봄), → 건너뛰기, ← 이전, Esc 닫기 (한마디 칸에 쓰는 중엔 Esc·Enter만)
+addEventListener("keydown", (e) => {
+  if (!rate || e.isComposing) return;
+  const typing = e.target.id === "rateSay";
+  if (e.key === "Escape") { e.preventDefault(); return closeRate(); }
+  if (typing) { if (e.key === "Enter") e.target.blur(); return; }
+  const k = e.key.toUpperCase();
+  if (["S", "A", "B", "C", "X", "N"].includes(k)) { e.preventDefault(); rateGrade(k); }
+  else if (e.key === "ArrowRight") { rate.i++; drawRate("l"); }
+  else if (e.key === "ArrowLeft" && rate.i) { rate.i--; drawRate("r"); }
+}, true);
 function showAuthState() {
   const b = $("#authBtn"); if (b && b.classList.contains("syncbtn")) b.textContent = (cloudUser ? (stat ? `👀 오늘 ${stat.today}명` : "☁︎ 저장 중") : "☁︎ 로그인");
   $("#statBox").hidden = !cloudUser; if (cloudUser) $("#statBox").innerHTML = statHTML();
@@ -3430,6 +3550,7 @@ function quickActs(top) {
   return {
     near: `<button data-act="near" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 맛집</button>`,
     tools: [
+      cloudUser && ungradedN() && `<button data-act="rate">${I('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>')}등급 매기기<em class="qnum">${ungradedN()}</em></button>`,
       `<button data-act="settle">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
       cloudUser && `<button data-act="vote">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기${liveVotes() ? `<em class="qnum">${liveVotes()}</em>` : ""}</button>`,
       !top && cloudUser && `<button data-act="bulk">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
@@ -3439,7 +3560,7 @@ function quickActs(top) {
 function quickAct(e) {
   const b = e.target.closest("[data-act]"); if (!b) return false;
   const a = b.dataset.act;
-  if (a === "vote") openVoteNew(); else if (a === "bulk") openBulk(); else if (a === "settle") Settle.open(); else return false;
+  if (a === "rate") openRate(); else if (a === "vote") openVoteNew(); else if (a === "bulk") openBulk(); else if (a === "settle") Settle.open(); else return false;
   return true;
 }
 function renderTopAct() {
@@ -3587,7 +3708,8 @@ function renderDetail(p) {
     ${p.lat && p.lng ? `<div class="route"><button class="rmain" data-route="naver" aria-label="네이버지도로 길찾기">🧭 길찾기<small>네이버지도</small></button><button class="rsub" data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
     ${cloudUser ? `<div class="visitbox">
       <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>
-      <input class="sayin" id="sayIn" maxlength="120" placeholder="${isBad(p) ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
+      <button class="nvbtn" data-grade="N">${isNV(p) ? "‘안 가 봄’ 표시 지우기" : "아직 안 가 본 곳이에요 · 친구에겐 안 보이게"}</button>
+      <input class="sayin" id="sayIn" maxlength="120" placeholder="${grades[p.id] === "X" ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
       <input class="sayin" id="dishIn" maxlength="40" placeholder="꼭 시킬 메뉴 (친구에게도 보여요)" value="${esc((says[p.id] || {}).dish || "")}">
       <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
       <textarea class="memo" id="memo" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
