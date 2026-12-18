@@ -174,7 +174,8 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
 #gWater { pointer-events: none; opacity: 0; }
 .water { fill: var(--sea); stroke: none; }
 /* 지하철·철도 (2026-12-18): 노선 색 없이 회색 가는 선 + 역은 작은 빈 동그라미 */
-#gRail, #gSta { pointer-events: none; opacity: 0; }
+#gRoad, #gRail, #gSta { pointer-events: none; opacity: 0; }
+.road { fill: none; stroke: var(--land-stroke); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }   /* 큰길: 이름 없이 옅게 (B-3) */
 .rail { fill: none; stroke: var(--label3); stroke-opacity: .5; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 .rail.lc { stroke-opacity: .42; stroke-width: 1.6; }   /* 노선 색: 흐릿하게 (사용자 '튀지 않게') */
 .sta { fill: var(--land); stroke: var(--label3); stroke-opacity: .8; stroke-width: 1.2; }
@@ -1046,11 +1047,11 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <div class="main">
   <div id="mapWrap">
     <svg id="map" aria-label="저장한 맛집 지도">
-      <g id="gProv"></g><g id="gGu"></g><g id="gWater"></g><g id="gRail"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gSta"></g><g id="gPulse"></g><g id="gOld"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
+      <g id="gProv"></g><g id="gGu"></g><g id="gWater"></g><g id="gRoad"></g><g id="gRail"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gSta"></g><g id="gPulse"></g><g id="gOld"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
     </svg>
     <div class="maphint" id="mapHint">지역을 누르거나 휠·두 손가락으로 확대해 보세요</div>
     <button class="zreset" id="zoomReset">↺ 전체 보기</button>
-    <div class="attr">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강·철도: © OpenStreetMap</div>
+    <div class="attr">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강·철도·길: © OpenStreetMap</div>
   </div>
   <section id="panel">
     <div class="pages">
@@ -1372,11 +1373,12 @@ function loadFine(f) {
     kick();
   }).catch(() => { fineGot[f.code] = 0; });
 }
-// 길잡이 층 (2026-12-18, OSM): 강·호수(B-1) → 지하철·철도(B-2). 0.5° 칸마다 파일 하나, index.json 에 칸마다 든 조각의 실제 범위.
+// 길잡이 층 (2026-12-18, OSM): 강·호수(B-1) → 지하철·철도(B-2) → 큰길(B-3). 0.5° 칸마다 파일 하나, index.json 에 칸마다 든 조각의 실제 범위.
 // 구·동으로 확대했을 때만 서서히 (S: 돋보기 가운데 배율 px/도 가 이 사이에서 투명도 0 → 1), 화면에 크게 걸친 칸만 받음
 const GUIDES = [
   { dir: "water", g: "gWater", cls: "water", S: [700, 2200], key: "r" },
   { dir: "rail", g: "gRail", cls: "rail", S: [900, 2600], key: "l", open: true },
+  { dir: "road", g: "gRoad", cls: "road", S: [1200, 3200], key: "l", open: true },   // 큰길(B-3): 강·철도보다 늦게
 ];
 for (const L of GUIDES) L.idx = null;   // null: 아직 안 받음, []: 받는 중
 function drawGuide(L, still) {
@@ -1461,7 +1463,8 @@ function drawStations(L, t) {
 }
 function drawGuides(still) {
   drawGuide(GUIDES[0], still);
-  railT = drawGuide(GUIDES[1], still);   // 역은 동 이름 자리가 정해진 뒤에 (frame 에서 drawDongs 다음)
+  railT = drawGuide(GUIDES[1], still);
+  drawGuide(GUIDES[2], still);   // 역은 동 이름 자리가 정해진 뒤에 (frame 에서 drawDongs 다음)
 }
 // 행정동 파일 (도 하나씩, 받은 뒤 고리를 풀어 둠)
 const dongCache = {};
