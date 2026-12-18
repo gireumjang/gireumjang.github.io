@@ -413,6 +413,9 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
   background: var(--season-soft); color: var(--season); margin-right: 4px; vertical-align: 1px; }
 .tag.off { background: var(--fill); color: var(--label2); }
 .tag.gray { background: var(--fill); color: var(--label2); font-weight: 500; }
+.tag.now { background: var(--fill); color: var(--label2); font-weight: 500; }
+.tag.now.on { color: var(--label); }
+.tag.now.on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--season); margin-right: 1px; }
 .tag.went { background: var(--fill); color: var(--me); }
 .tag.went.t2, .visit.on.t2 { background: var(--tier2-soft); color: var(--pin); }
 .tag.went.t3, .visit.on.t3 { background: var(--tier3-soft); color: var(--tier3); }
@@ -440,6 +443,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .openrow b { font-weight: 600; color: var(--label2); }
 .openrow.open b { color: var(--me); } .openrow.closed b { color: var(--label2); }
 .openrow span { color: var(--label2); font-variant-numeric: tabular-nums; }
+.nearst { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: -6px 0 12px; font-size: 15px; color: var(--label2); }
+.nearst b { font-weight: 600; color: var(--label); margin-right: 4px; }
 /* 내 등급 S·A·B·C (나만 매기고 누구나 봄). S는 색 흐름+빛+반짝, A는 금색에 빛 지나감, B는 물결, C는 가만히 */
 .grade { position: relative; display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 4px; margin-left: 6px; border-radius: 6px;
   font-size: 14px; font-weight: 900; font-style: italic; line-height: 1; color: #fff; vertical-align: 2px; }
@@ -511,7 +516,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 /* 첫 화면 바로가기: 큰 색 카드 대신 작은 버튼 두 칸씩 (2026-12-14) */
 .since { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .2px;
   color: var(--tier3); border: 1px solid color-mix(in srgb, var(--tier3) 45%, transparent); font-variant-numeric: tabular-nums; }
-.dsince { margin: 6px 0 4px; font-size: 13.5px; font-weight: 600; color: var(--tier3); letter-spacing: .2px; }
+.dsince { margin: -6px 0 14px; font-size: 13.5px; font-weight: 600; color: var(--tier3); letter-spacing: .2px; }
 .topnear, .widebulk { display: none; }
 @media (min-width: 720px) {
   #panel .qact { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로 */
@@ -534,6 +539,21 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .neargrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
 .neargrid > .ncard:only-child { grid-column: 1 / -1; }
 .row.ncard::before { display: none; }
+.pickstrip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 20px; padding: 0 16px 2px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px; }
+.pickstrip::-webkit-scrollbar { display: none; }
+.row.pick::before { display: none; }
+.row.pick { flex: 0 0 150px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; padding: 6px 6px 10px; border-radius: 14px; background: var(--cell); text-align: left; scroll-snap-align: start;
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); transition: transform .2s cubic-bezier(.32,.72,0,1); }
+.row.pick:active { transform: scale(.97); }
+.pkph { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: var(--fill); margin-bottom: 5px; }
+.pkph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pkph i { font-style: normal; font-size: 26px; font-weight: 700; color: var(--label3); letter-spacing: -.02em; }
+.pkname { display: flex; align-items: center; gap: 5px; padding: 0 4px; font-size: 14.5px; font-weight: 600; line-height: 1.25; min-width: 0; }
+.pkname > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pkname .grade { flex: none; }
+.pksay { padding: 0 4px; font-size: 12.5px; line-height: 1.35; color: var(--label2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
+.pkarea { padding: 0 4px; font-size: 11.5px; color: var(--label3); }
+.pkall { flex: 0 0 96px; border-radius: 14px; background: var(--fill); color: var(--label2); font-size: 13px; font-weight: 600; line-height: 1.4; }
 .row.ncard { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--cell); text-align: left;
   transition: transform .2s cubic-bezier(.32,.72,0,1); }
 .ncard:active { transform: scale(.97); }
@@ -591,6 +611,8 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .fchip .fe { position: relative; font-size: 24px; line-height: 1.15; }
 .fchip .fe .fimg { width: 34px; height: 34px; vertical-align: top; }
 .fchip b { font-size: 12.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip { position: relative; }
+.fchip .fnew { position: absolute; top: 5px; left: 6px; font-style: normal; font-size: 8.5px; font-weight: 700; letter-spacing: .02em; color: var(--label3); }
 .fchip.on { box-shadow: inset 0 0 0 2px var(--season); }
 .fchip .pdot { position: absolute; top: -1px; right: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--cell); }
 .adminlogin { display: block; margin: 28px auto 8px; padding: 6px 10px; font-size: 12px; color: var(--label3); }
@@ -609,6 +631,7 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .food.zero { opacity: .45; } .food.zero small { color: var(--label2); font-weight: 500; }
 .food.on { box-shadow: inset 0 0 0 2px var(--season); }
 .food { position: relative; }
+.food .peak.new { background: var(--fill); color: var(--label2); }
 .food .peak { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 10px; font-weight: 700; color: #000; background: var(--brand); padding: 1px 5px; border-radius: 5px; }
 .foodhero .tip { margin-top: 6px; padding-top: 6px; border-top: .5px solid rgba(255,255,255,.35); }
 .seasonhero .tip { margin-top: 8px; padding-top: 8px; border-top: .5px solid var(--sep); }
@@ -2325,8 +2348,16 @@ function openInfo(p, d = new Date()) {
   let s0 = toMin(h.start), e0 = toMin(h.end); if (e0 <= s0) e0 += 1440;
   const n = now < s0 && e0 > 1440 && now + 1440 < e0 ? now + 1440 : now;
   const inBreak = (h.breaks || []).some(([a, b]) => a && b && n >= toMin(a) && n < toMin(b));
-  return { known: true, closed: false, open: n >= s0 && n < e0 && !inBreak, inBreak, text: `${h.start}–${h.end}${h.last ? ` · 라스트오더 ${h.last}` : ""}` };
+  const brk = (h.breaks || []).find(([a, b]) => a && b && n >= toMin(a) && n < toMin(b));
+  const open = n >= s0 && n < e0 && !inBreak;
+  let l0 = h.last ? toMin(h.last) : null; if (l0 != null && l0 < s0) l0 += 1440;
+  // 짧은 상태 (목록 태그·상세 제목): 영업 중 / 곧 주문 마감 / 브레이크 / n시 오픈 / 영업 끝 (2026-12-18)
+  const lastOver = open && l0 != null && n >= l0;
+  const soon = open && !lastOver && (l0 != null ? l0 : e0) - n <= 60;
+  const short = lastOver ? "주문 마감" : open ? (soon ? `곧 마감 ${h.last || h.end}` : "영업 중") : brk ? `브레이크 ~${brk[1]}` : n < s0 ? `${h.start} 오픈` : "영업 끝";
+  return { known: true, closed: false, open: open && !lastOver, inBreak, short, text: `${h.start}–${h.end}${h.last ? ` · 라스트오더 ${h.last}` : ""}` };
 }
+const openTag = (p) => { const o = openInfo(p); return !o.known ? "" : o.closed ? '<span class="tag off">오늘 휴무</span>' : `<span class="tag now${o.open ? " on" : ""}">${o.short}</span>`; };
 const closedToday = (p) => { const o = openInfo(p); return o.known && o.closed; };
 
 // ---------- 갔다 옴 + 자주 간 유형 학습 ----------
@@ -3181,6 +3212,19 @@ const nearCard = (p) => {
   return `<button class="row ncard" data-id="${esc(p.id)}">
     <span class="nname">${esc(p.name)}${gradeBadge(gradeOf(p))}</span><span class="ndist">${dist} · ${esc(p.area || "")}</span>${t ? `<span class="tag">${fe(t.key, t.emoji)} ${esc(t.key)}</span>` : ""}</button>`;
 };
+// 기름장 픽 (2026-12-18): 내가 S·A를 주고 한마디까지 쓴 곳 → 첫 화면(지역 화면도) 옆으로 넘기는 사진 카드.
+// 친구에게 이 앱의 차별점(내 판단)을 바로 보여 줌. S 먼저, 그 안에선 날마다 순서가 바뀜(날짜로 섞음), 사진 있는 곳 먼저
+const daySeed = (id) => { let h = 2166136261 ^ new Date().toDateString().length * 31 + new Date().getDate(); for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const pickList = (scope) => scope.filter((p) => (gradeOf(p) === "S" || gradeOf(p) === "A") && says[p.id] && says[p.id].say)
+  .sort((a, b) => (gradeOf(a) === "S" ? 0 : 1) - (gradeOf(b) === "S" ? 0 : 1) || (photoNames(b).length > 0) - (photoNames(a).length > 0) || daySeed(a.id) - daySeed(b.id));
+const pickCard = (p) => {
+  const ph = photoNames(p)[0];
+  return `<button class="row pick" data-id="${esc(p.id)}">
+    <span class="pkph">${ph ? `<img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false">` : `<i>${esc(p.name.replace(/\s+/g, "").slice(0, 2))}</i>`}</span>
+    <span class="pkname"><span>${esc(p.name)}</span>${gradeBadge(gradeOf(p))}</span>
+    <span class="pksay">${esc(says[p.id].say)}</span>
+    <span class="pkarea">${esc(p.area || p.region || "")}</span></button>`;
+};
 const thumbHTML = (p) => {
   const ph = photoNames(p)[0];
   return ph ? `<span class="rthumb"><img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false"></span>` : "";
@@ -3196,7 +3240,7 @@ const rowHTML = (p) => {
     <span class="rmain">
       <div class="rname${gradeOf(p) ? " hasg" : ""}"><span class="rn">${state.q ? hl(p.name) : esc(p.name)}</span>${originBadge(p)}${gradeBadge(gradeOf(p))}</div>
       <div class="rsub">${meta}</div>
-      <div class="rtags">${closedToday(p) ? '<span class="tag off">오늘 휴무</span>' : ""}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain && !originOf(p) ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
+      <div class="rtags">${openTag(p)}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain && !originOf(p) ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
       ${searchHit(p)}
     </span>
     ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
@@ -3256,11 +3300,13 @@ function seasonShift() {
 const savedWith = (key) => places.filter((p) => window.seasonTags(p, window.SEASON_ITEMS[key].months[0]).some((t) => t.key === key)).length;
 const miniFood = (key, sub) => { const it = window.SEASON_ITEMS[key]; return `<span class="mini"><b>${fe(key, it.emoji)} ${key}</b><small>${sub}</small></span>`; };
 const foodCard = (f) => `<button class="food ${f.n ? "" : "zero"} ${state.food === f.key ? "on" : ""}" data-food="${f.key}">
-  <span class="fe">${fe(f.key, f.emoji)}</span><b>${f.key}</b><small>${f.n ? `${f.n}곳` : "저장한 곳 없음"}</small>${(f.peak || []).includes(state.month) ? '<i class="peak">절정</i>' : ""}</button>`;
+  <span class="fe">${fe(f.key, f.emoji)}</span><b>${f.key}</b><small>${f.n ? `${f.n}곳` : "저장한 곳 없음"}</small>${(f.peak || []).includes(state.month) ? '<i class="peak">절정</i>' : isNewFood(f) ? '<i class="peak new">새로</i>' : ""}</button>`;
 // ① 첫 화면 제철 음식: 작은 칸(그림+이름) 5열 격자, 많은 순 10종 + '전체 n종 보기' 펼치기 (2026-12-14)
 let foodAll = false;
+// 이번 달 새로 시작한 제철 (지난달엔 제철 아님): 작은 칸 왼쪽 위 회색 'NEW', 큰 카드는 '새로' (2026-12-18)
+const isNewFood = (f) => f.months.includes(state.month) && !f.months.includes((state.month + 10) % 12 + 1);
 const foodChip = (f) => `<button class="fchip ${state.food === f.key ? "on" : ""}" data-food="${f.key}" aria-label="${f.key} ${f.n}곳">
-  <span class="fe">${fe(f.key, f.emoji)}${(f.peak || []).includes(state.month) ? '<i class="pdot" title="절정"></i>' : ""}</span><b>${f.key}</b></button>`;
+  <span class="fe">${fe(f.key, f.emoji)}${(f.peak || []).includes(state.month) ? '<i class="pdot" title="절정"></i>' : ""}</span><b>${f.key}</b>${isNewFood(f) && !(f.peak || []).includes(state.month) ? '<i class="fnew">NEW</i>' : ""}</button>`;
 function renderList() {
   document.body.classList.toggle("listfocus", !!state.q || state.sort === "near");
   const scope = places.filter(visible).sort(sorter());
@@ -3275,7 +3321,7 @@ function renderList() {
     const local = scope.filter((p) => inOrigin(p, state.food)), other = scope.filter((p) => !local.includes(p));
     const last = !it.months.includes(state.month % 12 + 1);
     h += `<div class="dbar"><button class="back" id="foodBack">‹ ${state.month}월 제철 음식 전체</button></div>
-      <div class="foodhero"><span>${fe(state.food, it.emoji)}</span><div><b>${state.food}</b><small>${esc(it.note)} · ${it.months.join("·")}월${(it.peak || []).includes(state.month) ? " · 지금이 절정" : last ? " · 이번 달이 마지막" : ""}</small>${org.length ? `<small>산지 ${org.map((o) => o.label).join(" · ")}</small>` : ""}${it.tip ? `<small class="tip">${esc(it.tip)}</small>` : ""}</div><em>${scope.length}곳</em></div>`;
+      <div class="foodhero"><span>${fe(state.food, it.emoji)}</span><div><b>${state.food}</b><small>${esc(it.note)} · ${it.months.join("·")}월${(it.peak || []).includes(state.month) ? " · 지금이 절정" : last ? " · 이번 달이 마지막" : isNewFood(it) ? " · 이번 달부터" : ""}</small>${org.length ? `<small>산지 ${org.map((o) => o.label).join(" · ")}</small>` : ""}${it.tip ? `<small class="tip">${esc(it.tip)}</small>` : ""}</div><em>${scope.length}곳</em></div>`;
     if (local.length) h += `<div class="ghead">📍 산지에서 먹기 · ${local.length}곳</div><div class="group">${local.map(rowHTML).join("")}</div>`;
     h += `<div class="ghead">${esc(where)}에서 ${state.food} 먹을 수 있는 곳</div><div class="group">${other.map(rowHTML).join("") || `<div class="empty">${local.length ? "산지 말고는 없어요." : "이 지역엔 없어요."}</div>`}</div>`;
     $("#pList").innerHTML = h; return;
@@ -3316,6 +3362,10 @@ function renderList() {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
   if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 가볼 만한 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
+  if (!state.q && !state.old && !state.type && !state.grade && !state.food && state.sort === "default") {
+    const pk = pickList(scope);
+    if (pk.length >= 3) h += `<div class="ghead">기름장 픽 · 직접 먹어 보고 S·A 준 곳</div><div class="pickstrip">${pk.slice(0, 12).map(pickCard).join("")}${pk.length > 12 ? `<button class="pkall" data-pickall>S등급<br>모두 보기</button>` : ""}</div>`;
+  }
   const season = state.sort === "default" && !state.q && !state.old ? scope.filter((p) => p.tags.length && !isBad(p)) : [];
   const rest = scope.filter((p) => !season.includes(p));
   if (season.length) h += `<div class="ghead">${state.month}월 제철이라 지금 가볼 만한 곳</div><div class="group">${season.slice(0, 8).map(rowHTML).join("")}${season.length > 8 ? `<button class="more" data-season-all>제철 맛집 ${season.length}곳 모두 보기</button>` : ""}</div>`;
@@ -3463,6 +3513,7 @@ $("#pList").addEventListener("click", (e) => {
   if (e.target.closest("[data-season-all]")) { state.season = true; refresh(); $("#pList").scrollTop = 0; return; }
   const s = e.target.closest("[data-sort]");
   if (s) { if (s.dataset.sort === "near" && !state.me) return openLoc("near"); state.sort = s.dataset.sort; renderList(); return; }
+  if (e.target.closest("[data-pickall]")) { state.grade = "S"; listLimit = 20; refresh(); $("#pList").scrollTop = 0; return; }
   const r = e.target.closest(".row"); if (r) select(places.find((p) => p.id === r.dataset.id));
 });
 
@@ -3498,6 +3549,21 @@ async function showRoadview(p) {
     });
   });
 }
+// 가까운 역 (2026-12-18): 지도 철도 층의 역 목록(rail/index.json, 약 44KB)을 상세를 열 때 한 번 받음.
+// 직선거리 × 1.3 (길 돌아가는 몫) ÷ 분속 70m = 걸어서 n분. 1.2km 넘으면 안 보임. 같은 역은 이름으로 하나
+let stationsP = null;
+const loadStations = () => (stationsP ||= fetch(`rail/index.json?v=${GEO_V}`).then((r) => r.json()).then((o) => o.s || []).catch(() => (stationsP = null, [])));
+async function fillNearStation(p) {
+  const box = $("#nearSt"); if (!box || !p.lat) return;
+  const st = await loadStations(); if ($("#nearSt") !== box) return;
+  const near = st.map(([n, lng, lat]) => ({ n, d: km({ lat, lng }, p) })).filter((x) => x.d <= 1.2).sort((a, b) => a.d - b.d);
+  const seen = new Set(), pick = near.filter((x) => !seen.has(x.n) && seen.add(x.n)).slice(0, 2)
+    .filter((x, i, a) => i === 0 || x.d - a[0].d < 0.25);   // 둘째 역은 첫째와 비슷하게 가까울 때만
+  if (!pick.length) return;
+  const walk = (d) => Math.max(1, Math.round(d * 1300 / 70));
+  box.innerHTML = pick.map((x) => `<span><b>${esc(x.n.replace(/역$/, ""))}역</b> 걸어서 ${walk(x.d)}분</span>`).join("");
+  box.hidden = false;
+}
 function renderDetail(p) {
   const t = p.tags, tr = transit(p), wk = p.wk;
   const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
@@ -3506,8 +3572,9 @@ function renderDetail(p) {
     ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
     <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">since ${esc(sinceOf(p).y)}${sinceOf(p).note ? ` · ${esc(sinceOf(p).note)}` : ""}</div>` : ""}
-    ${!cloudUser && says[p.id] ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
-    ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.inBreak ? "브레이크타임" : o.open ? "영업 중" : "영업 전·후"}</b><span>${esc(o.text)}</span></div>` : ""; })()}
+    ${!cloudUser && says[p.id] && (says[p.id].say || says[p.id].dish) ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
+    ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.short}</b><span>${esc(o.text)}</span></div>` : ""; })()}
+    <div class="nearst" id="nearSt" hidden></div>
     ${p.lat && p.lng ? `<div class="route"><button class="rmain" data-route="naver" aria-label="네이버지도로 길찾기">🧭 길찾기<small>네이버지도</small></button><button class="rsub" data-route="kakao" aria-label="카카오맵으로 길찾기">카카오맵</button></div>` : ""}
     ${cloudUser ? `<div class="visitbox">
       <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>
@@ -3541,6 +3608,7 @@ function renderDetail(p) {
   const ask = $("#askLoc"); if (ask) ask.onclick = () => openLoc();
   // 카카오 로드뷰(showRoadview)는 2026-12-14 사용자 결정으로 뺌 — 간판이 제대로 안 잡혀서. 내가 올린 사진만 보여 줌
   if (tr) loadRealTransit(p);
+  fillNearStation(p);
   fitMemo();
 }
 function fitMemo() { const m = $("#memo"); if (m) { m.style.height = "auto"; m.style.height = m.scrollHeight + "px"; } }
@@ -4456,7 +4524,7 @@ $("#planPage").addEventListener("click", async (e) => {
 
 // ---------- PC 마우스로 가로 줄 넘기기: 세로 휠을 가로로, 마우스로 끌어서 넘기기 ----------
 // (아이폰은 손가락으로 밀면 되지만 PC 마우스는 가로로 넘길 방법이 없어서 뒤쪽 칩이 안 보였음)
-const HSEL = ".chips, .foodstrip, .dstrip, .pgal, .tstrip, .typepanel, .ophotos";
+const HSEL = ".chips, .pickstrip, .foodstrip, .dstrip, .pgal, .tstrip, .typepanel, .ophotos";
 document.addEventListener("wheel", (e) => {
   const el = e.target.closest && e.target.closest(HSEL);
   if (!el || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;   // 트랙패드 가로 밀기는 그대로
@@ -4559,6 +4627,8 @@ try {
 setTimeout(() => SPLASH.hide(), Math.max(0, (matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 2000) - (performance.now() - SPLASH.t0)));
 // ③ 켤 때 '12월 제철 맛집 n곳' 알림은 뺌 (시작 화면과 겹치고 검색창을 가렸음, 2026-12-14)
 })();
+// 지도·자료 파일 캐시 (sw.js): 두 번째부터 지도 경계·길 층을 기기에서 바로, 지하에서도 마지막 화면이 열림 (2026-12-18)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
 </body>
 </html>
