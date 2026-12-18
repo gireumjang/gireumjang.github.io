@@ -1929,8 +1929,8 @@ function loadOld() {
     if (oldFiles[f]) continue;
     oldFiles[f] = "loading";
     const sido = OLDIDX.files[f].sido;
-    fetch(`old/${f}.json?v=3`).then((r) => r.json()).then((j) => {
-      for (const r of j.rows) OLD.push({ i: OLD.length, sido, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8] });
+    fetch(`old/${f}.json?v=4`).then((r) => r.json()).then((j) => {
+      for (const r of j.rows) OLD.push({ i: OLD.length, sido, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8], nid: r[9] || "" });
       oldFiles[f] = "done"; refresh(); oldFocus();
     }).catch(() => { oldFiles[f] = null; });
   }
@@ -2012,10 +2012,13 @@ function drawOld() {
     c.setAttribute("r", o === oldSel ? "5.5" : "3.4"); c.setAttribute("class", "opin" + (o === oldSel ? " sel" : ""));
   });
 }
-// 네이버 지도 검색 화면 (저장 안 한 가게는 네이버 가게 번호를 몰라서 이름+동으로 찾음. 사용자 결정 2026-12-17: 이 가게들만 예외로 허용)
+// 네이버에서 상세보기 (저장 안 한 노포만 허용한 예외, 사용자 결정 2026-12-17)
+// 2026-12-18: verify_oldshops.py 로 네이버 가게 번호(nid)를 찾은 곳은 그 가게 화면을 바로 엶. '이름 동'으로 검색하면 목록만 뜨거나 엉뚱한 가게가 나왔음
+// 번호가 아직 없으면 이름만으로, 지도를 그 가게 자리에 맞춰 검색 (동 이름을 붙이면 오히려 검색이 빗나감)
 function openNaverSearch(o) {
-  const q = encodeURIComponent(`${o.name} ${o.dong || o.gu}`);
-  const app = `nmap://search?query=${q}&appname=gireumjang.github.io`, web = `https://map.naver.com/p/search/${q}`;
+  if (o.nid) return window.open(IS_MOBILE ? `https://m.place.naver.com/place/${o.nid}/home` : `https://map.naver.com/p/entry/place/${o.nid}`, "_blank");
+  const q = encodeURIComponent(o.name);
+  const app = `nmap://search?query=${q}&appname=gireumjang.github.io`, web = `https://map.naver.com/p/search/${q}?c=${o.lng},${o.lat},17,0,0,0,dh`;
   if (IS_MOBILE) { location.href = app; setTimeout(() => { if (!document.hidden) window.open(web, "_blank"); }, 1600); }
   else window.open(web, "_blank");
 }

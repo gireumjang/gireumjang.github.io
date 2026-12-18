@@ -14,6 +14,8 @@ python3 scripts/build_oldshops.py --dir 폴더  # 받아 둔 {기관코드}.csv 
 import csv, json, math, os, re, subprocess, sys, tempfile, time
 from collections import Counter
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import verify_oldshops  # noqa: E402 (같은 폴더)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTDIR = ROOT / "app" / "old"
@@ -200,10 +202,12 @@ def main():
         out.setdefault(sido, []).append([name, int(d8[:4]), kind, gu, dong, round(lat, 5), round(lng, 5), r[H["전화번호"]].strip(), short])
     OUTDIR.mkdir(parents=True, exist_ok=True)
     meta = {"src": "행정안전부 일반음식점 인허가 (localdata.go.kr)", "built": time.strftime("%Y-%m-%d"), "before": BEFORE,
-            "cols": ["name", "year", "kind", "gu", "dong", "lat", "lng", "tel", "addr"]}
+            "cols": ["name", "year", "kind", "gu", "dong", "lat", "lng", "tel", "addr", "nid"]}
     index = {}
     for sido, rs in out.items():
         rs.sort(key=lambda o: (o[3], o[4], o[1]))
+        rs, drop = verify_oldshops.apply(FILE[sido], rs)   # 네이버로 확인한 곳: 상호가 바뀌었거나 못 찾은 곳은 빼고 가게 번호를 붙임 (2026-12-18)
+        if drop: print(f"  {sido} 네이버 확인으로 뺌 {drop}")
         with open(OUTDIR / f"{FILE[sido]}.json", "w", encoding="utf-8", newline="\n") as f:
             json.dump({"meta": meta, "rows": rs}, f, ensure_ascii=False, separators=(",", ":"))
         names = set()
