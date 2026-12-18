@@ -173,6 +173,14 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
 /* 강·호수 (2026-12-18): 구·동으로 확대할 때만 바다 색으로 서서히. 테두리 없음, 투명도는 묶음(g)에 — 조각이 겹쳐도 진해지지 않게 */
 #gWater { pointer-events: none; opacity: 0; }
 .water { fill: var(--sea); stroke: none; }
+/* 지하철·철도 (2026-12-18): 노선 색 없이 회색 가는 선 + 역은 작은 빈 동그라미 */
+#gRail, #gSta { pointer-events: none; opacity: 0; }
+.rail { fill: none; stroke: var(--label3); stroke-opacity: .5; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.rail.lc { stroke-opacity: .42; stroke-width: 1.6; }   /* 노선 색: 흐릿하게 (사용자 '튀지 않게') */
+.sta { fill: var(--land); stroke: var(--label3); stroke-opacity: .8; stroke-width: 1.2; }
+.sta.tr { stroke: var(--label2); stroke-width: 1.3; }
+.stalab { font-size: 9.5px; font-weight: 500; fill: var(--label2); letter-spacing: -.3px; pointer-events: none;
+  paint-order: stroke; stroke: var(--land); stroke-width: 2.5px; stroke-linejoin: round; }
 .muni.sub { fill: none; stroke: var(--land-stroke); stroke-width: .5; }
 .plabel { font-size: 10px; font-weight: 600; fill: var(--label3); text-anchor: middle; pointer-events: none; letter-spacing: -.2px; }
 .plabel.big { font-size: 13px; fill: var(--label2); }
@@ -1038,11 +1046,11 @@ document.getElementById("splash").addEventListener("click", () => SPLASH.hide())
 <div class="main">
   <div id="mapWrap">
     <svg id="map" aria-label="저장한 맛집 지도">
-      <g id="gProv"></g><g id="gGu"></g><g id="gWater"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gPulse"></g><g id="gOld"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
+      <g id="gProv"></g><g id="gGu"></g><g id="gWater"></g><g id="gRail"></g><g id="gZoomLine" class="zoomlayer"></g><g id="gMuni"></g><g id="gDong"></g><g id="gLabels"></g><g id="gZoomLab" class="zoomlayer"></g><g id="gDongLab"></g><g id="gSta"></g><g id="gPulse"></g><g id="gOld"></g><g id="gPins"></g><g id="gClus"></g><g id="gMe"></g>
     </svg>
     <div class="maphint" id="mapHint">지역을 누르거나 휠·두 손가락으로 확대해 보세요</div>
     <button class="zreset" id="zoomReset">↺ 전체 보기</button>
-    <div class="attr">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강: © OpenStreetMap</div>
+    <div class="attr">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강·철도: © OpenStreetMap</div>
   </div>
   <section id="panel">
     <div class="pages">
@@ -1165,8 +1173,9 @@ function decRing(a) {
   return { x: X, y: Y, k, n, bb: [x0, y0, x1, y1] };
 }
 // 고리가 많으면(섬) 0.25도 칸으로 묶어 둠 → 그릴 때 칸 단위로 먼저 화면 밖을 거름
-function decPolys(polys) {
+function decPolys(polys, open = false) {   // open: 닫히지 않은 선 (철도)
   const out = polys.map(decRing);
+  if (open) for (const r of out) r.open = true;
   out.bb = out.reduce((b, r) => [Math.min(b[0], r.bb[0]), Math.min(b[1], r.bb[1]), Math.max(b[2], r.bb[2]), Math.max(b[3], r.bb[3])], [Infinity, Infinity, -Infinity, -Infinity]);
   if (out.length > 12) {
     const cells = new Map();
@@ -1275,7 +1284,7 @@ const P = (lng, lat) => { const [x, y] = warp(lng, lat); return [(x * fit.s + fi
 // 돋보기는 가운데만 크게 키우므로, 먼저 거친 점(돋보기 없는 배율 기준)을 찍고 그 사이 구간마다 실제 화면 길이로 배율을 재서 더 채운다.
 // 화면 밖 구간은 거친 점만 → 확대해도 그리는 점 수가 크게 안 늘어남.
 // 움직이는 동안엔 1px 기준으로 거칠게(눈에 안 띔), 멈춘 마지막 프레임에 0.35px 로 선명하게
-const LOD_M = 60, LOD_SKEL = 9;
+const LOD_M = 60, LOD_SKEL = 9, OPEN_K = 0.4;
 const lod = { kc: 15, kf: 0, S: 1, px: 0.35 };
 const kOf = (S) => Math.max(0, Math.min(15, Math.floor(Math.log2(lod.px / (S * 1e-5)))));
 function setLod(still = true) {
@@ -1317,7 +1326,17 @@ function ringsPath(polys) {
     const n = ring.n, K = ring.k, RX = ring.x, RY = ring.y;
     if (polys.length > 1 && culled(ring.bb)) continue;
     let pa = -1, ax = 0, ay = 0, first = true, cnt = 0;
-    const emit = (x, y) => { s += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; cnt++; };
+    // 열린 선(철도)은 그 구간의 화면 배율이 돋보기 가운데의 OPEN_K 안 되면 끊음 — 가장자리에 눌린 노선이 무지개 다발처럼 몰려 보였음
+    let gx = 0, gy = 0, sx = 0, sy = 0;
+    const emit = !ring.open ? (x, y) => { s += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; cnt++; }
+      : (x, y, lng, lat) => {
+        if (!first) {
+          const g = Math.hypot((lng - gx) * COSLAT, lat - gy);
+          if (g > 1e-9 && Math.hypot(x - sx, y - sy) / g < OPEN_K * lod.S) first = true;
+        }
+        s += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; cnt++;
+        gx = lng; gy = lat; sx = x; sy = y;
+      };
     // 앞 거친 점 a → 다음 거친 점 b 사이 구간 채우기
     const fill = (a, b, bx, by) => {
       if (kf >= kc || b - a < 2) return;
@@ -1327,14 +1346,15 @@ function ringsPath(polys) {
       const loc = g > 1e-9 ? Math.min(lod.S, (Math.hypot(bx - ax, by - ay) / g) * 1.6) : lod.S;
       const kt = Math.max(kf, kOf(loc));
       if (kt >= kc) return;
-      for (let i = a + 1; i < b; i++) if (K[i] >= kt) { const [x, y] = P(RX[i], RY[i]); emit(x, y); }
+      for (let i = a + 1; i < b; i++) if (K[i] >= kt) { const [x, y] = P(RX[i], RY[i]); emit(x, y, RX[i], RY[i]); }
     };
     for (let i = 0; i < n; i++) {
       if (K[i] < kc) continue;
       const [x, y] = P(RX[i], RY[i]);
       if (pa >= 0) fill(pa, i, x, y);
-      emit(x, y); pa = i; ax = x; ay = y;
+      emit(x, y, RX[i], RY[i]); pa = i; ax = x; ay = y;
     }
+    if (ring.open) continue;
     if (pa >= 0) { const [x, y] = P(RX[0], RY[0]); fill(pa, n, x, y); }
     if (cnt) s += "Z";
   }
@@ -1352,30 +1372,96 @@ function loadFine(f) {
     kick();
   }).catch(() => { fineGot[f.code] = 0; });
 }
-// 강·호수 (2026-12-18, OSM): 0.5° 칸마다 파일 하나, index.json 에 칸마다 든 조각의 실제 범위. 확대했을 때 화면에 크게 걸친 칸만 받음
-const WATER_S = [700, 2200];   // 돋보기 가운데 배율(px/도)이 이 사이에서 0 → 1 (전국 화면엔 안 보임, 구를 누르면 다 보임)
-let waterIdx = null;           // null: 아직 안 받음, []: 받는 중
-function drawWater(still) {
-  const a = Math.log(lod.S / WATER_S[0]) / Math.log(WATER_S[1] / WATER_S[0]), t = Math.max(0, Math.min(1, a));
-  $("#gWater").style.opacity = t.toFixed(3);
-  if (!t) return;
-  if (!waterIdx) {
-    waterIdx = [];
-    fetch(`water/index.json?v=${GEO_V}`).then((r) => r.json()).then((o) => { waterIdx = o.t.map(([id, ...bb]) => ({ id, bb })); kick(); }).catch(() => { waterIdx = null; });
-    return;
+// 길잡이 층 (2026-12-18, OSM): 강·호수(B-1) → 지하철·철도(B-2). 0.5° 칸마다 파일 하나, index.json 에 칸마다 든 조각의 실제 범위.
+// 구·동으로 확대했을 때만 서서히 (S: 돋보기 가운데 배율 px/도 가 이 사이에서 투명도 0 → 1), 화면에 크게 걸친 칸만 받음
+const GUIDES = [
+  { dir: "water", g: "gWater", cls: "water", S: [700, 2200], key: "r" },
+  { dir: "rail", g: "gRail", cls: "rail", S: [900, 2600], key: "l", open: true },
+];
+for (const L of GUIDES) L.idx = null;   // null: 아직 안 받음, []: 받는 중
+function drawGuide(L, still) {
+  const a = Math.log(lod.S / L.S[0]) / Math.log(L.S[1] / L.S[0]), t = Math.max(0, Math.min(1, a));
+  const g = $("#" + L.g);
+  g.style.opacity = t.toFixed(3);
+  if (!t) return 0;
+  if (!L.idx) {
+    L.idx = [];
+    fetch(`${L.dir}/index.json?v=${GEO_V}`).then((r) => r.json()).then((o) => { L.idx = o.t.map(([id, ...bb]) => ({ id, bb })); L.st = o.s; L.pal = o.p; kick(); }).catch(() => { L.idx = null; });
+    return t;
   }
   const cx = cam.lng.v, cy = cam.lat.v;
-  for (const w of waterIdx) {
+  for (const w of L.idx) {
     if (!w.el) {
       const b = w.bb, here = cx >= b[0] && cx <= b[2] && cy >= b[1] && cy <= b[3];
-      if (still && !culled(b) && (here || bbScale(b) > WATER_S[0])) {   // 돋보기 가장자리에 눌려 작게 보이는 칸은 안 받음
-        w.el = el("path", { class: "water" }, $("#gWater"));
-        fetch(`water/${w.id}.json?v=${GEO_V}`).then((r) => r.json()).then((o) => { w.polys = decPolys(o.r); kick(); }).catch(() => { w.el.remove(); w.el = null; });
+      if (still && !culled(b) && (here || bbScale(b) > L.S[0])) {   // 돋보기 가장자리에 눌려 작게 보이는 칸은 안 받음
+        w.el = el("path", { class: L.cls }, g);
+        fetch(`${L.dir}/${w.id}.json?v=${GEO_V}`).then((r) => r.json()).then((o) => {
+          if (!o.c) { w.polys = decPolys(o[L.key], L.open); return kick(); }
+          // 철도: 색마다 경로 하나 (-1 = 색 없는 철도, 회색)
+          const by = {};
+          o[L.key].forEach((ln, i) => (by[o.c[i]] = by[o.c[i]] || []).push(ln));
+          w.el.remove();
+          w.parts = Object.entries(by).map(([c, ls]) => {
+            const e = el("path", { class: L.cls + (c < 0 ? "" : " lc") }, g);
+            if (c >= 0) e.style.stroke = L.pal[c];
+            return { el: e, polys: decPolys(ls, L.open) };
+          });
+          w.polys = 1; kick();
+        }).catch(() => { w.el.remove(); w.el = null; });
       }
       continue;
     }
-    if (w.polys) w.el.setAttribute("d", pathOf(w.polys));
+    if (w.parts) for (const q of w.parts) q.el.setAttribute("d", pathOf(q.polys));
+    else if (w.polys) w.el.setAttribute("d", pathOf(w.polys));
   }
+  return t;
+}
+// 역: 작은 빈 동그라미(노선 색 테두리, 환승역은 조금 큰 흰 동그라미) + 역 이름(작은 회색 글씨, 동 이름·다른 역 이름과 안 겹칠 때만)
+// 그 자리 배율이 돋보기 가운데의 STA_K 이상인 곳만 (가장자리에 눌린 역은 티끌처럼 보여서 뺌). 이름은 층이 다 보일 때부터(LAB_T)
+const STA_MAX = 160, STA_K = 0.3, LAB_T = 0.6, staPool = [], labPool = [];
+let railT = 0;
+function drawStations(L, t) {
+  let n = 0, m = 0;
+  const need = STA_K * lod.S * 0.001 * COSLAT, boxes = [...labelBoxes];
+  if (t && L.st) {
+    const vis = [];
+    for (const s of L.st) {
+      const [x, y] = P(s[1], s[2]);
+      if (x < -10 || x > view.W + 10 || y < -10 || y > view.H + 10) continue;
+      const [x2, y2] = P(s[1] + 0.001, s[2]), [x3, y3] = P(s[1], s[2] + 0.001);
+      if (Math.min(Math.hypot(x2 - x, y2 - y), Math.hypot(x3 - x, y3 - y)) < need) continue;
+      vis.push([s, x, y]);
+    }
+    vis.sort((a, b) => (a[0][3] === -1 ? 0 : a[0][3] >= 0 ? 1 : 2) - (b[0][3] === -1 ? 0 : b[0][3] >= 0 ? 1 : 2));   // 이름 자리는 환승역 → 지하철역 → 그 밖
+    for (const [s, x, y] of vis) {
+      if (n >= STA_MAX) break;
+      let c = staPool[n];
+      if (!c) c = staPool[n] = el("circle", {}, $("#gSta"));
+      const tr = s[3] === -1;
+      c.setAttribute("class", "sta" + (tr ? " tr" : ""));
+      c.setAttribute("r", tr ? 3.2 : 2.4);
+      c.style.stroke = s[3] >= 0 ? L.pal[s[3]] : "";
+      c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1)); c.style.display = "";
+      n++;
+      if (t < LAB_T) continue;
+      const w = s[0].length * 9.5 + 2, box = [x + 5, y - 6, x + 5 + w, y + 5];
+      if (box[2] > view.W || box[1] < view.top / 0.85 || box[3] > view.bottom - (innerWidth < 720 ? 52 : 34) ||   // 헤더 유리 밑·아래 출처 줄 자리는 피함
+         boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      boxes.push(box);
+      let tx = labPool[m];
+      if (!tx) tx = labPool[m] = el("text", { class: "stalab" }, $("#gSta"));
+      if (tx.textContent !== s[0]) tx.textContent = s[0];
+      tx.setAttribute("x", (x + 5.5).toFixed(1)); tx.setAttribute("y", (y + 3.5).toFixed(1)); tx.style.display = "";
+      m++;
+    }
+  }
+  for (let i = n; i < staPool.length; i++) staPool[i].style.display = "none";
+  for (let i = m; i < labPool.length; i++) labPool[i].style.display = "none";
+  $("#gSta").style.opacity = t.toFixed(3);
+}
+function drawGuides(still) {
+  drawGuide(GUIDES[0], still);
+  railT = drawGuide(GUIDES[1], still);   // 역은 동 이름 자리가 정해진 뒤에 (frame 에서 drawDongs 다음)
 }
 // 행정동 파일 (도 하나씩, 받은 뒤 고리를 풀어 둠)
 const dongCache = {};
@@ -1552,8 +1638,9 @@ function markDongs() {
   const on = state.focus.dong;
   for (const d of dongs) { d.el.classList.toggle("on", !!on && d.group === on); d.lab.classList.toggle("on", !!on && d.group === on); }
 }
+let labelBoxes = [];   // 이번 프레임에 자리 잡은 동 이름 상자 (역 이름이 피해 감)
 function drawDongs() {
-  const placed = [];
+  const placed = labelBoxes = [];
   for (const d of dongs) {
     d.el.setAttribute("d", pathOf(d.polys));
     const [x, y] = P(d.c[0], d.c[1]);
@@ -1664,10 +1751,11 @@ function frame(ts) {
     if (f.lab) { const [x, y] = P(f.c[0], f.c[1]); f.lab.setAttribute("x", x.toFixed(1)); f.lab.setAttribute("y", (y + 3).toFixed(1)); f.lab.style.display = state.focus.type === "home" && uz.z.v <= ZOOM_DETAIL ? "" : "none"; }
   }
   for (const g of gus) g.el.setAttribute("d", pathOf(g.polys));
-  drawWater(still);
+  drawGuides(still);
   for (const m of muniEls) m.el.setAttribute("d", pathOf(m.m.polys));
   drawZoomDetail();
   drawDongs();
+  drawStations(GUIDES[1], railT);
   if (state.focus.type === "area" && !state.focus.dong) {
     const [x, y] = P(cam.lng.t, cam.lat.t);
     areaLabel.setAttribute("x", x.toFixed(1)); areaLabel.setAttribute("y", (y - 22).toFixed(1)); areaLabel.textContent = state.focus.area;
