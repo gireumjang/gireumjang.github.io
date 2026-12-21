@@ -36,6 +36,16 @@ const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','/Applicat
 const ps=spawn(chrome,['--headless=new','--remote-debugging-port=29877','--user-data-dir='+dir,'about:blank']);
 let t;for(let i=0;i<40&&!t;i++){await wait(250);try{t=(await(await fetch('http://localhost:29877/json')).json()).find(x=>x.type=='page')}catch{}}
 const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+// --og: 카톡 미리보기 app/og.png (800×420, 로고는 가운데 400px 안 — 카톡이 정사각형으로 잘라도 보이게). 바꾸면 index.html og:image 의 ?v= 올릴 것
+if(process.argv.includes('--og')){
+ const dark=process.argv.includes('--dark'),out=process.argv.find(a=>a.endsWith('.png'))||path.join(path.dirname(fileURLToPath(import.meta.url)),'..','app','og.png');
+ const w=350,k=w/(341+GAP*2),y0=189,drop=fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)),'..','app','favicon.svg'),'utf8');
+ const html=`<body style="margin:0;background:${dark?'#000':'#fff'}"><img src="data:image/svg+xml,${encodeURIComponent(drop)}" style="position:absolute;left:${400-29}px;top:${y0-76}px;width:58px;height:58px"><svg style="position:absolute;left:0;top:0" width="800" height="420"><g transform="translate(${400-w/2} ${y0}) scale(${k})">${word(1,dark?'#fff':'#111',0)}</g></svg>`;
+ let id=0;const cdp=(method,params={})=>new Promise(r=>{const i=++id;ws.addEventListener('message',function h(m){const d=JSON.parse(m.data);if(d.id==i){ws.removeEventListener('message',h);r(d.result)}});ws.send(JSON.stringify({id:i,method,params}))});
+ await cdp('Emulation.setDeviceMetricsOverride',{width:800,height:420,deviceScaleFactor:1,mobile:false});
+ await cdp('Runtime.evaluate',{expression:`document.open();document.write(${JSON.stringify(html)});document.close();Promise.all([...document.images].map(i=>i.decode()))`,awaitPromise:true});
+ const shot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(out,Buffer.from(shot.data,'base64'));
+ ws.close();ps.kill();console.log(out);process.exit()}
 const res=await new Promise(r=>{ws.onmessage=m=>r(JSON.parse(m.data).result);ws.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression:page,awaitPromise:true,returnByValue:true}}))});
 ws.close();ps.kill();
 if(!res.result?.value){console.error(JSON.stringify(res));process.exit(1)}
