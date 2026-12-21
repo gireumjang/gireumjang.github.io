@@ -222,6 +222,7 @@ def main():
     print(f"겹치는 동 이름 {len(dongs)}개 → dongs.json {(OUTDIR / 'dongs.json').stat().st_size // 1024}KB")
     with open(OUTDIR / "index.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump({"built": meta["built"], "files": index}, f, ensure_ascii=False, separators=(",", ":"))
+    verify_oldshops.stamp()
     print(f"전국 {sum(map(len, out.values()))}곳 · index {(OUTDIR / 'index.json').stat().st_size // 1024}KB · 뺀 것 {dict(why)}")
 
 

@@ -2153,7 +2153,7 @@ $("#q").addEventListener("input", (e) => {
 
 // ---------- 아직 안 가 본 노포 (2026-12-17, 서울 → 같은 날 전국) ----------
 // old/{시도}.json = 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·요즘 이름·내 저장 가게 뺌)
-// old/index.json = 시·도마다 동네 이름·범위 → 검색어에 맞는 시·도 파일만 받음 ('성남' → 경기, 역이면 그 위치가 든 시·도)
+// old/index.json(늘 새로 받음, 시·도 파일마다 내용 버전 v → ?v=) = 시·도마다 동네 이름·범위 → 검색어에 맞는 시·도 파일만 받음 ('성남' → 경기, 역이면 그 위치가 든 시·도)
 let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null, oldPick = null;
 const oldFiles = {}, oldEls = [];
 const oldBase = (w) => w.replace(/\d+가?\d*동$/, "").replace(/[동구시군읍면]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진', '성남시' → '성남'
@@ -2179,7 +2179,7 @@ function loadOld() {
   if (!OLDIDX) {
     if (oldIdxLoading) return;
     oldIdxLoading = true;
-    Promise.all([fetch("old/index.json?v=3").then((r) => r.json()), fetch("old/dongs.json?v=3").then((r) => r.json()).catch(() => ({}))])
+    Promise.all([fetch("old/index.json").then((r) => r.json()), fetch("old/dongs.json?v=3").then((r) => r.json()).catch(() => ({}))])
       .then(([j, d]) => { OLDIDX = j; OLDDONGS = d; oldIdxLoading = false; refresh(); }).catch(() => { oldIdxLoading = false; });
     return;
   }
@@ -2187,7 +2187,7 @@ function loadOld() {
     if (oldFiles[f]) continue;
     oldFiles[f] = "loading";
     const sido = OLDIDX.files[f].sido;
-    fetch(`old/${f}.json?v=4`).then((r) => r.json()).then((j) => {
+    fetch(`old/${f}.json?v=${OLDIDX.files[f].v || 5}`).then((r) => r.json()).then((j) => {
       for (const r of j.rows) OLD.push({ i: OLD.length, sido, name: r[0], yr: r[1], kind: r[2], gu: r[3], dong: r[4], lat: r[5], lng: r[6], tel: r[7], addr: r[8], nid: r[9] || "" });
       oldFiles[f] = "done"; refresh(); oldFocus();
     }).catch(() => { oldFiles[f] = null; });

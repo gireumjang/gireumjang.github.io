@@ -15,6 +15,7 @@ app/old/{시도}.json 의 가게마다 네이버 통합검색 '이름 동' 1번 
       python3 scripts/verify_oldshops.py seoul --apply          (app/old/seoul.json 에 반영 — build_oldshops.py 도 끝에 같이 함)
 반영: 확인한 가게 중 ok 만 남기고 줄 끝에 네이버 가게 번호(nid)를 붙임. 아직 확인 안 한 가게는 그대로(nid 빈칸).
 """
+import hashlib
 import json
 import pathlib
 import random
@@ -128,6 +129,15 @@ def apply(sido, rows):
     return out, drop
 
 
+def stamp():
+    """old/index.json 에 시·도 파일마다 내용 버전(v)과 가게 수를 적음 → 앱이 ?v= 로 써서, 바뀐 시·도만 새로 받음 (sw.js 는 ?v= 가 같으면 옛 파일을 계속 씀)"""
+    f = OLD / "index.json"; o = json.loads(f.read_text(encoding="utf-8"))
+    for name, e in o["files"].items():
+        raw = (OLD / f"{name}.json").read_bytes().replace(b"\r\n", b"\n")
+        e["v"] = hashlib.md5(raw).hexdigest()[:8]; e["n"] = len(json.loads(raw)["rows"])
+    f.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -137,6 +147,7 @@ def main():
         o["rows"], drop = apply(sido, o["rows"])
         o["meta"]["cols"] = o["meta"]["cols"][:9] + ["nid"]
         f.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+        stamp()
         return print(f"{sido}: {len(o['rows']):,}곳 남김 (네이버 확인 {sum(1 for r in o['rows'] if r[9]):,}) · 뺀 것 {drop}")
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else 0
     o = json.loads((OLD / f"{sido}.json").read_text(encoding="utf-8"))
