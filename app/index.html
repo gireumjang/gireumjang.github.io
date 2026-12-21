@@ -520,13 +520,14 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 .dsince .rsince.st1 { font-size: 13px; }
 .topnear, .widebulk { display: none; }
 @media (min-width: 720px) {
-  #panel .qact { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로 */
+  #panel .qact:not(:has([data-act="rate"])), #panel .qact button:not([data-act="rate"]) { display: none; }   /* 넓은 화면은 헤더 맨 위 줄로. 등급 매기기만 목록에 (검색창이 좁아져서, 2026-12-21) */
+  #panel .qact { grid-template-columns: 1fr; }
   .topnear { display: contents; } .widebulk { display: inline-block; }
   .topnear button { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 10px; font-size: 15px; font-weight: 500; white-space: nowrap;
     background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); transition: transform .2s; }
   .topnear button:active { transform: scale(.95); }
   .topnear svg { width: 18px; height: 18px; color: var(--pin); }
-  .toprow .searchrow { min-width: 0; } .toprow .search { min-width: 170px; }
+  .toprow .searchrow { min-width: 0; } .toprow .search { min-width: 240px; }
   .searchrow.wrap { flex-wrap: wrap; }
   .searchrow.tight .topnear button { font-size: 0; gap: 0; padding: 0 11px; }   /* 검색하면 목록 칸이 넓어져 자리가 모자람 → 아이콘만 (fitTop, 2026-12-21) */
   .searchrow.tight .topnear .qnum { margin-left: 6px; }
@@ -3554,7 +3555,7 @@ function quickActs(top) {
   return {
     near: `<button data-act="near" class="${nearOn ? "on" : ""}">${I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}내 주변 맛집</button>`,
     tools: [
-      cloudUser && ungradedN() && `<button data-act="rate">${I('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>')}등급 매기기<em class="qnum">${ungradedN()}</em></button>`,
+      !top && cloudUser && ungradedN() && `<button data-act="rate">${I('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>')}등급 매기기<em class="qnum">${ungradedN()}</em></button>`,
       `<button data-act="settle">${I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')}정산</button>`,
       cloudUser && `<button data-act="vote">${I('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>')}약속 잡기${liveVotes() ? `<em class="qnum">${liveVotes()}</em>` : ""}</button>`,
       !top && cloudUser && `<button data-act="bulk">${I('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>')}사진 올리기</button>`,
