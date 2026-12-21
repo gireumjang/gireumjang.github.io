@@ -1,6 +1,6 @@
 // 로고 '종지 한 줄' + 얇은 한글 '기름장' (2026-12-21) → 시작 화면·탭 아이콘·홈 화면 아이콘·카톡 미리보기를 한 그림에서 뽑음
 //   실행: node scripts/build_logo.mjs   (크롬 필요)
-//   만드는 것: index.html 의 <!--LOGO-->~<!--/LOGO-->, favicon.svg, favicon-32.png, apple-touch-icon.png, og.png  → 바꾸면 index.html 의 ?v= 올릴 것 (브라우저·카톡 캐시)
+//   만드는 것: index.html 의 <!--LOGO-->(시작 화면)·<!--HOME-->(홈 버튼), favicon.svg, favicon-32.png, apple-touch-icon.png, og.png  → 바꾸면 index.html 의 ?v= 올릴 것 (브라우저·카톡 캐시)
 //   글자 굵기 = word() 의 m(세로)·h(가로), 자간 = GAP. 움직임은 index.html 의 SPLASH
 import fs from 'fs';import os from 'os';import path from 'path';import {spawn} from 'child_process';import {fileURLToPath} from 'url';
 const APP=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','app'),GAP=18;
@@ -31,9 +31,11 @@ const icon=(size,w,r)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s
 // 시작 화면: 200단위 → U배 px. 기름·방울은 HTML 층(transform 만 움직여서 앱이 바빠도 안 끊김)
 const U=.84,scale=d=>{let i=0;return d.replace(/-?[\d.]+/g,n=>((i++%2?+n-30:+n)*U).toFixed(1))};
 const splash=`<div id="spLogo"><div class="spoilbox" style="clip-path:path('${scale(IN)}')"><i id="spOil"></i></div><svg id="spFall" viewBox="0 0 100 100"><path fill="${OIL}" d="M50 6C58 24 80 38 80 62A30 30 0 0 1 20 62C20 38 42 24 50 6Z"/></svg><svg class="spbowl" viewBox="0 30 200 126">${line('#fff',7,' id="spLine" pathLength="1"')}</svg><svg id="spName" viewBox="37 186 126 46">${name('#fff')}</svg></div>`;
-const f=path.join(APP,'index.html'),old=fs.readFileSync(f,'utf8'),re=/<!--LOGO-->[\s\S]*?<!--\/LOGO-->/;
-if(!re.test(old)){console.error('index.html 에 LOGO 자리가 없음');process.exit(1)}
-fs.writeFileSync(f,old.replace(re,()=>`<!--LOGO-->${splash}<!--/LOGO-->`));
+const f=path.join(APP,'index.html'),old=fs.readFileSync(f,'utf8'),re=/<!--LOGO-->[\s\S]*?<!--\/LOGO-->/,re2=/<!--HOME-->[\s\S]*?<!--\/HOME-->/;
+// 검색창 옆 홈 버튼의 채워진 종지 (선은 글자색을 따라가서 밝은 모드에선 검정)
+const home=`<svg viewBox="16 66 168 94" aria-hidden="true"><clipPath id="hin"><path d="${IN}"/></clipPath><g clip-path="url(#hin)"><path class="hoil" fill="${OIL}" d="M0 111Q100 105 200 111V160H0Z"/></g>${line('currentColor',10.5)}</svg>`;
+if(!re.test(old)||!re2.test(old)){console.error('index.html 에 LOGO 자리가 없음');process.exit(1)}
+fs.writeFileSync(f,old.replace(re,()=>`<!--LOGO-->${splash}<!--/LOGO-->`).replace(re2,()=>`<!--HOME-->${home}<!--/HOME-->`));
 const fav=icon(184,11,40);fs.writeFileSync(path.join(APP,'favicon.svg'),fav+'\n');
 // PNG 는 크롬으로 찍음
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),dir=fs.mkdtempSync(path.join(os.tmpdir(),'logo-'));

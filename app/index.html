@@ -275,7 +275,7 @@ header { flex: none; position: relative; z-index: 5;
 #spDrop { position: fixed; left: 0; top: 0; width: 30px; height: 30px; z-index: 101; pointer-events: none; opacity: 0; transform-origin: 50% 92%; }
 #splash .spslogan { font-size: 12px; font-weight: 500; color: #8d8d93; opacity: 0; }
 html.under #app { visibility: hidden; }   /* 시작 화면에 가려진 동안은 뒤를 안 칠함 (인트로가 끊겨서) */
-html.intro #homeBtn img { visibility: hidden; }   /* 날아온 방울이 이 자리에 앉음 */
+html.intro #homeBtn .hoil { transform: translateY(37px); }   /* 빈 종지로 기다리다가 날아온 방울이 담기면 채워짐 */
 @media (min-width: 720px) {
   /* 넓은 화면: 제목·검색 한 줄, 칩 두 줄 */
   .toprow { display: flex; align-items: flex-end; gap: 16px; }
@@ -320,10 +320,12 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .2px; line-he
 .searchrow { display: flex; gap: 8px; margin-top: 8px; }
 /* 처음 화면으로: 기름 방울 (2026-12-14, 헤더 로고 대신) */
 .homebtn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; transition: transform .25s cubic-bezier(.32,.72,0,1); }
-.homebtn img { width: 22px; height: 22px; display: block; }
+.homebtn svg { width: 31px; height: 17.4px; display: block; overflow: visible; color: var(--label); }
+.homebtn .hoil { transition: transform .5s cubic-bezier(.3,.35,.25,1); }
 .homebtn:active { transform: scale(.88); }
-.homebtn.drip img { animation: hdrip .5s cubic-bezier(.32,.72,0,1); }
-@keyframes hdrip { 40% { transform: translateY(3px) scaleY(.86) scaleX(1.08); } }
+.homebtn.drip .hoil { animation: hfill .6s cubic-bezier(.3,.35,.25,1); }   /* 누르면 비었다가 다시 참 */
+@keyframes hfill { from { transform: translateY(37px); } }
+@media (prefers-reduced-motion: reduce) { .homebtn .hoil { transition: none; animation: none !important; } }
 .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--fill); }
 .search svg { flex: none; opacity: .5; }
 .qtag { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 9px; border-radius: 999px; background: var(--fill); color: var(--label); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -1129,9 +1131,9 @@ window.SPLASH = (() => {
       run(oil, [[0, { transform: "none" }, OUT], [220, { transform: "translateY(5px)" }]]);   // 방울 하나만큼 줄어듦
       const q = logo.getBoundingClientRect(), x = q.left + q.width / 2 - 15, y = q.top + 66 - 27.6, home = $id("homeBtn"), r = home && !linked && home.getBoundingClientRect();   // y = 방울 바닥이 기름 위에 오는 자리
       const form = [[40, { opacity: 1, transform: T(x, y + 6, .5, .1) }, OUT], [330, { opacity: 1, transform: T(x, y - 46, .9, 1.1) }, "cubic-bezier(.6,0,.2,1)"]];   // 톡 튀어나옴
-      if (r && r.width) {   // 홈 버튼의 방울(22px) 자리로
-        const k = 22 / 30, X = r.left + r.width / 2 - 15, Y = r.top + r.height / 2 + 9.24 - 27.6;
-        form.push([720, { opacity: 1, transform: T(X, Y, k) }, OUT], [800, { opacity: 1, transform: T(X, Y, k * 1.14, k * .84) }, OUT], [950, { opacity: 1, transform: T(X, Y, k) }]);
+      if (r && r.width) {   // 홈 버튼의 빈 종지 위로 가서 쏙 담김
+        const k = .4, X = r.left + r.width / 2 - 15, Y = r.top + r.height / 2 - 27.6;
+        form.push([720, { opacity: 1, transform: T(X, Y - 11, k) }, "ease-in"], [840, { opacity: 1, transform: T(X, Y + 5, k * .9) }], [890, { opacity: 0, transform: T(X, Y + 6, k * .9, k * .4) }]);
       } else form.push([560, { opacity: 0, transform: T(x, y - 56, .9) }]);   // 링크로 가게·약속을 열었으면 홈 버튼이 가려져 있음
       const fly = run(drop, form); fly.onfinish = S.clean;
       fly.ready.catch(() => {}).then(() => setTimeout(() => S.hide(true), 330));   // 화면이 밀리면 같이 밀리게
@@ -1162,7 +1164,7 @@ window.SPLASH = (() => {
   </div>
   </div>
   <div class="searchrow">
-    <button class="homebtn" id="homeBtn" aria-label="처음 화면으로" title="처음 화면으로"><img src="drop.svg?v=1" alt=""></button>
+    <button class="homebtn" id="homeBtn" aria-label="처음 화면으로" title="처음 화면으로"><!--HOME--><svg viewBox="16 66 168 94" aria-hidden="true"><clipPath id="hin"><path d="M34 82C18 90 22 104 34 122C48 142 72 150 100 150C128 150 152 142 166 122C176 107 182 96 176 84Z"/></clipPath><g clip-path="url(#hin)"><path class="hoil" fill="#ffc83c" d="M0 111Q100 105 200 111V160H0Z"/></g><path d="M100 84C88 84 80 89 83 94C88 101 124 99 124 88C124 74 58 70 34 82C18 90 22 104 34 122C48 142 72 150 100 150C128 150 152 142 166 122C176 107 182 96 176 84" fill="none" stroke="currentColor" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></svg><!--/HOME--></button>
     <label class="search" id="searchBox">
       <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span class="qtag" id="qTag" role="button" aria-label="노포 찾기 끄기" hidden>노포 <i>✕</i></span>
