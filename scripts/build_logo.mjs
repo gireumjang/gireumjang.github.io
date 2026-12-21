@@ -26,11 +26,11 @@ const LINE='M100 84C88 84 80 89 83 94C88 101 124 99 124 88C124 74 58 70 34 82C18
 const IN='M34 82C18 90 22 104 34 122C48 142 72 150 100 150C128 150 152 142 166 122C176 107 182 96 176 84Z',OIL='#ffc83c';
 const line=(c,w,a='')=>`<path${a} d="${LINE}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const bowl=(c,w)=>`<clipPath id="in"><path d="${IN}"/></clipPath><path clip-path="url(#in)" fill="${OIL}" d="M0 111Q100 105 200 111V160H0Z"/>${line(c,w)}`;
-const name=c=>`<g transform="translate(37 188) scale(.334)">${word(1,c,0)}</g>`;
+const name=c=>`<g transform="translate(52.9 188) scale(.25)">${word(1,c,0)}</g>`;
 const icon=(size,w,r)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="${r}" fill="#000"/><g transform="translate(${size/2-99.5} ${size/2-112})">${bowl('#fff',w)}</g></svg>`;
 // 시작 화면: 200단위 → U배 px. 기름·방울은 HTML 층(transform 만 움직여서 앱이 바빠도 안 끊김)
 const U=.84,scale=d=>{let i=0;return d.replace(/-?[\d.]+/g,n=>((i++%2?+n-30:+n)*U).toFixed(1))};
-const splash=`<div id="spLogo"><div class="spoilbox" style="clip-path:path('${scale(IN)}')"><i id="spOil"></i></div><svg id="spFall" viewBox="0 0 100 100"><path fill="${OIL}" d="M50 6C58 24 80 38 80 62A30 30 0 0 1 20 62C20 38 42 24 50 6Z"/></svg><svg class="spbowl" viewBox="0 30 200 126">${line('#fff',7,' id="spLine" pathLength="1"')}</svg><svg id="spName" viewBox="37 186 126 46">${name('#fff')}</svg></div>`;
+const splash=`<div id="spLogo"><div class="spoilbox" style="clip-path:path('${scale(IN)}')"><i id="spOil"></i></div><svg id="spFall" viewBox="0 0 100 100"><path fill="${OIL}" d="M50 6C58 24 80 38 80 62A30 30 0 0 1 20 62C20 38 42 24 50 6Z"/></svg><svg class="spbowl" viewBox="0 30 200 126">${line('#fff',7,' id="spLine" pathLength="1"')}</svg><svg id="spName" viewBox="52 186 96 36">${name('#fff')}</svg></div>`;
 const f=path.join(APP,'index.html'),old=fs.readFileSync(f,'utf8'),re=/<!--LOGO-->[\s\S]*?<!--\/LOGO-->/,re2=/<!--HOME-->[\s\S]*?<!--\/HOME-->/;
 // 검색창 옆 홈 버튼의 채워진 종지 (선은 글자색을 따라가서 밝은 모드에선 검정)
 const home=`<svg viewBox="16 66 168 94" aria-hidden="true"><clipPath id="hin"><path d="${IN}"/></clipPath><g clip-path="url(#hin)"><path class="hoil" fill="${OIL}" d="M0 111Q100 105 200 111V160H0Z"/></g>${line('currentColor',10.5)}</svg>`;
@@ -50,5 +50,5 @@ const png=async(file,w,h,svg)=>{await cdp('Emulation.setDeviceMetricsOverride',{
 await png('favicon-32.png',32,32,fav);
 await png('apple-touch-icon.png',180,180,icon(214,8.5,0));   // 모서리는 아이폰이 깎음
 // 카톡 미리보기: 흰 바탕, 로고는 가운데 400px 안 (카톡이 정사각형으로 잘라도 보이게)
-await png('og.png',800,420,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420"><rect width="800" height="420" fill="#fff"/><g transform="translate(${400-99.5*1.65} ${210-152*1.65}) scale(1.65)">${bowl('#111',7)}${name('#111')}</g></svg>`);
+await png('og.png',800,420,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420"><rect width="800" height="420" fill="#fff"/><g transform="translate(${400-99.5*1.65} ${210-147*1.65}) scale(1.65)">${bowl('#111',7)}${name('#111')}</g></svg>`);
 ws.close();ps.kill();process.exit();
