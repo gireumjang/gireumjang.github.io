@@ -14,5 +14,10 @@ window.SINCE = Object.assign({
 "y": "2010",
 "note": "인허가 기준",
 "lic": "2010-02-18"
+},
+"15001120": {
+"y": "1972",
+"src": "https://blog.naver.com/120seoulcall/224039271860",
+"blog": 7
 }
 }, window.SINCE || {});
