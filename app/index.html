@@ -292,7 +292,7 @@ header { flex: none; position: relative; z-index: 5;
   /* 넓은 화면: 제목·검색 한 줄, 칩 두 줄 */
   .toprow { display: flex; align-items: flex-end; gap: 16px; }
   .toprow .titlewrap { flex: none; min-width: 200px; }
-  .toprow .searchrow { flex: 1; max-width: 760px; margin: 0; }   /* 내 위치·내 주변까지 들어가서 560→760 */
+  .toprow .searchrow { flex: 1; max-width: 960px; margin: 0; }   /* 로그인하면 버튼이 넷이라 760→960 */
 }
 .crumb { flex: none; font-size: 15px; color: var(--pin); font-weight: 600; height: 30px; max-width: 0; padding: 0; margin-right: 0; overflow: hidden; white-space: nowrap;
   border-radius: 999px; background: var(--fill); display: inline-flex; align-items: center; gap: 2px;
@@ -526,6 +526,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
     background: var(--chipglass); box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); transition: transform .2s; }
   .topnear button:active { transform: scale(.95); }
   .topnear svg { width: 18px; height: 18px; color: var(--pin); }
+  .toprow .searchrow { min-width: 0; } .toprow .search { min-width: 170px; }
+  .searchrow.wrap { flex-wrap: wrap; }
+  .searchrow.tight .topnear button { font-size: 0; gap: 0; padding: 0 11px; }   /* 검색하면 목록 칸이 넓어져 자리가 모자람 → 아이콘만 (fitTop, 2026-12-21) */
+  .searchrow.tight .topnear .qnum { margin-left: 6px; }
   .topnear button.on { background: var(--pin); color: var(--on-pin); box-shadow: none; } .topnear button.on svg { color: var(--on-pin); }
 }
 .qact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
@@ -3566,7 +3570,15 @@ function quickAct(e) {
 function renderTopAct() {
   const qa = quickActs(true);
   $("#topNear").innerHTML = [qa.near, ...qa.tools].join("");
+  for (const b of $("#topNear").children) b.title = b.childNodes[1].textContent;
+  fitTop();
 }
+// 넓은 화면 맨 위 줄: 글자째 재 보고 넘치면 바로가기를 아이콘만, 그래도 넘치면 다음 줄로
+function fitTop() {
+  const r = $(".searchrow"), over = () => r.scrollWidth > r.clientWidth + 1; r.classList.remove("tight", "wrap");
+  if (over()) { r.classList.add("tight"); if (over()) r.classList.add("wrap"); }
+}
+new ResizeObserver(fitTop).observe($(".searchrow"));
 $("#topNear").addEventListener("click", (e) => {
   if (quickAct(e)) return;
   if (!e.target.closest('[data-act="near"]')) return;
