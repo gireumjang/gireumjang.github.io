@@ -2277,10 +2277,11 @@ function drawOld() {
 }
 // 네이버에서 상세보기 (저장 안 한 노포만 허용한 예외, 사용자 결정 2026-12-17)
 // 2026-12-18: verify_oldshops.py 로 네이버 가게 번호(nid)를 찾은 곳은 그 가게 화면을 바로 엶. '이름 동'으로 검색하면 목록만 뜨거나 엉뚱한 가게가 나왔음
-// 번호가 아직 없으면 이름만으로, 지도를 그 가게 자리에 맞춰 검색 (동 이름을 붙이면 오히려 검색이 빗나감)
+// 번호가 아직 없으면 주소로 검색 → 그 건물과 '이 주소의 장소'가 뜸 (이름으로 찾으면 네이버가 위치를 무시해 전국의 같은 상호가 쭉 나왔음, 2026-12-21)
+const oldAddrQ = (o) => o.addr ? `${o.sido} ${o.addr.split(",")[0].trim()}` : o.name;
 function openNaverSearch(o) {
   if (o.nid) return window.open(IS_MOBILE ? `https://m.place.naver.com/place/${o.nid}/home` : `https://map.naver.com/p/entry/place/${o.nid}`, "_blank");
-  const q = encodeURIComponent(o.name);
+  const q = encodeURIComponent(oldAddrQ(o));
   const app = `nmap://search?query=${q}&appname=gireumjang.github.io`, web = `https://map.naver.com/p/search/${q}?c=${o.lng},${o.lat},17,0,0,0,dh`;
   if (IS_MOBILE) { location.href = app; setTimeout(() => { if (!document.hidden) window.open(web, "_blank"); }, 1600); }
   else window.open(web, "_blank");
