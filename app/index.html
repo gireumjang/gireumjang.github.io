@@ -2374,8 +2374,15 @@ async function oldPhotos(o) {
   let docs = oldPicCache[q];
   if (!docs) {
     try {
-      const r = await fetch(`https://dapi.kakao.com/v2/search/image?size=6&query=${encodeURIComponent(q)}`, { headers: { Authorization: `KakaoAK ${CFG.kakaoRestKey}` } });
-      docs = oldPicCache[q] = r.ok ? (await r.json()).documents || [] : [];
+      // 30장 받아서 작은 그림(아이콘·빈 그림, 긴 쪽 300px 안 됨)·같은 사진을 빼고 20장까지 (판별은 안 함, 호출은 그대로 1번)
+      const r = await fetch(`https://dapi.kakao.com/v2/search/image?size=30&query=${encodeURIComponent(q)}`, { headers: { Authorization: `KakaoAK ${CFG.kakaoRestKey}` } });
+      const seen = new Set();
+      docs = oldPicCache[q] = (r.ok ? (await r.json()).documents || [] : []).filter((d) => {
+        if (Math.max(d.width, d.height) < 300 || Math.min(d.width, d.height) < 150) return false;
+        const k = d.image_url.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
+        if (seen.has(k) || seen.has(d.thumbnail_url)) return false;
+        seen.add(k); seen.add(d.thumbnail_url); return true;
+      }).slice(0, 20);
     } catch { docs = []; }
   }
   if (oldSel !== o || !docs.length) return;
