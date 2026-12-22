@@ -1,6 +1,6 @@
 """노포(인허가 2000년 전) 네이버 확인 (2026-12-18).
 
-app/old/{시도}.json 의 가게마다 네이버 통합검색 '이름 동' 1번 → 결과 속 가게(이름·도로명·번호)를 모아
+app/old/{시도}.json 의 가게마다 네이버 통합검색 '이름 동' 1번(못 찾으면 '이름 시 구' 한 번 더, wide_q) → 결과 속 가게(이름·도로명·번호)를 모아
   data/old_naver/{시도}.jsonl 에 한 줄씩 (이어 하기 됨, 저장소에 안 올림).
 판정 (build_oldshops.py 가 씀)
   ok      도로명(길+건물번호)이 같은 네이버 가게가 있고 이름도 같음(띄어쓰기·'본점'·지점 꼬리 무시, 한쪽이 다른 쪽을 품으면 같음)
@@ -115,6 +115,19 @@ def judge(row, found):
     return ("near", near) if near else ("none", None)   # near: 이름은 같은데 도로명이 다름 (이전·주소 표기 차이) → 판정은 build 에서
 
 
+METRO = {"seoul": "서울", "busan": "부산", "daegu": "대구", "incheon": "인천", "gwangju": "광주",
+         "daejeon": "대전", "ulsan": "울산", "sejong": "세종"}
+
+
+def wide_q(sido, row):
+    """두 번째 검색어 '이름 시 구' (2026-12-22): '이름 동'으로는 네이버가 가게를 못 잇는 일이 많았음
+    (대전·경북 시험 none 10곳 중 6곳이 '대전 대덕구'·'경산'으로 찾아짐). 처음부터 동이 없었으면 None"""
+    if not row["dong"]:
+        return None
+    area = f"{METRO[sido]} {row['gu']}".strip() if sido in METRO else row["gu"]
+    return f"{row['name']} {area}"
+
+
 def verdicts(sido):
     f = OUT / f"{sido}.jsonl"
     out = {}
@@ -170,7 +183,12 @@ def main():
     done = set()
     if f.exists():
         for line in f.read_text(encoding="utf-8").splitlines():
-            done.add(json.loads(line)["key"])
+            o2 = json.loads(line)
+            # none·near 인데 두 번째 검색어(wide_q)를 안 써 본 줄은 다시 함 (2026-12-22 이전 결과)
+            if o2["v"] in ("ok", "renamed") or o2.get("q") == 2:
+                done.add(o2["key"])
+            else:
+                done.discard(o2["key"])
     todo = [r for r in rows if f"{r['name']}|{r['addr']}" not in done]
     if "--left" in sys.argv:   # 남은 곳 수만 (GitHub 서버가 '다 했나' 볼 때)
         return print(len(todo))
@@ -191,8 +209,23 @@ def main():
                 time.sleep(1800)
             found = places(html)
             v, p = judge(r, found)
+            q2 = wide_q(sido, r) if v in ("none", "near") else None
+            if q2:
+                time.sleep(random.uniform(4, 7))
+                h2 = fetch(q2)
+                if h2 is None or blocked(h2):
+                    if quit_on_block:
+                        print(f"  {time.strftime('%H:%M')} 막힘 — 끝냄 ({n - 1}곳 했음) {stat}", flush=True); return 3
+                else:
+                    f2 = places(h2)
+                    v2, p2 = judge(r, f2)
+                    if v2 in ("ok", "renamed") or (v2 == "near" and v == "none"):
+                        v, p, found = v2, p2, f2
             stat[v] = stat.get(v, 0) + 1
-            w.write(json.dumps({"key": f"{r['name']}|{r['addr']}", "v": v, "p": p, "n": len(found)}, ensure_ascii=False) + "\n"); w.flush()
+            rec = {"key": f"{r['name']}|{r['addr']}", "v": v, "p": p, "n": len(found)}
+            if v in ("none", "near"):
+                rec["q"] = 2   # 두 번째 검색어까지 써 봄 (또는 쓸 게 없음)
+            w.write(json.dumps(rec, ensure_ascii=False) + "\n"); w.flush()
             if limit or n % 50 == 0:
                 print(f"  {n} {r['name']} ({r['dong']}, {r['year']}) → {v} {p and p['name'] or ''} {stat if n % 50 == 0 else ''}", flush=True)
             if max_min and time.time() - t_start > max_min * 60:
