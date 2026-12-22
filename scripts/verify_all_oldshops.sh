@@ -4,7 +4,12 @@
 # 서울은 12-22에 예전 검색어로 끝나 반영됨 → 맨 끝에 못 찾은 곳만 새 검색어로 다시(반영 전 전체 목록을 잠깐 되살려서).
 # 실행: sh scripts/verify_all_oldshops.sh   (끊겨도 다시 실행하면 이어서. 진행은 data/old_naver/{시도}.log)
 cd "$(dirname "$0")/.." || exit 1
-for s in sejong gwangju jeju ulsan daejeon incheon daegu jeonbuk chungbuk jeonnam chungnam gangwon busan gyeongbuk gyeongnam gyeonggi seoul; do
+# 집·회사 두 PC가 반대쪽 끝부터 (12-22, 주소가 달라 네이버가 따로 셈 → 약 2배): 회사(기본) = 작은 시·도부터, 집(home) = 큰 시·도부터 + 끝에 서울.
+# 시·도마다 시작 전에 pull → 다른 PC가 이미 반영한 시·도는 --left 0 이라 건너뜀. 시·도가 끝나면 결과 jsonl 을 hanjeom-data(data/)에 push.
+if [ "$1" = home ]; then ORDER="gyeonggi gyeongnam gyeongbuk busan gangwon chungnam jeonnam chungbuk jeonbuk daegu incheon daejeon ulsan jeju gwangju sejong seoul"
+else ORDER="sejong gwangju jeju ulsan daejeon incheon daegu jeonbuk chungbuk jeonnam chungnam gangwon busan gyeongbuk gyeongnam gyeonggi"; fi
+for s in $ORDER; do
+  git pull -q --rebase --autostash origin main; (cd data && git pull -q --rebase --autostash) 2>/dev/null
   if [ "$s" = seoul ] && [ ! -e data/old_naver/seoul.retried ]; then
     git show 23fd964:app/old/seoul.json > app/old/seoul.json || exit 1   # 확인 전 전체 5,740곳
   elif [ "$(python -I -X utf8 scripts/verify_oldshops.py "$s" --left)" = "0" ]; then
@@ -13,8 +18,9 @@ for s in sejong gwangju jeju ulsan daejeon incheon daegu jeonbuk chungbuk jeonna
   python -I -X utf8 scripts/verify_oldshops.py "$s" >> "data/old_naver/$s.log" 2>&1 || { echo "$s 실패"; exit 1; }
   python -I -X utf8 scripts/verify_oldshops.py "$s" --apply || { echo "$s 반영 실패"; exit 1; }
   [ "$s" = seoul ] && touch data/old_naver/seoul.retried
+  (cd data && git add "old_naver/$s.jsonl" && git commit -q -m "노포 확인 결과: $s" && git push -q) 2>/dev/null
   git commit -q -m "노포 네이버 확인 반영: $s (상호 바뀐 곳·네이버에 없는 곳 빼고 가게 번호)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "app/old/$s.json" app/old/index.json
   # 그사이 폰 동기화가 올린 커밋이 있으면 그 위에 얹음
   git push -q origin main || { git pull -q --rebase --autostash && git push -q origin main; } || { echo "$s push 실패"; exit 1; }
 done
-echo "전국 끝"
+touch data/old_naver/ALLDONE; echo "전국 끝"
