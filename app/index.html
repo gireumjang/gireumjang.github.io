@@ -2608,6 +2608,25 @@ async function loadGrades() {
   refresh(); if (state.selected) renderDetail(state.selected);
   migrateVisits();
 }
+// ---------- 인스타에 올린 가게 (2026-12-22): insta 표 — 누구나 읽고, 로그인한 나만 켜고 끔 ----------
+let insta = store.get("insta") || {};   // place_id → 'YYYY-MM-DD'
+async function loadInsta() {
+  if (!sb) return;
+  const { data, error } = await sb.from("insta").select("place_id,posted_on");
+  if (error || !data) return;   // 표가 아직 없으면 조용히 (supabase/insta.sql)
+  insta = Object.fromEntries(data.map((r) => [r.place_id, r.posted_on])); store.set("insta", insta);
+  renderList(); if (state.selected) renderDetail(state.selected);
+}
+async function toggleInsta(p) {
+  if (!cloudUser || !p) return;
+  const on = !insta[p.id], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const { error } = on ? await sb.from("insta").upsert({ place_id: p.id, posted_on: today }) : await sb.from("insta").delete().eq("place_id", p.id);
+  if (error) return toast("저장 못 했어요 · supabase/insta.sql 실행했는지 확인");
+  if (on) insta[p.id] = today; else delete insta[p.id];
+  store.set("insta", insta); renderList(); renderDetail(p);
+  toast(on ? "인스타에 올린 가게에 넣었어요" : "인스타에 올린 가게에서 뺐어요");
+}
+const instaList = () => places.filter((p) => insta[p.id] && !isNV(p)).sort((a, b) => (insta[b.id] > insta[a.id] ? 1 : insta[b.id] < insta[a.id] ? -1 : 0));
 // ---------- 내 한마디: says 테이블 — 누구나 읽고, 로그인한 나만 씀 ----------
 async function loadSays() {
   if (!sb) return;
@@ -3435,6 +3454,14 @@ const pickCard = (p) => {
     <span class="pksay">${esc(says[p.id].say)}</span>
     <span class="pkarea">${esc(p.area || p.region || "")}</span></button>`;
 };
+const instaCard = (p) => {   // 인스타에 올린 가게: 픽 카드와 같은 모양, 한마디가 없으면 업종
+  const ph = photoNames(p)[0], say = says[p.id] && says[p.id].say;
+  return `<button class="row pick" data-id="${esc(p.id)}">
+    <span class="pkph">${ph ? `<img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false">` : `<i>${esc(p.name.replace(/\s+/g, "").slice(0, 2))}</i>`}</span>
+    <span class="pkname"><span>${esc(p.name)}</span>${gradeBadge(gradeOf(p))}</span>
+    <span class="pksay">${esc(say || p.kind || "")}</span>
+    <span class="pkarea">${esc(p.area || p.region || "")}</span></button>`;
+};
 const thumbHTML = (p) => {
   const ph = photoNames(p)[0];
   return ph ? `<span class="rthumb"><img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false"></span>` : "";
@@ -3568,6 +3595,10 @@ function renderList() {
     // 바로가기 (폰 = 목록 위 두 칸 격자. 넓은 화면은 CSS로 숨기고 헤더 맨 위 줄 renderTopAct)
     const qa = quickActs();
     h += `<div class="qact">${[qa.near, ...qa.tools].join("")}</div>`;
+  }
+  if (homeView && !state.food) {   // 인스타에 올린 가게 (2026-12-22): 첫 화면 맨 위, 최근 올린 순
+    const ig = instaList();
+    if (ig.length) h += `<div class="ghead">인스타에 올린 가게</div><div class="pickstrip">${ig.slice(0, 12).map(instaCard).join("")}</div>`;
   }
   if (!state.q && !state.old && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
@@ -3801,6 +3832,7 @@ function renderDetail(p) {
     ${cloudUser ? `<div class="visitbox">
       <div class="graderow"><span>내 등급<small>${gradeOf(p) ? "다시 누르면 지워져요" : "친구에게도 보여요"}</small></span><div class="gpick">${GRADES.map((g) => `<button class="gbtn ${gradeOf(p) === g ? "on g" + g : ""}" data-grade="${g}" aria-label="${gradeName(g)}">${gradeMark(g)}</button>`).join("")}</div></div>
       <button class="nvbtn" data-grade="N">${isNV(p) ? "‘안 가 봄’ 표시 지우기" : "아직 안 가 본 곳이에요 · 친구에겐 안 보이게"}</button>
+      <button class="nvbtn" data-insta>${insta[p.id] ? `인스타에 올린 가게에서 빼기 · ${insta[p.id]}` : "인스타에 올렸어요 · 첫 화면 맨 위에"}</button>
       <input class="sayin" id="sayIn" maxlength="120" placeholder="${grades[p.id] === "X" ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
       <input class="sayin" id="dishIn" maxlength="40" placeholder="꼭 시킬 메뉴 (친구에게도 보여요)" value="${esc((says[p.id] || {}).dish || "")}">
       <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
@@ -3845,6 +3877,7 @@ $("#pDetail").addEventListener("input", (e) => {
 $("#pDetail").addEventListener("click", async (e) => {
   const gb = e.target.closest("[data-grade]");
   if (gb && state.selected) return setGrade(state.selected, gb.dataset.grade);
+  if (e.target.closest("[data-insta]")) return toggleInsta(state.selected);
   const rb = e.target.closest("[data-route]");
   if (rb && state.selected) return openRoute(rb.dataset.route, state.selected);
   const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -4818,6 +4851,7 @@ refresh(); layout();
 syncPoll();
 loadGrades();
 loadSays();
+loadInsta();
 hit("open", /^#p=/.test(location.hash) ? "share" : /^#v=/.test(location.hash) ? "vote" : /^#m=/.test(location.hash) ? "plan" : "");
 hit("from", visitFrom());
 // 투표 링크(#v=…)로 들어왔으면 투표 화면부터

@@ -14,6 +14,7 @@ let id = 0; const pend = {};
 ws.onmessage = (e) => { const m = JSON.parse(e.data); if (pend[m.id]) { pend[m.id](m.result); delete pend[m.id]; } };
 const send = (method, params = {}) => new Promise((r) => { pend[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
 await send("Emulation.setDeviceMetricsOverride", { width: +w, height: +h, deviceScaleFactor: 2, mobile: +w < 720 });
+if (process.env.PRE) { await send("Page.enable"); await send("Page.addScriptToEvaluateOnNewDocument", { source: process.env.PRE }); }   // PRE=JS: 페이지 코드보다 먼저 (예: localStorage 채우기)
 await send("Page.navigate", { url }); await sleep(+process.env.WAIT || 6000);   // WAIT=ms 로 바꿀 수 있음
 if (js) { const r = await send("Runtime.evaluate", { expression: js, awaitPromise: true, returnByValue: true }); console.log(JSON.stringify(r.result.value ?? r.exceptionDetails ?? r.result)); await sleep(1200); }
 const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(out, Buffer.from(s.data, "base64"));
