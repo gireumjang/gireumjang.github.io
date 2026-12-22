@@ -2571,7 +2571,9 @@ async function cloudPull() {
 if (sb) sb.auth.onAuthStateChange((ev, session) => {
   cloudUser = session ? session.user : null;
   showAuthState();
-  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadStats, 0); setTimeout(loadMyVotes, 0); }
+  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadStats, 0); setTimeout(loadMyVotes, 0);
+    const ym = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);   // 매달 첫 로그인 때 사용량 확인 알림 (2026-12-22, 무료 등급은 사용량을 앱에서 못 읽음)
+    if (store.get("usageAsked") !== ym) { store.set("usageAsked", ym); setTimeout(() => toast("이번 달 Supabase 사용량 한 번 봐 주세요 · 👀 화면 맨 아래"), 2500); } }
 });
 // ---------- 방문자 수 (supabase/visits.sql): 기기마다 아무 뜻 없는 번호로 하루 1번. 숫자는 로그인한 나만 봄 ----------
 const DEVICE = (() => {
@@ -2626,7 +2628,8 @@ function statHTML() {
     ${(stat.from || []).length ? `<div class="stathead">최근 30일 어디서 들어왔나</div><ol class="stattop">${stat.from.map((x) => `<li><span>${esc(FROM_NAME[x.s] || x.s)}</span><span>${x.n}명</span></li>`).join("")}</ol>` : ""}
     <p class="statnote" style="margin-top:10px">최근 30일 링크로 들어옴: 가게 공유 ${stat.share}번 · 약속 ${stat.vote}번</p>
     ${top.length ? `<div class="stathead">최근 30일 많이 열어 본 가게</div><ol class="stattop">${top.map((x) => `<li><span>${esc(x.p.name)}</span><span>${x.n}번</span></li>`).join("")}</ol>` : ""}
-    <p class="statnote" style="margin-top:10px">기기마다 하루 1명으로 세요. 나도 포함돼요.</p>`;
+    <p class="statnote" style="margin-top:10px">기기마다 하루 1명으로 세요. 나도 포함돼요.</p>
+    <a class="nvbtn" href="https://supabase.com/dashboard/project/oenmrkgudxjdenegjibj/usage" target="_blank" rel="noopener">Supabase 사용량 보기 · 무료: 사진 내보내기 한 달 5GB·DB 500MB</a>`;
 }
 // ---------- 내 등급: grades 테이블 (supabase/grades.sql) — 누구나 읽고, 로그인한 나만 씀 ----------
 let gradesLoaded = false;
