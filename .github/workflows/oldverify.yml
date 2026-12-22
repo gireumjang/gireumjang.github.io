@@ -1,0 +1,101 @@
+# 노포 네이버 확인을 GitHub 서버에서 시·도마다 동시에 (2026-12-22)
+# 한 PC에서 하면 네이버가 1,000곳쯤마다 막아 30분씩 쉼 → 전국 4일. 여기선 시·도마다 다른 서버(다른 주소)라
+# 막히면 그 작업만 끝내고(--exit-on-block) 한 시간 뒤 새 서버로 이어 함. 결과 jsonl 은 oldverify 가지에 쌓임.
+# 시·도가 다 끝나면 apply 작업이 app/old/{시도}.json 에 반영 → main push → pages 배포를 직접 부름
+# (GITHUB_TOKEN 으로 한 push 는 다른 워크플로를 안 깨우므로). 서울은 PC(data/old_naver)에서 함.
+name: oldverify
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "이 시·도만 (쉼표, 비우면 전부)"
+        required: false
+        default: ""
+      limit:
+        description: "시험: 시·도마다 이만큼만"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: oldverify
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        sido: [gyeonggi, gyeongnam, gyeongbuk, busan, gangwon, chungnam, jeonnam, chungbuk, jeonbuk, daegu, incheon, daejeon, ulsan, jeju, gwangju, sejong]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: oldverify
+          path: ov
+      - name: 확인
+        id: run
+        env:
+          S: ${{ matrix.sido }}
+          ONLY: ${{ inputs.only }}
+          LIMIT: ${{ inputs.limit }}
+          OLD_NAVER_DIR: ov/old_naver
+        run: |
+          if [ -n "$ONLY" ] && ! echo ",$ONLY," | grep -q ",$S,"; then echo "건너뜀"; exit 0; fi
+          left=$(python3 -X utf8 scripts/verify_oldshops.py "$S" --left)
+          echo "남은 곳: $left"
+          [ "$left" = "0" ] && exit 0
+          set +e
+          python3 -X utf8 scripts/verify_oldshops.py "$S" --exit-on-block --max-min 50 ${LIMIT:+--limit $LIMIT}
+          c=$?
+          set -e
+          [ $c -eq 0 ] || [ $c -eq 3 ] || exit $c
+      - name: 결과 올리기
+        if: always()
+        env:
+          S: ${{ matrix.sido }}
+        run: |
+          cd ov
+          [ -f "old_naver/$S.jsonl" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "old_naver/$S.jsonl"
+          git diff --cached --quiet && exit 0
+          git commit -qm "노포 확인: $S $(wc -l < old_naver/$S.jsonl)곳"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin oldverify && git push -q origin HEAD:oldverify && exit 0; sleep $((RANDOM % 20 + 5)); done
+          exit 1
+  apply:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: oldverify
+          path: ov
+      - name: 끝난 시·도 반영
+        env:
+          OLD_NAVER_DIR: ov/old_naver
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          done_list=""
+          for S in gyeonggi gyeongnam gyeongbuk busan gangwon chungnam jeonnam chungbuk jeonbuk daegu incheon daejeon ulsan jeju gwangju sejong; do
+            [ -f "ov/old_naver/$S.jsonl" ] || continue
+            [ "$(python3 -X utf8 scripts/verify_oldshops.py "$S" --left)" = "0" ] || continue
+            checked=$(python3 -c "import json,sys;print(json.load(open('app/old/index.json',encoding='utf-8'))['files'][sys.argv[1]].get('checked',False))" "$S")
+            [ "$checked" = "True" ] && continue
+            python3 -X utf8 scripts/verify_oldshops.py "$S" --apply
+            done_list="$done_list $S"
+          done
+          [ -z "$done_list" ] && { echo "반영할 시·도 없음"; exit 0; }
+          git add app/old
+          git commit -qm "노포 네이버 확인 반영:$done_list (GitHub 서버)"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
+          gh workflow run pages.yml --ref main

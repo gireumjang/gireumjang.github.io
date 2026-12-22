@@ -13,9 +13,16 @@ app/old/{시도}.json 의 가게마다 네이버 통합검색 '이름 동' 1번 
 
 실행: python3 scripts/verify_oldshops.py seoul [--limit 20]   (확인만)
       python3 scripts/verify_oldshops.py seoul --apply          (app/old/seoul.json 에 반영 — build_oldshops.py 도 끝에 같이 함)
+GitHub 서버용 (2026-12-22, .github/workflows/oldverify.yml — 시·도마다 동시에, 막히면 끝내고 한 시간 뒤 새 서버로):
+      OLD_NAVER_DIR=폴더   결과 jsonl 을 그 폴더에 (기본 data/old_naver)
+      --exit-on-block      막히면 30분 쉬지 않고 바로 끝냄 (종료 코드 3)
+      --max-min N          N분 지나면 끝냄 (Actions 한 번 실행 시간을 짧게)
+      --left               남은 곳 수만 출력
+이 PC: data/old_naver/CLOUD 파일이 있으면 서울 밖 시·도는 GitHub 서버가 맡으므로 여기선 안 함(종료 코드 1 → verify_all_oldshops.sh 가 멈춤).
 반영: 확인한 가게 중 ok 만 남기고 줄 끝에 네이버 가게 번호(nid)를 붙임. 아직 확인 안 한 가게는 그대로(nid 빈칸).
 """
 import hashlib
+import os
 import json
 import pathlib
 import random
@@ -27,7 +34,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OLD = ROOT / "app" / "old"
-OUT = ROOT / "data" / "old_naver"
+OUT = pathlib.Path(os.environ["OLD_NAVER_DIR"]) if os.environ.get("OLD_NAVER_DIR") else ROOT / "data" / "old_naver"
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
       "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 MARK = "__APOLLO_STATE__ = "
@@ -144,6 +151,8 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     sido = sys.argv[1]
+    if sido != "seoul" and not os.environ.get("GITHUB_ACTIONS") and (ROOT / "data" / "old_naver" / "CLOUD").exists():
+        print(f"{sido}: GitHub 서버가 맡음 (data/old_naver/CLOUD) — 여기선 안 함"); return 1
     if "--apply" in sys.argv:
         f = OLD / f"{sido}.json"; o = json.loads(f.read_text(encoding="utf-8"))
         o["rows"], drop = apply(sido, o["rows"])
@@ -152,6 +161,8 @@ def main():
         stamp()
         return print(f"{sido}: {len(o['rows']):,}곳 남김 (네이버 확인 {sum(1 for r in o['rows'] if r[9]):,}) · 뺀 것 {drop}")
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else 0
+    max_min = float(sys.argv[sys.argv.index("--max-min") + 1]) if "--max-min" in sys.argv else 0
+    quit_on_block, t_start = "--exit-on-block" in sys.argv, time.time()
     o = json.loads((OLD / f"{sido}.json").read_text(encoding="utf-8"))
     rows = [dict(zip(o["meta"]["cols"], r)) for r in o["rows"]]
     OUT.mkdir(parents=True, exist_ok=True)
@@ -161,6 +172,8 @@ def main():
         for line in f.read_text(encoding="utf-8").splitlines():
             done.add(json.loads(line)["key"])
     todo = [r for r in rows if f"{r['name']}|{r['addr']}" not in done]
+    if "--left" in sys.argv:   # 남은 곳 수만 (GitHub 서버가 '다 했나' 볼 때)
+        return print(len(todo))
     if limit:
         random.seed(7)
         todo = random.sample(todo, min(limit, len(todo)))
@@ -172,6 +185,8 @@ def main():
                 html = fetch(f"{r['name']} {r['dong'] or r['gu']}")
                 if html is not None and not blocked(html):
                     break
+                if quit_on_block:
+                    print(f"  {time.strftime('%H:%M')} 막힘 — 끝냄 ({n - 1}곳 했음) {stat}", flush=True); return 3
                 print(f"  {time.strftime('%H:%M')} 막힘·실패 — 30분 쉼 ({n - 1}곳 했음)", flush=True)
                 time.sleep(1800)
             found = places(html)
@@ -180,6 +195,8 @@ def main():
             w.write(json.dumps({"key": f"{r['name']}|{r['addr']}", "v": v, "p": p, "n": len(found)}, ensure_ascii=False) + "\n"); w.flush()
             if limit or n % 50 == 0:
                 print(f"  {n} {r['name']} ({r['dong']}, {r['year']}) → {v} {p and p['name'] or ''} {stat if n % 50 == 0 else ''}", flush=True)
+            if max_min and time.time() - t_start > max_min * 60:
+                print(f"  시간 다 됨 — 끝냄 ({n}곳 했음) {stat}", flush=True); return 0
             time.sleep(random.uniform(4, 7))
     print(stat)
 
