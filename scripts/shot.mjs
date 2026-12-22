@@ -1,9 +1,11 @@
 // 화면 확인용: node scripts/shot.mjs <url> <out.png> <폭> <높이> [JS]
 // JS 결과는 JSON으로 출력. 시작 화면을 기다리려고 6초 쉼. Windows 크롬 경로 기준.
 import { spawn } from "child_process"; import fs from "fs"; import os from "os";
+// 프로필은 매번 새로 (서비스 워커가 옛 페이지를 내줌). KEEP=1 이면 이어 씀 (다시 방문 시험용)
+const prof = `${os.tmpdir()}/hanjeom-shot`; if (!process.env.KEEP) fs.rmSync(prof, { recursive: true, force: true });
 const [url, out, w, h, js] = process.argv.slice(2);
 const CH = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const ch = spawn(CH, ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${os.tmpdir()}/hanjeom-shot`, `--window-size=${w},${h}`, "about:blank"]);
+const ch = spawn(CH, ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${prof}`, `--window-size=${w},${h}`, "about:blank"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(1500);
 const t = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((x) => x.type === "page");

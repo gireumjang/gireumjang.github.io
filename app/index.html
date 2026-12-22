@@ -3446,7 +3446,7 @@ const rowHTML = (p) => {
       <div class="rtags">${openTag(p)}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain && !originOf(p) ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
       ${searchHit(p)}
     </span>
-    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
+    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate && cloudUser ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
   </button>`;
 };
 let nearOn = false;   // '내 주변 갈 만한 곳'을 눌렀을 때만 위에 근처 카드 (처음 화면 버튼으로 끔, 2026-12-14)
@@ -3783,7 +3783,7 @@ function renderDetail(p) {
   $("#pDetail").innerHTML = `
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
     ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
-    <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
+    <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating && cloudUser ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">${sinceHTML(sinceOf(p).y)}${sinceOf(p).note ? `<span> · ${esc(sinceOf(p).note)}</span>` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] && (says[p.id].say || says[p.id].dish) ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.short}</b><span>${esc(o.text)}</span></div>` : ""; })()}
@@ -3800,7 +3800,7 @@ function renderDetail(p) {
     ${tr ? `<div class="transit" id="transitBox"><span style="font-size:24px">${tr.how === "걸어서" ? "🚶" : tr.how === "기차·버스" ? "🚄" : "🚇"}</span><div><div class="big">약 ${fmtMin(tr.min)}</div><small>${esc(state.me.label)}에서 ${tr.how} · ${tr.km.toFixed(1)}km · 거리로 낸 대략값</small></div></div>`
           : `<div class="transit ask"><span style="font-size:22px">🚇</span><div style="flex:1"><small>내 위치를 정하면 대중교통 시간이 나와요</small></div><button id="askLoc">위치 설정</button></div>`}
     ${""/* 제철 메뉴 상자(.seasonhero)는 뺌 (2026-12-14): 위 부제에 메뉴가 이미 있어서, 한마디가 바로 보이게 */}
-    ${(() => { const rm = (p.reviewMenus || []).filter((m) => !Drink.isDrink(m.name)); return rm.length ? `
+    ${(() => { const rm = cloudUser ? (p.reviewMenus || []).filter((m) => !Drink.isDrink(m.name)) : []; return rm.length ? `
     <div class="ghead">👍 후기에 많이 나온 음식 · 언급 수</div>
     <div class="group bars">${(() => { const max = rm[0].count || 1; return rm.map((m, i) => `
       <div class="bar"><span class="bn">${i === 0 ? "🥇 " : ""}${esc(m.name)}</span><span class="bt"><i style="--w:${Math.max(6, (m.count / max) * 100).toFixed(0)}%;--d:${i * 60}ms"></i></span><span class="bc">${m.count}</span></div>`).join(""); })()}
