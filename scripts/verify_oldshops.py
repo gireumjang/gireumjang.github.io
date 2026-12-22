@@ -134,7 +134,9 @@ def stamp():
     f = OLD / "index.json"; o = json.loads(f.read_text(encoding="utf-8"))
     for name, e in o["files"].items():
         raw = (OLD / f"{name}.json").read_bytes().replace(b"\r\n", b"\n")
-        e["v"] = hashlib.md5(raw).hexdigest()[:8]; e["n"] = len(json.loads(raw)["rows"])
+        rows = json.loads(raw)["rows"]
+        e["v"] = hashlib.md5(raw).hexdigest()[:8]; e["n"] = len(rows)
+        e["checked"] = bool(rows) and all(len(r) > 9 and r[9] for r in rows)   # 네이버 확인이 끝난 시·도만 앱에서 엶 (2026-12-22)
     f.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
 
 

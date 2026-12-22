@@ -2242,6 +2242,8 @@ function oldNeed() {
   }
   return [...need];
 }
+const oldOpen = (f) => !!OLDIDX && !!OLDIDX.files[f] && OLDIDX.files[f].checked === true;   // 네이버 확인 끝난 시·도만 (2026-12-22 공개 준비)
+const oldWait = () => oldNeed().filter((f) => !oldOpen(f)).map((f) => OLDIDX.files[f].sido);   // 찾는 동네가 든 시·도 중 아직 확인 중인 곳
 function loadOld() {
   if (!OLDIDX) {
     if (oldIdxLoading) return;
@@ -2250,7 +2252,7 @@ function loadOld() {
       .then(([j, d]) => { OLDIDX = j; OLDDONGS = d; oldIdxLoading = false; refresh(); }).catch(() => { oldIdxLoading = false; });
     return;
   }
-  for (const f of oldNeed()) {
+  for (const f of oldNeed().filter(oldOpen)) {
     if (oldFiles[f]) continue;
     oldFiles[f] = "loading";
     const sido = OLDIDX.files[f].sido;
@@ -2260,7 +2262,7 @@ function loadOld() {
     }).catch(() => { oldFiles[f] = null; });
   }
 }
-const oldReady = () => !!OLDIDX && oldNeed().every((f) => oldFiles[f] === "done");
+const oldReady = () => !!OLDIDX && oldNeed().filter(oldOpen).every((f) => oldFiles[f] === "done");
 function oldMatch(o, w) {
   if ((PROV_ALIAS[o.sido] || []).includes(w)) return true;
   const gus = o.gu.split(" ");
@@ -3586,7 +3588,9 @@ function renderList() {
   if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `먹어 본 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `먹어 본 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
   const pickG = oldPick && ogs.find((g) => g.k === oldPick);
   if (ogs.length) h += `<div class="oldhint">“${esc(ogs.word)}”${(ogs.word.charCodeAt(ogs.word.length - 1) - 0xac00) % 28 ? "이" : "가"} ${ogs.length}곳에 있어요<div>${ogs.map((g) => `<button data-oldpick="${esc(g.k)}" class="${g.k === oldPick ? "on" : ""}${g.n ? "" : " zero"}">${esc(g.name)} · ${g.n ? g.n + "곳" : "노포 없음"}</button>`).join("")}</div></div>`;
-  if (state.old && state.q && oldReady() && !oh.length && (pickG || !scope.length)) {   // 노포가 하나도 없으면: 노포 빼고 보기
+  const ow = state.old && state.q && OLDIDX ? [...new Set(oldWait())] : [];
+  if (ow.length) h += `<div class="oldhint">${ow.map(esc).join("·")} 노포는 아직 확인 중이에요 · 곧 열려요</div>`;
+  if (state.old && state.q && oldReady() && !oh.length && !ow.length && (pickG || !scope.length)) {   // 노포가 하나도 없으면: 노포 빼고 보기
     const n = places.filter(matchQ).length;
     h += `<div class="oldhint">${pickG ? `${esc(pickG.name)} ` : ""}“${esc(state.q)}”엔 가볼 만한 노포가 없어요. <span>(2000년 전부터 영업 중인 곳 기준)</span>${n && !pickG ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
   }
