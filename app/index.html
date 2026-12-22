@@ -1093,6 +1093,10 @@ mark { background: rgba(255,204,0,.35); color: inherit; border-radius: 3px; padd
 window.SPLASH = (() => {
   const $id = (i) => document.getElementById(i), root = document.documentElement, box = $id("splash"), logo = $id("spLogo"), oil = $id("spOil"), drop = $id("spDrop"), slogan = box.querySelector(".spslogan");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now(), linked = !!location.hash;
+  const direct = /^#p=/.test(location.hash);   // 가게 링크(스토리 링크 스티커 등)면 시작 화면 없이 그 가게 (2026-12-22)
+  let seen = false; try { seen = localStorage.getItem("seenSplash") === "1"; localStorage.setItem("seenSplash", "1"); } catch {}
+  const quick = direct || seen;   // 이 기기에서 본 적 있으면 짧게 (전체 움직임은 처음 한 번만)
+  if (seen && !direct) box.classList.remove("pre");   // 다시 온 기기: 준비되는 동안 까만 화면 대신 채워진 종지를 멈춘 채로
   const OUT = "cubic-bezier(.2,.8,.2,1)", IN = "cubic-bezier(.55,0,.9,.45)", LAND = 980, HOLD = 2350;   // LAND = 방울이 종지 바닥에 닿는 때, HOLD = 출발하고 나갈 때까지 (ms)
   const T = (x, y, sx = 1, sy = sx) => `translate(${x}px,${y}px) scale(${sx},${sy})`;
   // 움직임: [[ms, {속성}, 다음까지 빠르기], ...]
@@ -1102,7 +1106,7 @@ window.SPLASH = (() => {
   let leaving = false, gone = false, skip = 0;
   if (still) { box.classList.remove("pre"); slogan.style.opacity = 1; } else root.classList.add("intro", "under");
   // 인터넷이 느려 준비가 0.7초를 넘으면 빈 종지를 먼저 띄워 둠 (까만 화면만 보이지 않게) → 준비되면 그리는 장면은 건너뛰고 바로 방울
-  if (!still) setTimeout(() => {
+  if (!still && !quick) setTimeout(() => {
     if (S.t1 || gone) return;
     skip = 480; box.classList.add("early"); box.classList.remove("pre");
     $id("spLine").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, fill: "backwards" });
@@ -1123,6 +1127,7 @@ window.SPLASH = (() => {
     t0, after: null, get on() { return !gone; },
     // 앱이 준비되면 부름: 두 프레임 쉬고 방울을 떨어뜨림 → HOLD 뒤 나감
     async ready() {
+      if (quick) return void setTimeout(() => S.hide(), direct ? 0 : 300);
       if (still) return void setTimeout(S.leave, Math.max(0, 500 - (performance.now() - t0)));
       await rest();
       if (gone) return;
