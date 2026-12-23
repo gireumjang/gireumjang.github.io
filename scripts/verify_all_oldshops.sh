@@ -19,7 +19,7 @@ for s in $ORDER; do
   python -I -X utf8 scripts/verify_oldshops.py "$s" --apply || { echo "$s 반영 실패"; exit 1; }
   [ "$s" = seoul ] && touch data/old_naver/seoul.retried
   (cd data && git add "old_naver/$s.jsonl" && git commit -q -m "노포 확인 결과: $s" && git push -q) 2>/dev/null
-  git commit -q -m "노포 네이버 확인 반영: $s (상호 바뀐 곳·네이버에 없는 곳 빼고 가게 번호)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "app/old/$s.json" app/old/index.json
+  git commit -q -m "노포 네이버 확인 반영: $s (상호 바뀐 곳·네이버에 없는 곳 빼고 가게 번호)" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" -- "app/old/$s.json" app/old/index.json
   # 그사이 폰 동기화가 올린 커밋이 있으면 그 위에 얹음
   git push -q origin main || { git pull -q --rebase --autostash && git push -q origin main; } || { echo "$s push 실패"; exit 1; }
 done
