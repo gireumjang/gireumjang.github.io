@@ -2542,18 +2542,32 @@ const CFG = window.HANJEOM_CONFIG || {};
 const sb = CFG.supabaseUrl && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
 let cloudUser = null, pulledFor = null;
 const saveTimers = {};
+// 아직 서버에 못 올린 메모 {placeId: 고친 시각}. 서버에서 받을 때 이 가게들은 이 기기 것을 지킴 (인터넷 없이 쓴 메모가 옛 메모로 덮이던 것)
+let notesPending = store.get("notesPending") || {}, pulledOk = null, pulling = null;
+const KEPT = "메모를 이 기기에만 저장했어요. 인터넷이 되면 올려요";
+function notesSent(sent) {   // 올리는 사이 또 고친 가게는 남겨 둠
+  for (const id in sent) if (notesPending[id] === sent[id]) delete notesPending[id];
+  store.set("notesPending", notesPending);
+}
 function cloudSave(key) {
   if (!sb || !cloudUser) return;
   clearTimeout(saveTimers[key]);
   saveTimers[key] = setTimeout(async () => {
+    if (!cloudUser) return;
+    if (pulledOk !== cloudUser.id) return cloudPull();   // 아직 못 받았으면 먼저 받아 합침 (이 기기의 옛 목록으로 서버를 덮지 않게)
+    const sent = { ...notesPending };
     const { error } = await sb.from("kv").upsert({ user_id: cloudUser.id, key, value: key === "visits" ? visits : notes, updated_at: new Date().toISOString() });
-    if (error) toast("기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요");
+    if (error) toast(key === "notes" ? KEPT : "기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요");
+    else if (key === "notes") notesSent(sent);
   }, 600);
 }
-// 이 기기에서 처음 로그인할 때만 합친다(방문은 가게마다 더 많이 기록된 쪽, 메모는 둘 다). 그다음부터는 클라우드가 기준.
-async function cloudPull() {
+// 이 기기에서 처음 로그인할 때만 합친다(방문은 가게마다 더 많이 기록된 쪽, 메모는 둘 다). 그다음부터는 클라우드가 기준(못 올린 메모만 이 기기 것).
+function cloudPull() { return pulling || (pulling = cloudPullNow().finally(() => { pulling = null; })); }
+async function cloudPullNow() {
+  const uid = cloudUser && cloudUser.id; if (!uid) return;
   const { data, error } = await sb.from("kv").select("key,value");
-  if (error) return toast("기록을 불러오지 못했어요");
+  if (!cloudUser || cloudUser.id !== uid) return;
+  if (error) return toast(Object.keys(notesPending).length ? KEPT : "기록을 불러오지 못했어요");
   const got = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
   const cv = got.visits || {}, cn = got.notes || {};
   const mergedKey = `cloudMerged:${cloudUser.id}`;
@@ -2562,12 +2576,16 @@ async function cloudPull() {
     for (const id in notes) if (!cn[id]) cn[id] = notes[id];
     store.set(mergedKey, true);
   }
+  for (const id in notesPending) if (notes[id]) cn[id] = notes[id]; else delete cn[id];
+  pulledOk = uid;
   visits = cv; notes = cn;
   store.set("visits", visits); store.set("notes", notes); prefs = typePrefs();
   cloudSave("visits"); cloudSave("notes");
   renderList(); stylePins(); if (state.selected) renderDetail(state.selected);
   migrateVisits();
 }
+// 인터넷이 돌아오면 못 올린 메모를 올림
+addEventListener("online", () => { if (cloudUser && Object.keys(notesPending).length) cloudSave("notes"); });
 if (sb) sb.auth.onAuthStateChange((ev, session) => {
   cloudUser = session ? session.user : null;
   showAuthState();
@@ -3852,6 +3870,7 @@ async function fillNearStation(p) {
   box.hidden = false;
 }
 function renderDetail(p) {
+  const m0 = $("#memo"), typing = m0 && document.activeElement === m0 && m0.dataset.pid === String(p.id) ? [m0.selectionStart, m0.selectionEnd] : null;
   const t = p.tags, tr = transit(p), wk = p.wk;
   const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
   $("#pDetail").innerHTML = `
@@ -3870,7 +3889,7 @@ function renderDetail(p) {
       <input class="sayin" id="sayIn" maxlength="120" placeholder="${grades[p.id] === "X" ? "한마디 (친구도 봐요 · 겪은 일만 담담하게)" : "한마디 (친구에게도 보여요)"}" value="${esc((says[p.id] || {}).say || "")}">
       <input class="sayin" id="dishIn" maxlength="40" placeholder="꼭 시킬 메뉴 (친구에게도 보여요)" value="${esc((says[p.id] || {}).dish || "")}">
       <div class="photorow"><div class="photohead">내 사진 ${photoNames(p).length}/${MAX_PHOTOS} · 첫 장이 대표${photoNames(p).length ? " · 누르면 구도 잡기" : ""}${photoNames(p).length > 1 ? (IS_MOBILE ? " · 꾹 눌러 끌면 순서 바꾸기" : " · 끌면 순서 바꾸기") : ""}</div><div class="pthumbs">${photoNames(p).map((v) => `<span class="pthumb" data-v="${v}"><img src="${photoSrc(p, v)}" alt="" loading="lazy" draggable="false"><button data-pdel="${v}" aria-label="이 사진 지우기">✕</button></span>`).join("")}${photoNames(p).length < MAX_PHOTOS ? `<label class="pthumb add" id="photoAdd" aria-label="사진 추가">＋<input type="file" accept="image/*" multiple id="photoIn" hidden></label>` : ""}</div></div>
-      <textarea class="memo" id="memo" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
+      <textarea class="memo" id="memo" data-pid="${esc(p.id)}" rows="1" placeholder="메모 (나만 보여요)" maxlength="300">${esc(notes[p.id] || "")}</textarea>
     </div>` : ""}
     ${tr ? `<div class="transit" id="transitBox"><span style="font-size:24px">${tr.how === "걸어서" ? "🚶" : tr.how === "기차·버스" ? "🚄" : "🚇"}</span><div><div class="big">약 ${fmtMin(tr.min)}</div><small>${esc(state.me.label)}에서 ${tr.how} · ${tr.km.toFixed(1)}km · 거리로 낸 대략값</small></div></div>`
           : `<div class="transit ask"><span style="font-size:22px">🚇</span><div style="flex:1"><small>내 위치를 정하면 대중교통 시간이 나와요</small></div><button id="askLoc">위치 설정</button></div>`}
@@ -3899,6 +3918,7 @@ function renderDetail(p) {
   if (tr) loadRealTransit(p);
   fillNearStation(p);
   fitMemo();
+  if (typing && $("#memo")) { $("#memo").focus({ preventScroll: true }); $("#memo").setSelectionRange(...typing); }   // 메모 쓰는 중에 다시 그려도 커서 그대로
 }
 function fitMemo() { const m = $("#memo"); if (m) { m.style.height = "auto"; m.style.height = m.scrollHeight + "px"; } }
 $("#pDetail").addEventListener("input", (e) => {
@@ -3906,6 +3926,7 @@ $("#pDetail").addEventListener("input", (e) => {
   if (e.target.id !== "memo" || !state.selected) return;
   const v = e.target.value.trim();
   if (v) notes[state.selected.id] = e.target.value; else delete notes[state.selected.id];
+  if (cloudUser) { notesPending[state.selected.id] = Date.now() + Math.random(); store.set("notesPending", notesPending); }
   store.set("notes", notes); fitMemo(); cloudSave("notes");
 });
 $("#pDetail").addEventListener("click", async (e) => {
