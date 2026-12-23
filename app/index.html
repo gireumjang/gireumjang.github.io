@@ -2654,7 +2654,7 @@ async function loadInsta() {
 async function toggleInsta(p) {
   if (!cloudUser || !p) return;
   const on = !insta[p.id], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const { error } = on ? await sb.from("insta").upsert({ place_id: p.id, posted_on: today }) : await sb.from("insta").delete().eq("place_id", p.id);
+  const { error } = on ? await sb.from("insta").upsert({ place_id: p.id, posted_on: today }, { ignoreDuplicates: true }) : await sb.from("insta").delete().eq("place_id", p.id);
   if (error) return toast("저장 못 했어요 · supabase/insta.sql 실행했는지 확인");
   if (on) insta[p.id] = today; else delete insta[p.id];
   store.set("insta", insta); renderList(); renderDetail(p);
