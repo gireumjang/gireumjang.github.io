@@ -2496,11 +2496,29 @@ function weeklyHoursHTML(p) {
   if (!p.hours) return "";
   const today = new Date(), dow = today.getDay();
   const order = [1, 2, 3, 4, 5, 6, 0]; // 월~일
-  return `<table class="hrtable">${order.map(i => {
+  // 각 요일 시간 문자열 계산
+  const slots = order.map(i => {
     const diff = i - dow; const d = new Date(today); d.setDate(today.getDate() + diff);
     const h = hoursFor(p, d); const isOff = !h || !h.start;
-    const t = isOff ? "휴무" : h.start + "–" + h.end + (h.last ? " · LO " + h.last : "");
-    return `<tr class="${i === dow ? "today" : ""}${isOff ? " off" : ""}"><td>${DAYS[i]}</td><td>${t}</td></tr>`;
+    return { i, isOff, t: isOff ? "휴무" : h.start + "–" + h.end + (h.last ? " · LO " + h.last : "") };
+  });
+  // 같은 시간대 요일끼리 묶기
+  const groups = [];
+  for (const s of slots) {
+    const last = groups[groups.length - 1];
+    if (last && last.t === s.t && !last.isOff === !s.isOff) last.days.push(s.i);
+    else groups.push({ days: [s.i], t: s.t, isOff: s.isOff });
+  }
+  const dayLabel = (days) => {
+    if (days.length === 1) return DAYS[days[0]];
+    // 연속 범위면 '월–목', 불연속이면 '월·수'
+    let seq = true;
+    for (let k = 1; k < days.length; k++) if (days[k] !== days[k-1] + 1 && !(days[k-1] === 6 && days[k] === 0)) seq = false;
+    return seq ? DAYS[days[0]] + "–" + DAYS[days[days.length-1]] : days.map(d => DAYS[d]).join("·");
+  };
+  return `<table class="hrtable">${groups.map(g => {
+    const isToday = g.days.includes(dow);
+    return `<tr class="${isToday ? "today" : ""}${g.isOff ? " off" : ""}"><td>${dayLabel(g.days)}</td><td>${g.t}</td></tr>`;
   }).join("")}</table>`;
 }
 

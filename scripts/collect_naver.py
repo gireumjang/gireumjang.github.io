@@ -138,6 +138,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--hours-only", action="store_true", help="hours 없는 곳만 다시 받아 hours 필드만 업데이트")
     ap.add_argument("--backfill-history", action="store_true", help="이미 받은 결과로 첫 기록만 만든다")
     args = ap.parse_args()
     if args.backfill_history:
@@ -152,7 +153,14 @@ def main():
     ids = place_ids()
     def need(s):
         f = OUT / f"{s}.json"
-        return args.refresh or not f.exists() or '"error": true' in f.read_text(encoding="utf-8")
+        if not f.exists() or '"error": true' in f.read_text(encoding="utf-8"):
+            return True
+        if args.refresh:
+            return True
+        if args.hours_only:
+            d = json.loads(f.read_text(encoding="utf-8"))
+            return not d.get("hours")
+        return False
     todo = [s for s in ids if need(s)]
     if args.limit:
         todo = todo[: args.limit]
@@ -183,11 +191,17 @@ def main():
             time.sleep(0.6)
         if data:
             old_f = OUT / f"{sid}.json"
-            if old_f.exists():  # 검색으로 보강한 전화번호는 유지
+            if old_f.exists():
                 old = json.loads(old_f.read_text(encoding="utf-8"))
-                for k in ("phoneSearch", "phoneSearchAt"):
-                    if k in old:
-                        data[k] = old[k]
+                if args.hours_only and not old.get("error"):
+                    # hours 필드만 업데이트, 나머지(메뉴·리뷰 등)는 기존 유지
+                    old["hours"] = data["hours"]
+                    old["fetchedAt"] = data["fetchedAt"]
+                    data = old
+                else:
+                    for k in ("phoneSearch", "phoneSearchAt"):  # 검색으로 보강한 전화번호는 유지
+                        if k in old:
+                            data[k] = old[k]
             (OUT / f"{sid}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
             snapshot(data)
             ok += 1
