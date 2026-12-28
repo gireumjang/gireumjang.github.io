@@ -43,7 +43,7 @@ MARK = "__APOLLO_STATE__ = "
 def fetch(q):
     url = "https://m.search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q})
     r = subprocess.run(["curl", "-s", "-L", "--compressed", "--max-time", "25", "-A", UA, "-H", "Accept-Language: ko-KR,ko;q=0.9", url],
-                       capture_output=True)
+                       capture_output=True, stdin=subprocess.DEVNULL)
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
 
 

@@ -6,4 +6,4 @@ cd "$(dirname "$0")/.." || exit 1
 n=$(powershell -NoProfile -Command "@(Get-CimInstance Win32_Process | ? { \$_.CommandLine -match 'verify_all_oldshops|verify_oldshops\.py' -and \$_.CommandLine -notmatch 'CimInstance' }).Count" | tr -d '\r')
 [ "${n:-0}" -gt 0 ] && exit 0
 echo "$(date '+%m-%d %H:%M') 실행기 다시 띄움" >> data/old_naver/keepalive.log
-exec sh scripts/verify_all_oldshops.sh >> data/old_naver/keepalive.log 2>&1
+exec sh scripts/verify_all_oldshops.sh home >> data/old_naver/keepalive.log 2>&1
