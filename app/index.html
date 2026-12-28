@@ -2500,7 +2500,7 @@ function weeklyHoursHTML(p) {
   const slots = order.map(i => {
     const diff = i - dow; const d = new Date(today); d.setDate(today.getDate() + diff);
     const h = hoursFor(p, d); const isOff = !h || !h.start;
-    return { i, isOff, t: isOff ? "휴무" : h.start + "–" + h.end + (h.last ? " · LO " + h.last : "") };
+    return { i, isOff, t: isOff ? "휴무" : h.start + "–" + h.end + (h.last ? " ~" + h.last : "") };
   });
   // 같은 시간대 요일끼리 묶기
   const groups = [];
