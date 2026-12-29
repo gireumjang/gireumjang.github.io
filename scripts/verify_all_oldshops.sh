@@ -9,6 +9,8 @@ if [ -f "/c/Users/박성민/AppData/Local/Programs/Python/Python312/python.exe" 
 # 시·도마다 시작 전에 pull → 다른 PC가 이미 반영한 시·도는 --left 0 이라 건너뜀. 시·도가 끝나면 결과 jsonl 을 hanjeom-data(data/)에 push.
 if [ "$1" = home ]; then ORDER="gyeonggi gyeongnam gyeongbuk busan gangwon chungnam jeonnam chungbuk jeonbuk daegu incheon daejeon ulsan jeju gwangju sejong seoul"
 else ORDER="sejong gwangju jeju ulsan daejeon incheon daegu jeonbuk chungbuk jeonnam chungnam gangwon busan gyeongbuk gyeongnam gyeonggi"; fi
+# 시·도 이름을 넘기면 회사 순서에서 그곳부터 (예: sh scripts/verify_all_oldshops.sh daejeon). 끝난 곳은 건너뛰므로 두 번 들어가도 됨
+case " $ORDER " in *" $1 "*) ORDER="$1 $ORDER";; esac
 for s in $ORDER; do
   git pull -q --rebase --autostash origin main; (cd data && git pull -q --rebase --autostash) 2>/dev/null
   if [ "$s" = seoul ] && [ ! -e data/old_naver/seoul.retried ]; then
