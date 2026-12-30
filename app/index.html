@@ -1764,10 +1764,11 @@ function setFocus(focus) {
 }
 
 // 시·군·구를 누르면 돋보기 이동이 끝난 뒤 그 지역이 지도에 꽉 차게 한 번 더 확대한다
-let pendingFit = null;
+let pendingFit = null, pinFit = "";   // pendingFit: 구·동 초점 또는 {pin: 가게}. pinFit: 가게에 맞춰 둔 확대·위치(손으로 움직였는지 비교용)
+const PIN_ZOOM = 6;
 function fitArea() {
   const f = pendingFit;
-  if (!f || state.focus !== f) return;
+  if (!f || (f.pin ? state.selected !== f.pin : state.focus !== f)) return;
   if (f.dong && !dongs.length) return;   // 동 경계를 받는 중이면 다 받은 뒤에 (loadDongs가 다시 부름)
   // 돋보기 이동이 거의 끝나면 시작 (완전히 멈출 때까지 기다리면 한 박자 늦다)
   const near = (sp, eps) => Math.abs(sp.v - sp.t) < eps;  if (!(near(cam.lng, 3e-4) && near(cam.lat, 3e-4) && near(cam.d, cam.d.t * 0.04 + 0.05) && near(cam.r0, 0.003) && near(uz.z, 0.03))) return;
@@ -1776,6 +1777,14 @@ function fitArea() {
   const springs = [cam.lng, cam.lat, cam.d, cam.r0, uz.z, uz.x, uz.y], saved = springs.map((sp) => sp.v);
   for (const sp of springs) sp.v = sp.t;
   computeFit();
+  if (f.pin) {   // 가게를 열었을 때: 구 전체가 아니라 그 가게 핀을 지도 한가운데로
+    const [X, Y] = P(f.pin.lng, f.pin.lat), px = (X - uz.x.v) / uz.z.v, py = (Y - uz.y.v) / uz.z.v;
+    springs.forEach((sp, i) => { sp.v = saved[i]; });
+    computeFit();
+    setZoom(PIN_ZOOM, view.W / 2 - px * PIN_ZOOM, (view.top + view.H - bottomPad()) / 2 - py * PIN_ZOOM, false, true);
+    pinFit = [uz.z.t, uz.x.t, uz.y.t].join();
+    return;
+  }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const s = uz.z.v, ox = uz.x.v, oy = uz.y.v;
   const shapes = f.dong ? dongs.filter((d) => d.group === f.dong) : munis.filter((m) => m.prov === f.prov && m.name.startsWith(f.area));
@@ -3977,7 +3986,7 @@ $("#pDetail").addEventListener("click", async (e) => {
 let backSnap = null;
 function select(p, fromHistory) {
   const prev = state.selected; state.selected = p;
-  if (p && !prev) backSnap = { focus: state.focus, cam: [cam.lng.t, cam.lat.t, cam.d.t, cam.r0.t], uz: [uz.z.t, uz.x.t, uz.y.t], scroll: $("#pList").scrollTop };
+  if (p && !prev) backSnap = { focus: state.focus, cam: [cam.lng.t, cam.lat.t, cam.d.t, cam.r0.t], uz: [uz.z.t, uz.x.t, uz.y.t], scroll: $("#pList").scrollTop, fit: pendingFit };
   if (p) hit("place", p.id);
   document.body.classList.toggle("detailing", !!p);   // 아이폰: 가게 볼 때 위 메뉴 접고 아래 넓게
   if (!fromHistory) {
@@ -3992,16 +4001,17 @@ function select(p, fromHistory) {
       setFocusKeep({ type: "area", prov: p.region, area: p.area });
     }
     cam.lng.t = p.lng; cam.lat.t = p.lat;
-    if (cam.r0.t > 0.008) { cam.r0.t = 0.008; cam.d.t = 60; }
+    if (cam.r0.t > 0.008) { cam.r0.t = 0.008; cam.d.t = 60; setZoom(1, 0, 0); }   // 보던 확대·이동이 남으면 핀이 화면 밖으로 밀림 (2026-12-30)
+    pendingFit = { pin: p };
     snap("half");
   } else {
     $("#pList").classList.remove("left"); $("#pDetail").classList.add("right");
     if (prev && backSnap) {
       const b = backSnap; backSnap = null;
       if (state.focus !== b.focus) setFocusKeep(b.focus);
-      pendingFit = null;
+      pendingFit = b.fit;   // 구에 맞추는 중에 가게를 열었으면 돌아와서 마저 맞춤
       [cam.lng.t, cam.lat.t, cam.d.t, cam.r0.t] = b.cam;
-      setZoom(...b.uz);
+      setZoom(...b.uz, false, true);   // 지도 칸이 아직 작을 때라 가두면 위치가 조금씩 밀림
       $("#pList").scrollTop = b.scroll;
     }
   }
@@ -4056,10 +4066,9 @@ addEventListener("keydown", (e) => {
 })();
 
 // ---------- 지도 확대/축소·이동 ----------
-function setZoom(z, x, y, instant) {
+function setZoom(z, x, y, instant, free) {   // free: 지도 가장자리에 가두지 않음
   z = Math.min(12, Math.max(1, z));
-  x = Math.min(0, Math.max(view.W * (1 - z), x));
-  y = Math.min(0, Math.max(view.H * (1 - z), y));
+  if (!free) { x = Math.min(0, Math.max(view.W * (1 - z), x)); y = Math.min(0, Math.max(view.H * (1 - z), y)); }
   for (const [s, v] of [[uz.z, z], [uz.x, x], [uz.y, y]]) { s.t = v; if (instant) { s.v = v; s.vel = 0; } }
   $("#zoomReset").classList.toggle("on", z > 1.02);
   kick();
@@ -4924,6 +4933,7 @@ function layout() {
   const hh = $("#head").offsetHeight;
   view = { W: r.width, H: r.height, top: Math.round(hh * 0.85), bottom: r.height };
   svg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+  if (state.selected && !pendingFit && pinFit === [uz.z.t, uz.x.t, uz.y.t].join()) pendingFit = { pin: state.selected };   // 지도 칸 크기가 바뀌면 가게를 다시 가운데로 (손으로 움직였으면 그대로)
   kick();
 }
 new ResizeObserver(layout).observe($("#mapWrap"));
