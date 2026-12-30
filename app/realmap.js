@@ -1,3 +1,4 @@
+// (c) 2026 기름장. All rights reserved. LICENSE 참고
 // 가게를 열었을 때 근처를 보여 주는 실제 지도 (2026-12-30). 전국·구 지도는 index.html 의 SVG 그대로, 가게를 열 때만 그 위에 서서히 나타남.
 // 자료: 길·건물·물 = OpenFreeMap(OpenStreetMap), 땅 높이 = AWS Terrain Tiles. 엔진 = vendor/maplibre-gl (가게를 처음 열 때만 받음).
 // 못 받거나 느리면 그냥 SVG 지도가 보임. 시험용 주소: ?real=3d (느려도 입체) · ?real=flat (평면) · ?real=off

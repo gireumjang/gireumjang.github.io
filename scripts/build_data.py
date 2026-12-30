@@ -170,8 +170,10 @@ def main():
     places = build_places()
     add_dongs(places)
     (OUT / "types.js").write_text("window.TYPES=" + json.dumps(TYPE_INFO, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
-    (OUT / "places.js").write_text("window.PLACES=" + json.dumps(places, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
-    print(f"places: {len(places)}  (찐맛집 {sum('찐맛집' in p['folders'] for p in places)})")
+    # 저장소·앱은 공개라 네이버 저장 폴더 이름은 빼고 내보냄 (2026-12-30)
+    public = [{k: v for k, v in p.items() if k != "folders"} for p in places]
+    (OUT / "places.js").write_text("window.PLACES=" + json.dumps(public, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
+    print(f"places: {len(places)}")
 
 
 if __name__ == "__main__":

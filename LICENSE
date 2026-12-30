@@ -1,0 +1,14 @@
+Copyright (c) 2026 기름장 (gireumjang.github.io). All rights reserved.
+
+이 저장소의 코드, 디자인, 로고, 글, 그림, 맛집 목록과 등급·한 줄 평은 저작권으로 보호됩니다.
+공개된 것은 앱을 보여 주기 위해서이며, 사용을 허락하는 것이 아닙니다.
+미리 받은 허락 없이 전부 또는 일부를 복사, 수정, 배포하거나 비슷한 서비스를 만드는 데 쓸 수 없습니다.
+AI 도구에 넣어 고치거나 다시 만드는 것도 포함합니다.
+
+No permission is granted to copy, modify, redistribute, or create derivative works from any part of
+this repository, including by means of AI tools, without prior permission.
+
+아래는 다른 곳에서 만든 것으로, 각자의 이용 조건을 따릅니다. (Third-party materials keep their own licenses.)
+- MapLibre GL JS: BSD-3-Clause (app/vendor/maplibre-LICENSE.txt)
+- 지도 자료: © OpenStreetMap contributors (ODbL), OpenMapTiles, OpenFreeMap, 통계청 SGIS(공공누리 1유형), vuski/admdongkor (CC BY 4.0), AWS Terrain Tiles
+- 등급 글자 모양: Inter (SIL Open Font License 1.1)

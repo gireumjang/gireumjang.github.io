@@ -78,6 +78,7 @@ node scripts/test_settle.js; node scripts/test_drink.js; python -I -X utf8 scrip
 
 ## 남은 일
 
+- [ ] **따라 하기 어렵게(인스타 링크 걸기 전, 노포 수집 끝난 뒤)**: 원본은 비공개 저장소로, `gireumjang.github.io` 에는 압축한 완성본만 자동 배포(주소 그대로). 폰 동기화·노포 수집의 push 길도 같이 바꾸기. 로그인해야 보이는 네이버 별점은 공개 자료에서 빼기. 지난 기록 지우기는 백업 뒤 마지막에(되돌릴 수 없음, 다시 확인받기)
 - [ ] 노포 네이버 확인 전국 끝내기 + 서울 2차(못 찾은 1,669곳)
 - [ ] 목록 맨 아래 인스타 버튼 — 2027-01-05에 본계 아이디를 `gireumjang`으로 바꾼 뒤(설계: `docs/superpowers/specs/2026-12-22-public-launch-design.md`)
 - [ ] '인스타에 올렸어요' 버튼 실제 로그인으로 저장 확인(`insta.sql`은 12-23 실행함)
