@@ -7,3 +7,5 @@ data/
 scripts/com.matjip.weekly.plist
 __pycache__/
 .DS_Store
+# 공개용 완성본 (scripts/build_site.mjs 가 만듦)
+dist/
