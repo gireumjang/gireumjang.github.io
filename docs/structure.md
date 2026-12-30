@@ -29,7 +29,8 @@ CLAUDE.md에서 2026-12-23에 원문 그대로 옮김. 길어서 통째로 읽�
 | `scripts/build_site.mjs` → `dist/` | **공개용 완성본**(2026-12-30, `/lock` 2단계). `app/`을 esbuild 0.28.2(npx, 버전 고정)로 압축: 설명(주석) 제거, 지역 변수 이름만 짧게, 소스맵 없음. `window.*`·속성 이름·`?v=`·파일 경로는 그대로. `places.js`·`types.js`·`geo.js`·자료 폴더·`vendor/`는 그대로 복사, `LICENSE` 포함. 한글 설명이 남으면 실패로 끝남. `node scripts/build_site.mjs`(약 6초), `dist/`는 커밋 안 함. **배포는 아직 `app/` 그대로**(4단계에서 바뀜) |
 | `scripts/fill_phones.py` | 전화번호 없는 곳을 네이버 검색 결과에서 보강 (도로명+건물번호가 번호 옆에 있을 때만, 30일에 1번) |
 | `scripts/classify.py` | 유형 19종 분류 (업종 + 대표 메뉴) |
-| `scripts/build_data.py` | raw + naver + geo → `app/*.js` |
+| `scripts/build_data.py` | raw + naver + geo → `app/*.js`. 공개하지 않을 것은 `to_public()` 에서 뺌: 별점은 `data/ratings.json` 으로, 후기 수는 `pr`(순위, 추천 순서)·`pb`(대략 크기, 2배마다 3칸, 제철 인기)로만 |
+| `scripts/push_ratings.py` + `supabase/ratings.sql` | 별점을 Supabase `ratings` 표로(2026-12-30). 읽기는 로그인한 나만(RLS), 넣기는 비밀 키로 동기화 때 `build_data.py` 다음에. 표가 없거나 실패해도 동기화는 계속 |
 | `scripts/dev_server.py` | 로컬 서버 + 네이버 대중교통 경로 중계 + 동기화 실행·진행 조회 |
 | `supabase/votes.sql` | 약속·투표 테이블(`votes`, `vote_people`)과 함수. 테이블은 아무도 직접 못 읽고, 친구(anon)는 투표 ID를 넘기는 함수로만 그 약속 하나를 읽고 씀. SQL Editor에서 다시 실행해도 안전 |
 | `supabase/grades.sql` | 내 등급(`grades`: place_id → S·A·B·C·X, X=💣 비추). 누구나(anon) 읽기, 로그인한 본인만 쓰기. SQL Editor에서 다시 실행해도 안전 |

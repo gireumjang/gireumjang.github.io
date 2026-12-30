@@ -1433,7 +1433,7 @@ const state = {
   focus: { type: "home" },   // home | prov{prov} | area{prov, area, dong?} (dong은 묶음 이름)
   selected: null,
   me: store.get("me"),       // {lat,lng,label}
-  sort: "default",           // default | near | rating
+  sort: "default",           // default | near
 };
 for (const p of places) p.tags = window.seasonTags(p, state.month);
 
@@ -2684,8 +2684,9 @@ async function cloudPullNow() {
 addEventListener("online", () => { if (cloudUser && Object.keys(notesPending).length) cloudSave("notes"); });
 if (sb) sb.auth.onAuthStateChange((ev, session) => {
   cloudUser = session ? session.user : null;
+  if (!cloudUser) ratings = {};
   showAuthState();
-  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadStats, 0); setTimeout(loadMyVotes, 0);
+  if (cloudUser && pulledFor !== cloudUser.id) { pulledFor = cloudUser.id; setTimeout(cloudPull, 0); setTimeout(loadRatings, 0); setTimeout(loadStats, 0); setTimeout(loadMyVotes, 0);
     const ym = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);   // 매달 첫 로그인 때 사용량 확인 알림 (2026-12-22, 무료 등급은 사용량을 앱에서 못 읽음)
     if (store.get("usageAsked") !== ym) { store.set("usageAsked", ym); setTimeout(() => toast("이번 달 Supabase 사용량 한 번 봐 주세요 · 👀 화면 맨 아래"), 2500); } }
 });
@@ -2755,6 +2756,16 @@ async function loadGrades() {
   store.set("grades", grades); prefs = typePrefs();
   refresh(); if (state.selected) renderDetail(state.selected);
   migrateVisits();
+}
+// ---------- 네이버 별점: ratings 표 (supabase/ratings.sql) — 로그인한 나만 읽음. 공개 자료·기기에는 두지 않음 (2026-12-30) ----------
+let ratings = {};   // place_id → 별점
+const ratingOf = (p) => (cloudUser && ratings[p.id]) || 0;
+async function loadRatings() {
+  if (!sb || !cloudUser) return;
+  const { data, error } = await sb.from("ratings").select("place_id,rating");
+  if (error || !data || !cloudUser) return;
+  ratings = Object.fromEntries(data.map((r) => [r.place_id, +r.rating]));
+  renderList(); if (state.selected) renderDetail(state.selected);
 }
 // ---------- 인스타에 올린 가게 (2026-12-22): insta 표 — 누구나 읽고, 로그인한 나만 켜고 끔 ----------
 let insta = store.get("insta") || {};   // place_id → 'YYYY-MM-DD'
@@ -3615,7 +3626,7 @@ const thumbHTML = (p) => {
   return ph ? `<span class="rthumb"><img src="${photoSrc(p, ph)}" alt="" loading="lazy" draggable="false"></span>` : "";
 };
 const rowHTML = (p) => {
-  const t = transit(p), sv = sinceOf(p), rate = p.rating ? (p.wk && p.wk.avgRating || p.rating) : 0;
+  const t = transit(p), sv = sinceOf(p), rate = ratingOf(p);
   const what = p.reviewMenus && p.reviewMenus[0] ? p.reviewMenus.slice(0, 2).map((m) => m.name).join(" · ") : (p.kind || "");
   const meta = [sv && sinceHTML(sv.y, true), esc(what), esc(p.area || "")].filter(Boolean).join(" · ");
   const say = says[p.id] && (says[p.id].say || says[p.id].dish);
@@ -3628,7 +3639,7 @@ const rowHTML = (p) => {
       <div class="rtags">${openTag(p)}${p.tags.slice(0, 2).map((x) => `<span class="tag">${x.key}</span>`).join("")}${p.chain && !originOf(p) ? '<span class="tag gray">체인·지점</span>' : ""}${say ? `<span class="rsay">💬 ${esc(says[p.id].say || "꼭 시킬 것: " + says[p.id].dish)}</span>` : ""}</div>
       ${searchHit(p)}
     </span>
-    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate && cloudUser ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
+    ${t ? `<span class="rt"><b>${fmtMin(t.min)}</b>${t.km.toFixed(1)}km</span>` : rate ? `<span class="rrate">★ ${rate.toFixed(1)}</span>` : ""}
   </button>`;
 };
 let nearOn = false;   // '내 주변 갈 만한 곳'을 눌렀을 때만 위에 근처 카드 (처음 화면 버튼으로 끔, 2026-12-14)
@@ -3639,13 +3650,12 @@ function sorter() {
   // 노포 칩: 등급순(S→A→B→C→없음→비추), 같은 등급이면 오래된 곳부터
   if (state.old && state.sort === "default" && !state.q) return (a, b) => ((GRANK[gradeOf(a)] ?? 4) - (GRANK[gradeOf(b)] ?? 4)) || (sinceYear(a) - sinceYear(b));
   if (state.sort === "near" && state.me) return (a, b) => km(state.me, a) - km(state.me, b);
-  if (state.sort === "rating") return (a, b) => ((b.rating || 0) - (a.rating || 0)) || ((b.vr || 0) - (a.vr || 0));
   const nr = state.near && state.near.q === state.q ? state.near : null;
   if (nr) return (a, b) => km(nr, a) - km(nr, b);
   const q = state.q.toLowerCase();
   const nameHit = (p) => (q && p.name.toLowerCase().includes(q) ? 1 : 0);  // 검색할 땐 가게 이름이 맞는 곳이 먼저
   // 내 등급 S→A→B→C→없음 (2026-12-18: 검색에서 S가 B 뒤로 밀렸음 — 가 본 곳만 두니 내 판단이 순서의 중심)
-  return (a, b) => (nameHit(b) - nameHit(a)) || (isBad(a) - isBad(b)) || ((GW[gradeOf(b)] || 0) - (GW[gradeOf(a)] || 0)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.vr || 0) - (a.vr || 0)) || (b.saved - a.saved);
+  return (a, b) => (nameHit(b) - nameHit(a)) || (isBad(a) - isBad(b)) || ((GW[gradeOf(b)] || 0) - (GW[gradeOf(a)] || 0)) || (closedToday(a) - closedToday(b)) || (prefBoost(b) - prefBoost(a)) ||((b.pr || 0) - (a.pr || 0)) || (b.saved - a.saved);   // pr = 방문자 후기 많은 순위 (build_data.py)
 }
 // 이번 달 제철 음식 카드 (가게 수 포함). scope: 지역·유형 조건만 적용
 function seasonFoods() {
@@ -3667,7 +3677,7 @@ function foodInterest(key) {
       let men = 0, vr = 0;
       for (const p of places) {
         for (const m of p.reviewMenus || []) if (it.re.test(m.name)) men += m.count;
-        if (p.tags.some((t) => t.key === k)) vr += p.vr || 0;
+        if (p.tags.some((t) => t.key === k)) vr += p.pb == null ? 0 : 2 ** (p.pb / 3);   // pb = 후기 수의 대략 크기 칸
       }
       raw[k] = { men, vr };
     }
@@ -3967,12 +3977,11 @@ async function fillNearStation(p) {
 }
 function renderDetail(p) {
   const m0 = $("#memo"), typing = m0 && document.activeElement === m0 && m0.dataset.pid === String(p.id) ? [m0.selectionStart, m0.selectionEnd] : null;
-  const t = p.tags, tr = transit(p), wk = p.wk;
-  const rating = p.rating ? (wk && wk.avgRating) || p.rating : null;
+  const t = p.tags, tr = transit(p), rating = ratingOf(p);
   $("#pDetail").innerHTML = `
     <div class="dbar"><button class="back" id="back">‹ 목록으로<small>Esc · 스와이프 · 브라우저 뒤로</small></button><button class="dshare" id="dplan" aria-label="이 가게로 약속 만들기">약속</button><button class="dshare" id="dshare" aria-label="이 가게 링크 보내기">공유</button></div>
     ${photoNames(p).length ? `<div class="pgal" id="pgal">${photoNames(p).map((v, i) => `<img src="${photoSrc(p, v)}" alt="${esc(p.name)} 사진 ${i + 1}" ${i ? 'loading="lazy"' : ""} draggable="false">`).join("")}</div>${photoNames(p).length > 1 ? `<div class="pdots" id="pdots">${photoNames(p).map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}
-    <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating && cloudUser ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
+    <div class="dname">${esc(p.name)}${originBadge(p)}${gradeBadge(gradeOf(p), true)}${rating ? `<span class="drate">★ ${rating.toFixed(2)}</span>` : ""}</div>
     <div class="dsub">${esc(p.kind || p.cat || "음식점")} · ${esc(p.region)} ${esc(p.area || "")}${originOf(p) ? ` · ${originOf(p)}` : p.chain ? " · 체인·지점" : ""}</div>${sinceOf(p) ? `<div class="dsince">${sinceHTML(sinceOf(p).y)}${sinceOf(p).note ? `<span> · ${esc(sinceOf(p).note)}</span>` : ""}</div>` : ""}
     ${!cloudUser && says[p.id] && (says[p.id].say || says[p.id].dish) ? `<div class="saybox">${says[p.id].say ? `<div class="sayt">“${esc(says[p.id].say)}”</div>` : ""}${says[p.id].dish ? `<div class="sayd"><b>꼭 시킬 것</b>${esc(says[p.id].dish)}</div>` : ""}</div>` : ""}
     ${(() => { const o = openInfo(p); return o.known ? `<div class="openrow ${o.closed ? "closed" : o.open ? "open" : ""}"><b>${o.closed ? "오늘 휴무" : o.short}</b><span>${esc(o.text)}</span></div>` : ""; })()}

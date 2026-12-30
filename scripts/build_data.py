@@ -3,6 +3,7 @@
 실행: python3 scripts/build_data.py
 """
 import json
+import math
 import pathlib
 import re
 import sys
@@ -165,13 +166,30 @@ def add_dongs(places):
     print(f"dong: {hit}/{len(places)}곳에 동 이름")
 
 
+def to_public(places):
+    """누구나 받는 places.js 에 넣을 것만 (2026-12-30).
+    - 뺌: 저장 폴더 이름, 네이버 별점(→ data/ratings.json → Supabase, 로그인한 나만), 후기 수·블로그 수·한 줄 요약·키워드 수
+    - 후기 수 대신: pr = 순위(추천 순서용, 클수록 많음), pb = 대략의 크기 칸(제철 인기용, 2배마다 3칸 → 제철 음식 순서가 원래 숫자로 셀 때와 같음)"""
+    ratings = {p["id"]: (p.get("wk") or {}).get("avgRating") or p["rating"] for p in places if p.get("rating")}
+    (ROOT / "data" / "ratings.json").write_text(json.dumps(ratings, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    rank = {v: i + 1 for i, v in enumerate(sorted({p["vr"] for p in places if p.get("vr")}))}
+    out = []
+    for p in places:
+        q = {k: v for k, v in p.items() if k not in ("folders", "rating", "vr", "br", "wk", "one")}
+        if p.get("vr"):
+            q["pr"], q["pb"] = rank[p["vr"]], round(math.log2(p["vr"]) * 3)
+        if q.get("keywords"):
+            q["keywords"] = [{"name": k["name"]} for k in q["keywords"]]
+        out.append(q)
+    return out
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     places = build_places()
     add_dongs(places)
     (OUT / "types.js").write_text("window.TYPES=" + json.dumps(TYPE_INFO, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
-    # 저장소·앱은 공개라 네이버 저장 폴더 이름은 빼고 내보냄 (2026-12-30)
-    public = [{k: v for k, v in p.items() if k != "folders"} for p in places]
+    public = to_public(places)
     (OUT / "places.js").write_text("window.PLACES=" + json.dumps(public, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
     print(f"places: {len(places)}")
 

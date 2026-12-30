@@ -19,7 +19,7 @@ if (existsSync(OUT) && readdirSync(OUT).length && !existsSync(join(OUT, "index.h
 function minify(code, loader) {
   const args = ["--yes", ESBUILD, `--loader=${loader}`, "--minify", "--charset=utf8", "--legal-comments=none", "--log-level=warning", ...(loader === "js" ? ["--target=es2021"] : [])];
   return new Promise((ok, no) => {
-    const p = spawn("npx " + args.join(" "), { shell: true, cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
+    const p = spawn("npx " + args.join(" "), { shell: true, cwd: ROOT, env: { ...process.env, npm_config_update_notifier: "false" }, stdio: ["pipe", "pipe", "pipe"] });
     const out = [], err = [];
     p.stdout.on("data", (d) => out.push(d)); p.stderr.on("data", (d) => err.push(d));
     p.on("error", no);
