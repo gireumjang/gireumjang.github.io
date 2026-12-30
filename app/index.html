@@ -286,7 +286,7 @@ header { flex: none; position: relative; z-index: 5;
   background: #000; transition: opacity .45s ease, visibility .45s; }   /* 밝은 모드에서도 검정 */
 #splash.out { opacity: 0; visibility: hidden; pointer-events: none; }
 #splash.pre > * { visibility: hidden; }   /* 앱이 준비될 때까지 */
-#splash.early #spOil, #splash.early #spName { opacity: 0; }
+#splash.early #spOil, #splash.early #spName, #splash.again #spOil { opacity: 0; }
 #spLogo { position: relative; width: 168px; height: 163px; }
 #spLogo svg, .spoilbox { position: absolute; left: 0; top: 0; width: 168px; height: 105.8px; overflow: visible; } .spoilbox { overflow: hidden; }
 #spOil { position: absolute; left: 0; right: 0; top: 63px; height: 46px; background: #ffc83c; border-radius: 50% 50% 0 0 / 5px 5px 0 0; will-change: transform; }
@@ -1126,7 +1126,7 @@ window.SPLASH = (() => {
   const direct = /^#p=/.test(location.hash);   // 가게 링크(스토리 링크 스티커 등)면 시작 화면 없이 그 가게 (2026-12-22)
   let seen = false; try { seen = localStorage.getItem("seenSplash") === "1"; localStorage.setItem("seenSplash", "1"); } catch {}
   const quick = direct || seen;   // 이 기기에서 본 적 있으면 짧게 (전체 움직임은 처음 한 번만)
-  if (seen && !direct) box.classList.remove("pre");   // 다시 온 기기: 준비되는 동안 까만 화면 대신 채워진 종지를 멈춘 채로
+  if (seen && !direct) { box.classList.remove("pre"); if (!still) box.classList.add("again"); }   // 다시 온 기기: 준비되는 동안 빈 종지와 이름 → 준비되면 방울만 똑 (again())
   const OUT = "cubic-bezier(.2,.8,.2,1)", IN = "cubic-bezier(.55,0,.9,.45)", LAND = 980, HOLD = 2350;   // LAND = 방울이 종지 바닥에 닿는 때, HOLD = 출발하고 나갈 때까지 (ms)
   const T = (x, y, sx = 1, sy = sx) => `translate(${x}px,${y}px) scale(${sx},${sy})`;
   // 움직임: [[ms, {속성}, 다음까지 빠르기], ...]
@@ -1151,13 +1151,26 @@ window.SPLASH = (() => {
     run(slogan, [[HIT + 600, { opacity: 0 }, "ease-out"], [HIT + 1000, { opacity: 1 }]]);
     box.classList.remove("pre");
   }
+  // 다시 온 사람용 짧은 인트로, 약 1초 (2026-12-30): 종지 그리기·문구 없이 방울이 떨어져 차오르고 홈 버튼으로
+  function again() {
+    const HIT = 260;
+    run($id("spFall"), [[0, { opacity: 0, transform: T(0, -120) }, IN], [60, { opacity: 1, transform: T(0, -114) }, IN], [HIT, { opacity: 1, transform: T(0, 0) }], [HIT + 90, { opacity: 0, transform: T(0, 4) }]]);
+    run(oil, [[HIT - 1, { opacity: 0, transform: "translateY(34px)" }], [HIT, { opacity: 1, transform: "translateY(34px)" }, "cubic-bezier(.2,.6,.2,1)"], [HIT + 480, { opacity: 1, transform: "none" }]]);
+    return HIT + 480;
+  }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), next = () => new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 700); });   // 가려진 탭에선 rAF 가 안 돌아서 시간도 같이
   const rest = async () => { await next(); await next(); await next(); };
   const S = {
     t0, after: null, get on() { return !gone; },
     // 앱이 준비되면 부름: 두 프레임 쉬고 방울을 떨어뜨림 → HOLD 뒤 나감
     async ready() {
-      if (quick) return void setTimeout(() => S.hide(), direct ? 0 : 300);
+      if (direct) return void setTimeout(() => S.hide(), 0);
+      if (seen && !still) {
+        await rest(); if (gone) return;
+        root.classList.remove("under"); await rest(); if (gone) return;   // 빈 종지가 떠 있는 동안 뒤 화면을 먼저 칠해 둠 → 방울부터 홈 버튼까지 안 멈춤
+        S.t1 = performance.now(); await wait(again() + 60);
+        return S.leave();
+      }
       if (still) return void setTimeout(S.leave, Math.max(0, 500 - (performance.now() - t0)));
       await rest();
       if (gone) return;
