@@ -105,7 +105,9 @@ button { cursor: pointer; }
 #realMap .maplibregl-canvas { outline: none; }
 .realpin { pointer-events: none; }
 .realpin i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--me); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--me); }
-.realpin.season i { background: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.realpin[data-g="S"] i { background: var(--brand); box-shadow: 0 0 0 2px var(--brand); } .realpin[data-g="B"] i { background: #8e8e93; } .realpin[data-g="C"] i { background: var(--bg); }
+.realpin svg { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -.5px; overflow: visible; fill: var(--label); }
+.realpin[data-g="S"] svg { fill: var(--season); } .realpin[data-g="B"] svg, .realpin[data-g="C"] svg { fill: #8e8e93; }
 .realpin b { position: absolute; left: 25px; top: 50%; transform: translateY(-50%); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--label); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg); }
 body.realcover #map { visibility: hidden; }
 body.snaplay .main, body.snaplay .titlewrap, body.snaplay .searchrow, body.snaplay header .chips { transition: none !important; }
@@ -237,6 +239,9 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
 .pin { fill: var(--pin); stroke: var(--land); stroke-width: 1; pointer-events: none; }
 #gMe, #gLabels { pointer-events: none; }
 .pin.season { fill: var(--season); }
+.pin.gS { fill: #ffc83c; } .pin.gA, .pin.g0 { fill: #1c1c1e; } .pin.gB { fill: #8e8e93; } .pin.gC { fill: #c4c4c9; }
+.pre { fill: #1c1c1e; paint-order: stroke; stroke: var(--land); stroke-width: 3.4; stroke-linejoin: round; } .pre.mS { fill: #c98a00; } .pre.mB { fill: #8e8e93; } .pre.mC { fill: #a9a9ae; }
+@media (prefers-color-scheme: dark) { .pin.gA, .pin.g0, .pre { fill: #fff; } .pin.gC { fill: #4c4c50; stroke: #8e8e93; } .pre.mS { fill: #ffc83c; } .pre.mC { fill: #77777c; } }
 .pin.bad { opacity: .45; }
 .pin.off { fill: var(--dim); stroke: none; }
 .pin.sel { stroke: var(--label); stroke-width: 2; }
@@ -1306,7 +1311,7 @@ window.SPLASH = (() => {
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-<script src="realmap.js?v=20261230k"></script>
+<script src="realmap.js?v=20261230p"></script>
 <script src="config.js"></script>
 <script src="geo.js?v=20261217"></script>
 <script src="places.js"></script>
@@ -1731,7 +1736,14 @@ const passGrade = (p) => !state.grade || gradeOf(p) === state.grade;
 const passToggles = (p) => (cloudUser || !isNV(p)) && passGrade(p) && (!state.old || isNopo(p)) && (!state.season || p.tags.length) &&(!state.food || p.tags.some((t) => t.key === state.food));
 // 검색어가 있으면 지도가 어느 지역을 보고 있든 결과는 전국에서 (가게 하나 고른 뒤 다음 검색이 갇히지 않게)
 const visible = (p) => (state.q || inRegion(p)) && matchQ(p) && passType(p) && passToggles(p);
-const pinR = (p) => (p === state.selected ? 7 : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
+// 구·동을 눌렀을 때(byGrade): 점은 등급 색(S 노랑 · A 흰 · B 회색 · C 짙은 회색, 크기는 같게), 등급 글자는 이름 앞에 (2026-12-30).
+// 노랑이 S 뜻이라 여기서는 제철 노랑·퍼지는 고리를 끔 (전국·시도 화면은 그대로 제철이 노랑)
+// GLY: 등급 글자 모양 (Inter Bold, OFL). 기기 글꼴마다 달라 보이지 않게 그림으로. 높이 10, 가운데가 0
+const GLY = {"S": "M0.07 5.15Q-1.13 5.15 -2.02 4.78Q-2.91 4.41 -3.41 3.68Q-3.9 2.96 -3.93 1.9H-1.94Q-1.9 2.4 -1.63 2.74Q-1.37 3.08 -0.94 3.25Q-0.5 3.42 0.05 3.42Q0.6 3.42 1.01 3.26Q1.41 3.1 1.64 2.81Q1.87 2.52 1.87 2.14Q1.87 1.8 1.66 1.57Q1.46 1.34 1.08 1.17Q0.69 1 0.14 0.87L-0.96 0.6Q-2.22 0.29 -2.94 -0.37Q-3.66 -1.03 -3.66 -2.12Q-3.66 -3.03 -3.17 -3.7Q-2.69 -4.38 -1.84 -4.76Q-0.99 -5.13 0.1 -5.13Q1.2 -5.13 2.03 -4.76Q2.86 -4.38 3.32 -3.7Q3.78 -3.03 3.8 -2.15H1.82Q1.76 -2.75 1.3 -3.08Q0.84 -3.41 0.08 -3.41Q-0.44 -3.41 -0.81 -3.26Q-1.18 -3.11 -1.37 -2.85Q-1.56 -2.59 -1.56 -2.26Q-1.56 -1.89 -1.34 -1.64Q-1.12 -1.4 -0.75 -1.24Q-0.38 -1.09 0.04 -0.99L0.94 -0.77Q1.57 -0.63 2.12 -0.39Q2.66 -0.15 3.07 0.2Q3.48 0.56 3.7 1.04Q3.93 1.52 3.93 2.15Q3.93 3.06 3.47 3.73Q3.02 4.41 2.15 4.78Q1.29 5.15 0.07 5.15Z", "A": "M-4.8 5 -1.39 -5H1.3L4.8 5H2.53L1.76 2.68H-1.8L-2.54 5ZM1.22 1.07 0.92 0.17Q0.63 -0.76 0.34 -1.87Q0.14 -2.59 -0.06 -3.39Q-0.27 -2.58 -0.44 -1.86Q-0.72 -0.74 -1 0.17L-1.29 1.07Z", "B": "M-3.83 5V-5H0.14Q1.24 -5 1.97 -4.67Q2.71 -4.34 3.07 -3.76Q3.44 -3.18 3.44 -2.43Q3.44 -1.84 3.2 -1.4Q2.97 -0.96 2.56 -0.68Q2.16 -0.4 1.64 -0.28V-0.18Q2.2 -0.16 2.7 0.14Q3.2 0.44 3.52 0.97Q3.83 1.5 3.83 2.24Q3.83 3.03 3.44 3.66Q3.05 4.28 2.29 4.64Q1.53 5 0.39 5ZM-1.78 3.32H-0.01Q0.89 3.32 1.31 2.97Q1.72 2.62 1.72 2.05Q1.72 1.62 1.52 1.3Q1.31 0.97 0.94 0.79Q0.56 0.6 0.04 0.6H-1.78ZM-1.78 -0.8H-0.16Q0.27 -0.8 0.62 -0.96Q0.97 -1.11 1.17 -1.41Q1.37 -1.7 1.37 -2.1Q1.37 -2.64 0.98 -2.99Q0.59 -3.33 -0.12 -3.33H-1.78Z", "C": "M0.17 5.13Q-1.16 5.13 -2.21 4.53Q-3.26 3.93 -3.87 2.78Q-4.48 1.63 -4.48 0.01Q-4.48 -1.62 -3.87 -2.78Q-3.26 -3.93 -2.2 -4.53Q-1.15 -5.13 0.17 -5.13Q1.02 -5.13 1.76 -4.9Q2.49 -4.66 3.06 -4.2Q3.63 -3.74 3.99 -3.08Q4.36 -2.42 4.47 -1.58H2.4Q2.33 -1.99 2.14 -2.31Q1.95 -2.63 1.66 -2.86Q1.38 -3.08 1.01 -3.2Q0.64 -3.32 0.21 -3.32Q-0.57 -3.32 -1.16 -2.93Q-1.74 -2.54 -2.07 -1.8Q-2.4 -1.05 -2.4 0.01Q-2.4 1.09 -2.07 1.83Q-1.74 2.56 -1.15 2.94Q-0.57 3.32 0.2 3.32Q0.63 3.32 1 3.2Q1.36 3.08 1.65 2.86Q1.95 2.63 2.14 2.31Q2.33 1.99 2.4 1.58H4.48Q4.4 2.28 4.06 2.91Q3.73 3.55 3.18 4.05Q2.63 4.56 1.87 4.85Q1.11 5.13 0.17 5.13Z"};
+const byGrade = () => state.focus.type === "area";
+const gradeKey = (p) => (!isBad(p) && /^[SABC]$/.test(gradeOf(p) || "") ? gradeOf(p) : "");
+const hot = (p) => !isBad(p) && (byGrade() ? gradeOf(p) === "S" : p.tags.length > 0);   // 숫자 동그라미를 노랗게 하는 가게
+const pinR = (p) => (p === state.selected ? 7 : byGrade() && !isBad(p) ? (gradeKey(p) ? 3.8 : 2.6) : gradeOf(p) === "S" ? 5.6 : gradeOf(p) === "A" ? 5 : isBad(p) ? (state.grade === "X" ? 4.4 : 2.6) : p.tags.length ? 4.4 : 3);
 
 // ---------- 포커스(지역) ----------
 function lensFor(list, fallback) {
@@ -1884,7 +1896,7 @@ function drawDongs() {
   labelBoxes = placed.concat(pins);
 }
 // 동까지 확대하면 핀 옆에 가게 이름 (2026-12-18): 선택한 곳 → S → A → 이달 절정 → 제철 → B → 나머지, 최대 NAME_MAX개, 다른 이름표·핀과 안 겹칠 때만
-const NAME_S = 4000, NAME_MAX = 24, namePool = [];
+const NAME_S = 4000, NAME_MAX = 24, namePool = [], prePool = [], nameW = {};   // prePool: 이름 앞 등급 글자, nameW: 이름 너비
 const nameRank = (p) => (p === state.selected ? 0 : isBad(p) ? 9 : gradeOf(p) === "S" ? 1 : gradeOf(p) === "A" ? 2 : isPeak(p) ? 3 : p.tags.length ? 4 : gradeOf(p) === "B" ? 5 : 6);
 const shortName = (n) => { const s = n.replace(/\s+\S+점$/, "").replace(/\s*\(.*?\)/g, "").trim() || n; return s.length > 9 ? s.slice(0, 8) + "…" : s; };
 function drawNames() {
@@ -1896,7 +1908,7 @@ function drawNames() {
     const boxes = labelBoxes;
     for (const p of cand) {
       if (m >= NAME_MAX) break;
-      const nm = shortName(p.name), w = nm.length * 10.2 + 2, r = pinR(p) + 3;
+      const g = byGrade() ? gradeKey(p) : "", nm = shortName(p.name), w = nm.length * 10.2 + 2 + (g ? 11 : 0), r = pinR(p) + 3;
       let box = [p.x + r, p.y - 7, p.x + r + w, p.y + 6], left = false;
       const bad = (b) => b[0] < 2 || b[2] > view.W - 2 || boxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
       if (bad(box)) { box = [p.x - r - w, p.y - 7, p.x - r, p.y + 6]; left = true; if (bad(box)) continue; }
@@ -1906,10 +1918,19 @@ function drawNames() {
       if (tx.textContent !== nm) tx.textContent = nm;
       tx.setAttribute("x", (left ? box[2] : box[0]).toFixed(1)); tx.setAttribute("y", (p.y + 3.8).toFixed(1));
       tx.setAttribute("text-anchor", left ? "end" : "start"); tx.style.display = "";
+      let q = prePool[m];
+      if (!q) q = prePool[m] = el("path", {}, $("#gNames"));
+      q.style.display = g ? "" : "none";
+      if (g) {
+        q.setAttribute("d", GLY[g]); q.setAttribute("class", "pre m" + g);
+        const gx = left ? box[2] - (nameW[nm] ||= tx.getComputedTextLength()) - 7 : box[0] + 4;
+        q.setAttribute("transform", `translate(${gx.toFixed(1)} ${p.y.toFixed(1)}) scale(.78)`);
+        if (!left) tx.setAttribute("x", (box[0] + 11).toFixed(1));
+      }
       m++;
     }
   }
-  for (let i = m; i < namePool.length; i++) namePool[i].style.display = "none";
+  for (let i = m; i < namePool.length; i++) namePool[i].style.display = prePool[i].style.display = "none";
   $("#gNames").style.opacity = t.toFixed(3);
 }
 // "수원시영통구" → 주소의 "수원시" 로 맞춘다
@@ -1941,7 +1962,7 @@ function computeClusters() {
   for (const mem of grid.values()) {
     if (mem.length < CL_MIN) continue;
     for (const q of mem) q.inCl = true;
-    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some((q) => q.tags.length && !isBad(q)), peak: mem.some(isPeak) });
+    clusters.push({ x: mem.reduce((a, q) => a + q.x, 0) / mem.length, y: mem.reduce((a, q) => a + q.y, 0) / mem.length, n: mem.length, season: mem.some(hot), peak: !byGrade() && mem.some(isPeak) });
   }
   // 거의 포개진 동그라미만 합친다
   for (let merged = true; merged; ) {
@@ -1957,7 +1978,7 @@ function computeClusters() {
   }
   // 동그라미 밑에 깔린 낱개 핀은 그 묶음에 넣는다
   for (const p of places) if (p.on && !p.inCl && !p.edge && p !== state.selected)
-    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= p.tags.length > 0 && !isBad(p); c.peak ||= isPeak(p); break; }
+    for (const c of clusters) if (Math.hypot(c.x - p.x, c.y - p.y) < cluR(c.n)) { p.inCl = true; c.n++; c.season ||= hot(p); c.peak ||= !byGrade() && isPeak(p); break; }
 }
 function drawClusters(el_t = 1e9) {   // el_t: 등장 경과 시간 — 묶음 동그라미도 하나씩 톡 튀어나옴
   const g = $("#gClus"); let anim = false;
@@ -2073,17 +2094,18 @@ function stylePins() {
   for (const p of pulseOrder) {
     const on = visible(p);
     p.on = on;
-    p.el.setAttribute("class", "pin" + (!on ? " off" : isBad(p) ? (state.grade === "X" ? "" : " bad") : p.tags.length ? " season" : "") + (p === state.selected ? " sel" : ""));
-    if (on && p.tags.length && !isBad(p) && pulses.length < 60) {
+    p.el.setAttribute("class", "pin" + (!on ? " off" : isBad(p) ? (state.grade === "X" ? "" : " bad") : byGrade() ? " g" + (gradeKey(p) || "0") : p.tags.length ? " season" : "") + (p === state.selected ? " sel" : ""));
+    if (on && !byGrade() && p.tags.length && !isBad(p) && pulses.length < 60) {
       if (!p.pulse) p.pulse = el("circle", { class: "pulse", r: 4, cx: -99, cy: -99, style: `animation-delay:-${(Math.random() * 2.2).toFixed(2)}s` }, gp);
       if (p.x != null) { p.pulse.setAttribute("cx", p.x.toFixed(1)); p.pulse.setAttribute("cy", p.y.toFixed(1)); }
       p.pulse.style.display = "";
       pulses.push({ p, el: p.pulse });
     } else if (p.pulse) p.pulse.style.display = "none";
   }
-  const rank = (p) => (p === state.selected ? 4 : !p.on ? 0 : isBad(p) ? 0.5 : p.tags.length ? 2 : 1);
+  const rank = (p) => (p === state.selected ? 4 : !p.on ? 0 : isBad(p) ? 0.5 : byGrade() ? 1 + " CBAS".indexOf(gradeKey(p) || " ") / 2 : p.tags.length ? 2 : 1);
   const g = $("#gPins");
   [...places].sort((a, b) => rank(a) - rank(b)).forEach((p) => g.appendChild(p.el));
+  if (REAL.on) REAL.refresh();   // 등급·거르기를 바꾸면 실제 지도의 핀도
   kick();
 }
 
@@ -4042,8 +4064,8 @@ function select(p, fromHistory) {
 }
 const REAL = window.createRealMap ? window.createRealMap({
   wrap: $("#mapWrap"),
-  list: () => places.filter((p) => p.lat && p.lng && (p.on || (matchQ(p) && passType(p) && passToggles(p)))).map((p) => ({ id: p.id, name: p.name, lng: p.lng, lat: p.lat, kind: isBad(p) ? "bad" : p.tags.length ? "season" : "" })).filter((p) => !state.selected || p.id !== state.selected.id),
-  olds: () => oldHits.slice(0, 400), me: () => state.me,
+  list: () => places.filter((p) => p.lat && p.lng && (p.on || (matchQ(p) && passType(p) && passToggles(p)))).map((p) => ({ id: p.id, name: p.name, lng: p.lng, lat: p.lat, grade: gradeKey(p), kind: isBad(p) ? "bad" : "" })).filter((p) => !state.selected || p.id !== state.selected.id),
+  grade: gradeKey, glyph: GLY, olds: () => oldHits.slice(0, 400), me: () => state.me,
   pad: () => ({ top: view.top, bottom: bottomPad(), left: 0, right: 0 }),
   pick: (id) => { const p = places.find((x) => x.id === id); if (p) select(p); }, pickOld: (x) => x && openOld(x), moving, redraw: () => kick(), v: GEO_V,
 }) : { show() {}, hide() {}, warm() {} };

@@ -11,13 +11,13 @@ const START = 12.2, FAR = 14.5, PITCH = 56, TURN = -18, LIFT = 1.4, FLATZ = 12.6
 const tiltCap = (z) => Math.max(0, Math.min(65, (z - 11) / 2.4 * 65));
 // 색은 검정·흰·회색 + 기름 노랑, 산(숲)과 물에만 색을 살짝 (2026-12-30 사용자). 건물·길은 회색
 const PAL = {
-  dark: { land: "#151517", wood: "#1b2a20", water: "#1b3247", shore: "#4f6f8a", alley: "#303034", road: "#47474c", rail: "#77777c", bld: "#4b4b50", bldLine: "#39393d", text: "#c7c7cc", weak: "#8e8e93", strong: "#ffffff", edge: "#8a8a90", halo: "#0c0c0e", hi: "rgba(118,150,126,.42)", lo: "rgba(0,0,0,.85)", pin: "#f2f2f7", season: "#ffc83c", bad: "#5a5a5e", glow: .2 },
-  light: { land: "#eeeef1", wood: "#cddcc8", water: "#bcd6ea", shore: "#8fb2cd", alley: "#fafafb", road: "#ffffff", rail: "#a5a5ab", bld: "#d6d6dc", bldLine: "#cacad0", text: "#48484c", weak: "#85858b", strong: "#1c1c1e", edge: "#ffffff", halo: "#ffffff", hi: "rgba(255,255,250,.3)", lo: "rgba(62,92,70,.75)", pin: "#1c1c1e", season: "#ffc83c", bad: "#b5b5ba", glow: .34 },
+  dark: { land: "#151517", wood: "#1b2a20", water: "#1b3247", shore: "#4f6f8a", alley: "#303034", road: "#47474c", rail: "#77777c", bld: "#4b4b50", bldLine: "#39393d", text: "#c7c7cc", weak: "#8e8e93", strong: "#ffffff", gS: "#ffc83c", gB: "#8e8e93", gC: "#55555a", edge: "#8a8a90", halo: "#0c0c0e", hi: "rgba(118,150,126,.42)", lo: "rgba(0,0,0,.85)", pin: "#f2f2f7", season: "#ffc83c", bad: "#5a5a5e", glow: .2 },
+  light: { land: "#eeeef1", wood: "#cddcc8", water: "#bcd6ea", shore: "#8fb2cd", alley: "#fafafb", road: "#ffffff", rail: "#a5a5ab", bld: "#d6d6dc", bldLine: "#cacad0", text: "#48484c", weak: "#85858b", strong: "#1c1c1e", gS: "#b87e00", gB: "#8e8e93", gC: "#c4c4c9", edge: "#ffffff", halo: "#ffffff", hi: "rgba(255,255,250,.3)", lo: "rgba(62,92,70,.75)", pin: "#1c1c1e", season: "#ffc83c", bad: "#b5b5ba", glow: .34 },
 };
 const FC = (a) => ({ type: "FeatureCollection", features: a });
 const pt = (lng, lat, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties });
 
-window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pick(p), pickOld(o), moving(on), redraw(), v: 지도 자료 버전 }
+window.createRealMap = (o) => {   // o: { wrap, list(), grade(p), glyph, olds(), me(), pad(), pick(p), pickOld(o), moving(on), redraw(), v: 지도 자료 버전 }
   let map = null, lib = null, want = null, shown = false, cover = false, coverT = 0, turn = 0, marker = null, dead = Q === "off", rise = 0, watch = 0;
   let flat = Q === "flat" || (Q !== "3d" && localStorage.getItem("realFlat") === "1");
   const box = document.createElement("div"); box.id = "realMap"; box.setAttribute("aria-label", "가게 근처 지도");
@@ -75,10 +75,13 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
         text("peak", "mountain_peak", ["has", "name"], 11, c.weak, 10, { "text-field": ["concat", "▲ ", KO] }),
 { id: "stn", type: "circle", source: "rs", minzoom: 11.5, paint: { "circle-radius": zoomBy(11.5, 2.5, 14.5, 6, 17, 9), "circle-color": "#fff", "circle-stroke-color": ["get", "c"], "circle-stroke-width": zoomBy(11.5, 1.2, 14.5, 3, 17, 4) } },
         { id: "old", type: "circle", source: "old", paint: { "circle-radius": 4, "circle-color": c.land, "circle-stroke-color": c.season, "circle-stroke-width": 1.4 } },
-        { id: "pl", type: "circle", source: "pl", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "k"], "season", 3, "bad", 1.6, 2.2], 13.5, ["match", ["get", "k"], "season", 5.5, "bad", 3.5, 4.5]], "circle-color": ["match", ["get", "k"], "season", c.season, "bad", c.bad, c.pin], "circle-stroke-color": c.halo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, .6, 13.5, 1.2] } },
+// 점은 등급 색, 등급 글자는 이름 앞에 (구 지도와 같은 모양)
+        { id: "pl", type: "circle", source: "pl", layout: { "circle-sort-key": ["match", ["get", "g"], "S", 4, "A", 3, "B", 2, "C", 1, 0] }, paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "g"], "", 1.5, 2.4], 13.5, ["match", ["get", "g"], "", 3, 4.6]],
+          "circle-color": ["match", ["get", "g"], "S", c.season, "B", c.gB, "C", c.gC, ["case", ["==", ["get", "k"], "bad"], c.bad, c.pin]], "circle-stroke-color": c.halo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, .6, 13.5, 1.2] } },
         { id: "stname", type: "symbol", source: "rs", minzoom: 12.5, layout: { "text-field": ["get", "n"], "text-font": FONT, "text-size": 13, "text-variable-anchor": ["top", "bottom", "right", "left"], "text-radial-offset": .85 }, paint: { "text-color": c.strong, "text-halo-color": c.halo, "text-halo-width": 2 } },
         { id: "me", type: "circle", source: "me", paint: { "circle-radius": 6, "circle-color": c.pin, "circle-stroke-color": c.halo, "circle-stroke-width": 2, "circle-opacity": .9 } },
-        { id: "plname", type: "symbol", source: "pl", minzoom: 13, layout: { "text-field": ["get", "n"], "text-font": FONT, "text-size": 12, "text-anchor": "left", "text-offset": [.8, 0], "text-optional": true }, paint: { "text-color": c.text, "text-halo-color": c.halo, "text-halo-width": 1.6 } },
+        { id: "plname", type: "symbol", source: "pl", minzoom: 13, layout: { "symbol-sort-key": ["match", ["get", "g"], "S", 0, "A", 1, "B", 2, "C", 4, 3], "text-field": ["case", ["==", ["get", "g"], ""], ["get", "n"], ["format", ["get", "g"], { "text-font": ["literal", ["Noto Sans Bold"]], "text-color": ["match", ["get", "g"], "S", c.gS, "A", c.strong, c.weak] }, " ", {}, ["get", "n"], {}]], "text-font": FONT, "text-size": 12, "text-anchor": "left", "text-offset": [.8, 0], "text-optional": true }, paint: { "text-color": c.text, "text-halo-color": c.halo, "text-halo-width": 1.6 } },
       ],
     };
   }
@@ -109,8 +112,9 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
   }
   function fill() {
     if (!map || !want || !map.getSource("pl")) return;
+    name(want);
     map.getSource("rs").setData(FC(rail.st)); map.getSource("rl").setData(FC(rail.lines));   // 폰에 저장된 역 자료가 지도보다 먼저 오면 rails() 가 못 넣음 → 여기서 한 번 더 (역 이름이 안 나오던 원인)
-    map.getSource("pl").setData(FC(o.list().filter((p) => p !== want).map((p) => pt(p.lng, p.lat, { id: p.id, n: p.name, k: p.kind }))));
+    map.getSource("pl").setData(FC(o.list().filter((p) => p !== want).map((p) => pt(p.lng, p.lat, { id: p.id, n: p.name, k: p.kind, g: p.grade }))));
     map.getSource("old").setData(FC(o.olds().map((x, i) => pt(x.lng, x.lat, { i }))));
     map.getSource("sel").setData(FC([pt(want.lng, want.lat, {})]));
     const me = o.me(); map.getSource("me").setData(FC(me ? [pt(me.lng, me.lat, {})] : []));
@@ -185,6 +189,10 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
         map.setTerrain(null); map.setStyle(style(), { diff: false }); map.once("style.load", fill); map.easeTo({ pitch: 0, bearing: 0, duration: 500 }); }
     });
   }
+  function name(p) {   // 누른 가게 이름표: 등급 글자 + 이름
+    const e = marker.getElement(), b = e.lastChild, g = o.grade(p); e.dataset.g = g; b.textContent = p.name;
+    if (g) b.insertAdjacentHTML("afterbegin", `<svg viewBox="-5 -5 10 10" aria-label="${g} 등급"><path d="${o.glyph[g]}"/></svg>`);
+  }
   async function show(p) {
     if (dead || !p.lat || !p.lng) return hide();
     const t = ++turn, was = want; want = p; home.classList.remove("on"); cancelAnimationFrame(rise);
@@ -192,7 +200,7 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
       if (!map) { await load(); if (t !== turn) return; if (!map) build(p); }
     } catch { if (window.maplibregl) dead = true; return; }   // WebGL 이 없는 기기
     rails(p.lng, p.lat);
-    marker.setLngLat([p.lng, p.lat]); marker.getElement().lastChild.textContent = p.name; marker.getElement().classList.toggle("season", !!p.tags.length);
+    marker.setLngLat([p.lng, p.lat]); name(p);
     if (shown && was) { fill(); const far = Math.hypot(was.lng - p.lng, was.lat - p.lat); if (far < .05) return fly(p, 950); box.classList.remove("on"); cover = false; clearTimeout(coverT); document.body.classList.remove("realcover"); }
     map.stop(); map.setTerrain && map.isStyleLoaded() && map.getTerrain() && map.setTerrain(null);
     map.resize(); map.jumpTo({ center: [p.lng, p.lat], zoom: START, pitch: 0, bearing: 0, padding: o.pad() });
