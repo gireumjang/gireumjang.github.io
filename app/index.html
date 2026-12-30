@@ -108,6 +108,7 @@ button { cursor: pointer; }
 .realpin.season i { background: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
 .realpin b { position: absolute; left: 25px; top: 50%; transform: translateY(-50%); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--label); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg); }
 body.realcover #map { visibility: hidden; }
+body.snaplay .main, body.snaplay .titlewrap, body.snaplay .searchrow, body.snaplay header .chips { transition: none !important; }
 body.realmap #zoomReset, body.realmap #mapHint { opacity: 0; pointer-events: none; }
 .attr .ar { display: none; }
 body.realmap .attr { opacity: 1 !important; pointer-events: auto !important; cursor: pointer; }
@@ -1305,7 +1306,7 @@ window.SPLASH = (() => {
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-<script src="realmap.js?v=20261230i"></script>
+<script src="realmap.js?v=20261230k"></script>
 <script src="config.js"></script>
 <script src="geo.js?v=20261217"></script>
 <script src="places.js"></script>
@@ -4004,12 +4005,14 @@ function select(p, fromHistory) {
   const prev = state.selected; state.selected = p;
   if (p && !prev) backSnap = { focus: state.focus, cam: [cam.lng.t, cam.lat.t, cam.d.t, cam.r0.t], uz: [uz.z.t, uz.x.t, uz.y.t], scroll: $("#pList").scrollTop, fit: pendingFit };
   if (p) hit("place", p.id);
+  if (!!p !== !!prev) document.body.classList.add("snaplay");   // 칸 크기는 한 번에 (서서히 바꾸면 매 프레임 전체를 다시 배치해 아이폰에서 버벅임, 2026-12-30)
   document.body.classList.toggle("detailing", !!p);   // 아이폰: 가게 볼 때 위 메뉴 접고 아래 넓게
   if (!fromHistory) {
     if (p && !prev) history.pushState({ detail: p.id }, "");
     else if (p && prev) history.replaceState({ detail: p.id }, "");
     else if (!p && prev && history.state && history.state.detail) { history.back(); }
   }
+  if (document.body.classList.contains("snaplay")) { void $("#mapWrap").offsetHeight; document.body.classList.remove("snaplay"); }
   if (p) {
     renderDetail(p);
     $("#pList").classList.add("left"); $("#pDetail").classList.remove("right"); $("#pDetail").scrollTop = 0;
@@ -4043,7 +4046,17 @@ const REAL = window.createRealMap ? window.createRealMap({
   olds: () => oldHits.slice(0, 400), me: () => state.me,
   pad: () => ({ top: view.top, bottom: bottomPad(), left: 0, right: 0 }),
   pick: (id) => { const p = places.find((x) => x.id === id); if (p) select(p); }, pickOld: (x) => x && openOld(x), moving, redraw: () => kick(), v: GEO_V,
-}) : { show() {}, hide() {} };
+}) : { show() {}, hide() {}, warm() {} };
+// 실제 지도 미리 준비: 켜고 3.5초 뒤, 손을 1.2초 넘게 안 대고 지도가 멈춰 있을 때 한 번
+{
+  let touched = 0; const t0 = performance.now(), mark = () => { touched = performance.now(); };
+  for (const ev of ["pointerdown", "pointermove", "touchmove", "wheel", "keydown"]) addEventListener(ev, mark, { passive: true, capture: true });
+  const iv = setInterval(() => {
+    const t = performance.now();
+    if (t - t0 < 3500 || t - touched < 1200 || raf || document.hidden || SPLASH.on || state.selected) return;
+    clearInterval(iv); REAL.warm(places.find((p) => p.region === "서울" && p.lat) || places[0]);
+  }, 500);
+}
 function setFocusKeep(f) { const s = state.selected; setFocus(f); state.selected = s; }
 
 // 뒤로 가기: 브라우저 뒤로/아이폰 가장자리 스와이프, Esc, 상세 화면에서 오른쪽으로 쓸기

@@ -109,16 +109,18 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
   }
   function fill() {
     if (!map || !want || !map.getSource("pl")) return;
+    map.getSource("rs").setData(FC(rail.st)); map.getSource("rl").setData(FC(rail.lines));   // 폰에 저장된 역 자료가 지도보다 먼저 오면 rails() 가 못 넣음 → 여기서 한 번 더 (역 이름이 안 나오던 원인)
     map.getSource("pl").setData(FC(o.list().filter((p) => p !== want).map((p) => pt(p.lng, p.lat, { id: p.id, n: p.name, k: p.kind }))));
     map.getSource("old").setData(FC(o.olds().map((x, i) => pt(x.lng, x.lat, { i }))));
     map.getSource("sel").setData(FC([pt(want.lng, want.lat, {})]));
     const me = o.me(); map.getSource("me").setData(FC(me ? [pt(me.lng, me.lat, {})] : []));
   }
   function build(p) {
-    map = new maplibregl.Map({ container: box, style: style(), center: [p.lng, p.lat], zoom: START, maxPitch: 65, minZoom: 9, transformCameraUpdate: (c) => (c.pitch > tiltCap(c.zoom) ? { pitch: tiltCap(c.zoom) } : {}), maxZoom: 17.5, attributionControl: false,
+    map = new maplibregl.Map({ container: box, style: style(), center: [p.lng, p.lat], zoom: START, maxPitch: 65, minZoom: 9, transformCameraUpdate: (c) => (c.pitch > tiltCap(c.zoom) ? { pitch: tiltCap(c.zoom) } : {}), maxZoom: 17.5, attributionControl: false, trackResize: false,
       pixelRatio: Math.min(2, devicePixelRatio || 1), fadeDuration: 150, localIdeographFontFamily: '-apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' });
     const e = document.createElement("div"); e.className = "realpin"; e.innerHTML = "<i></i><b></b>";
     marker = new maplibregl.Marker({ element: e, opacityWhenCovered: "1" }).setLngLat([p.lng, p.lat]).addTo(map);
+    let rz = 0; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => map.resize(), 140); }).observe(box);   // 지도 칸이 늘고 줄 때 매 프레임 다시 맞추면 버벅임 → 멈춘 뒤 한 번
     map.on("click", (ev) => {
       const b = [[ev.point.x - 14, ev.point.y - 14], [ev.point.x + 14, ev.point.y + 14]];
       const near = map.queryRenderedFeatures(b, { layers: ["pl", "plname", "old"] })
@@ -157,6 +159,8 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
     map._elevationFreeze = false;   // 가까운 가게로 옮긴 뒤 엔진이 카메라 높이를 묶어 두면, 고지대(평창 등)에서 카메라가 땅속에 들어가 지도가 안 보였음
     if (map.getTerrain()) map.triggerRepaint();
     if (flat || !map.getSource("dem") || map.getTerrain()) return;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!map.queryRenderedFeatures([[W * .15, H * .15], [W * .85, H * .85]], { layers: ["wood"] }).length) return;   // 산이 없는 도심은 땅 높이를 안 켬 (켜는 순간 가장 크게 멈칫함)
     const t = turn; map.setTerrain({ source: "dem", exaggeration: now ? LIFT : .001 });
     if (now) return;
     let t0 = 0; const wait = performance.now();
@@ -196,12 +200,26 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
     if (t !== turn) return;
     if (!ok) return hide(true);
     fill();
-    const rest = 750 - (performance.now() - t0); if (rest > 0) await new Promise((r) => setTimeout(r, rest));   // SVG 지도가 먼저 다가간 뒤에 이어받음
+    const rest = (first ? 600 : 350) - (performance.now() - t0); if (rest > 0) await new Promise((r) => setTimeout(r, rest));   // SVG 지도가 먼저 다가간 뒤에 이어받음
     if (t !== turn) return;
-    show.did = true; shown = true; map.resize(); map.jumpTo({ padding: o.pad() });
+    show.did = true; shown = true; cover = true; map.resize(); map.jumpTo({ padding: o.pad() });   // cover: 이때부터 밑의 SVG 는 그리지 않음
     document.body.classList.add("realmap"); box.classList.add("on");
-    clearTimeout(coverT); coverT = setTimeout(() => { if (shown) { cover = true; document.body.classList.add("realcover"); } }, 800);   // 다 나타나면 밑의 SVG 지도는 숨기고 그리기도 쉼
+    clearTimeout(coverT); coverT = setTimeout(() => { if (shown) { document.body.classList.add("realcover"); } }, 800);   // 다 나타나면 밑의 SVG 지도는 숨기고 그리기도 쉼
     fly(p, first ? 2600 : 1700);
+  }
+  // 한가할 때 미리 준비: 엔진 받기 → 숨은 채로 지도를 만들고 가까이·입체로 한 번 그려 봄 (처음 가게를 누를 때 몰리던 일)
+  async function warm(p) {
+    if (map || dead || want || (navigator.connection && navigator.connection.saveData)) return;
+    const t = turn, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      await load(); if (t !== turn || map) return;
+      build(p); rails(p.lng, p.lat);
+      if (!(await ready(t, 8000))) return;
+      map.jumpTo({ zoom: FAR, pitch: flat ? 0 : PITCH }); await nap(300);
+      if (!(await ready(t, 8000))) return;
+      if (!flat) { map.setTerrain({ source: "dem", exaggeration: .001 }); await nap(900); if (t !== turn) return; map.setTerrain(null); }
+      map.jumpTo({ zoom: START, pitch: 0 });
+    } catch { if (window.maplibregl && !map) dead = true; }
   }
   function hide(keep) {
     turn++; watch++; if (!keep) want = null; shown = false; cover = false; clearTimeout(coverT); document.body.classList.remove("realcover"); cancelAnimationFrame(rise);
@@ -209,6 +227,6 @@ window.createRealMap = (o) => {   // o: { wrap, list(), olds(), me(), pad(), pic
     if (map) map.stop();
     o.redraw();
   }
-  return { show, hide, refresh: fill, get on() { return shown; }, get cover() { return cover; }, get map() { return map; }, get flat() { return flat; } };
+  return { show, hide, warm, refresh: fill, get on() { return shown; }, get cover() { return cover; }, get map() { return map; }, get flat() { return flat; } };
 };
 })();
