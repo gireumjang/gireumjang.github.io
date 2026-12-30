@@ -99,6 +99,20 @@ button { cursor: pointer; }
 }
 #mapWrap { position: relative; min-width: 0; min-height: 0; background: var(--sea); overflow: hidden; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+/* 가게를 열면 나타나는 실제 지도 (realmap.js, 2026-12-30) */
+#realMap { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+#realMap.on { opacity: 1; visibility: visible; transition: opacity .7s; }
+#realMap .maplibregl-canvas { outline: none; }
+.realpin { pointer-events: none; }
+.realpin i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--me); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--me); }
+.realpin.season i { background: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.realpin b { position: absolute; left: 25px; top: 50%; transform: translateY(-50%); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--label); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg); }
+body.realcover #map { visibility: hidden; }
+body.realmap #zoomReset, body.realmap #mapHint { opacity: 0; pointer-events: none; }
+.attr .ar { display: none; }
+body.realmap .attr { opacity: 1 !important; pointer-events: auto !important; cursor: pointer; }
+body.realmap .attr .as, body.realmap .attr .al { display: none; } body.realmap .attr .ar { display: inline; }
+body.realmap .attr .ar + .ar, body.realmap .attr.open .ar { display: none; } body.realmap .attr.open .ar + .ar { display: inline; }
 .zreset { position: absolute; right: 12px; bottom: 12px; height: 34px; padding: 0 13px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--pin);
   background: var(--sheet); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 0 0 .5px var(--sep), 0 4px 12px rgba(0,0,0,.08);
   opacity: 0; transform: scale(.9); pointer-events: none; transition: opacity .25s, transform .35s cubic-bezier(.32,.72,0,1); }
@@ -114,7 +128,7 @@ button { cursor: pointer; }
   body.detailing .titlewrap, body.detailing .searchrow, body.detailing header .chips { max-height: 0; opacity: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; pointer-events: none; }
   body.listfocus .main { grid-template-rows: 30% minmax(0, 1fr); }
   body.detailing .typepanel { display: none; }
-  body.detailing .main { grid-template-rows: 26% minmax(0, 1fr); }
+  body.detailing .main { grid-template-rows: 34% minmax(0, 1fr); }
 }
 /* ===== 유리 헤더 (2026-12-14): 폰에서 지도를 헤더 밑까지 늘리고, 검색·칩 줄을 반투명 유리로 띄움 ===== */
 :root { --glass: rgba(246,246,250,.6); --glass-edge: rgba(0,0,0,.1); --glass-hi: rgba(255,255,255,.7); --chipglass: rgba(255,255,255,.55); }
@@ -160,7 +174,7 @@ body.mapmoving #head { -webkit-backdrop-filter: none !important; backdrop-filter
     box-shadow: 0 .5px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-hi); }
   .main { grid-template-rows: calc(var(--hh, 150px) + (100% - var(--hh, 150px)) * .48) minmax(0, 1fr); }
   body.listfocus .main { grid-template-rows: calc(var(--hh, 150px) + (100% - var(--hh, 150px)) * .30) minmax(0, 1fr); }
-  body.detailing .main { grid-template-rows: calc(var(--hh, 60px) + (100% - var(--hh, 60px)) * .26) minmax(0, 1fr); }
+  body.detailing .main { grid-template-rows: calc(var(--hh, 60px) + (100% - var(--hh, 60px)) * .34) minmax(0, 1fr); }
   /* 칩·검색창도 유리 조각처럼: 옅은 바탕 + 위쪽 빛 선 */
   header .chip, header .search, header .locbtn { background: var(--chipglass); -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-hi); }
@@ -1211,7 +1225,7 @@ window.SPLASH = (() => {
     </svg>
     <div class="maphint" id="mapHint">지역을 누르거나 휠·두 손가락으로 확대해 보세요</div>
     <button class="zreset" id="zoomReset">↺ 전체 보기</button>
-    <div class="attr" id="attr" onclick="this.classList.toggle('open')"><span class="al">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강·철도·길: © OpenStreetMap</span><span class="as">© OpenStreetMap · SGIS · admdongkor ⓘ</span></div>
+    <div class="attr" id="attr" onclick="this.classList.toggle('open')"><span class="al">행정동: 통계청 SGIS(공공누리 1유형)·vuski/admdongkor(CC BY 4.0) · 강·철도·길: © OpenStreetMap</span><span class="as">© OpenStreetMap · SGIS · admdongkor ⓘ</span><span class="ar">© OpenStreetMap · OpenMapTiles ⓘ</span><span class="ar">길·건물: © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap · 땅 높이: Mapzen·AWS Terrain Tiles(SRTM 등)</span></div>
   </div>
   <section id="panel">
     <div class="pages">
@@ -1291,6 +1305,7 @@ window.SPLASH = (() => {
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="realmap.js?v=20261230i"></script>
 <script src="config.js"></script>
 <script src="geo.js?v=20261217"></script>
 <script src="places.js"></script>
@@ -1979,6 +1994,7 @@ let underSplash = false;
 function frame(ts) {
   if (SPLASH.on && underSplash) { raf = 0; return; }   // 시작 화면에 가려진 동안은 한 번만 그리고 쉼 (끝나면 SPLASH.after 가 다시 켬)
   underSplash = true;
+  if (REAL.cover) { raf = 0; return; }   // 실제 지도가 덮고 있는 동안은 안 그림 (걷히면 redraw 가 다시 켬)
   moving(true);
   const tj = performance.now(), iv = last ? ts - last : 0;
   const dt = Math.min(0.033, (ts - (last || ts)) / 1000 || 0.016); last = ts;
@@ -4003,8 +4019,10 @@ function select(p, fromHistory) {
     cam.lng.t = p.lng; cam.lat.t = p.lat;
     if (cam.r0.t > 0.008) { cam.r0.t = 0.008; cam.d.t = 60; setZoom(1, 0, 0); }   // 보던 확대·이동이 남으면 핀이 화면 밖으로 밀림 (2026-12-30)
     pendingFit = { pin: p };
+    if (REAL.on) for (const s of [cam.lng, cam.lat, cam.d, cam.r0, uz.z, uz.x, uz.y]) { s.v = s.t; s.vel = 0; }   // 실제 지도가 덮고 있으면 밑의 지도는 움직이지 않고 바로
     snap("half");
   } else {
+    REAL.hide();
     $("#pList").classList.remove("left"); $("#pDetail").classList.add("right");
     if (prev && backSnap) {
       const b = backSnap; backSnap = null;
@@ -4017,7 +4035,15 @@ function select(p, fromHistory) {
   }
   if (prev !== p) stylePins();
   kick();
+  if (p && p !== prev) REAL.show(p);
 }
+const REAL = window.createRealMap ? window.createRealMap({
+  wrap: $("#mapWrap"),
+  list: () => places.filter((p) => p.lat && p.lng && (p.on || (matchQ(p) && passType(p) && passToggles(p)))).map((p) => ({ id: p.id, name: p.name, lng: p.lng, lat: p.lat, kind: isBad(p) ? "bad" : p.tags.length ? "season" : "" })).filter((p) => !state.selected || p.id !== state.selected.id),
+  olds: () => oldHits.slice(0, 400), me: () => state.me,
+  pad: () => ({ top: view.top, bottom: bottomPad(), left: 0, right: 0 }),
+  pick: (id) => { const p = places.find((x) => x.id === id); if (p) select(p); }, pickOld: (x) => x && openOld(x), moving, redraw: () => kick(), v: GEO_V,
+}) : { show() {}, hide() {} };
 function setFocusKeep(f) { const s = state.selected; setFocus(f); state.selected = s; }
 
 // 뒤로 가기: 브라우저 뒤로/아이폰 가장자리 스와이프, Esc, 상세 화면에서 오른쪽으로 쓸기

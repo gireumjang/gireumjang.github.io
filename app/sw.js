@@ -4,7 +4,7 @@
 //    (season.js?v= 처럼 손으로 고치는 파일은 ?v= 를 깜빡해도 안 굳게 ②로 둠)
 // ② 그 밖의 같은 사이트 파일(index.html, places.js …) = 늘 네트워크 먼저, 안 되면(지하·비행기) 마지막으로 받은 것.
 // ③ /api/*, 다른 사이트(Supabase·카카오·네이버) = 손대지 않음.
-const MAPDATA = /^\/(geo\.js$|(geo|dong|water|rail|road|old)\/)/;
+const MAPDATA = /^\/(geo\.js$|(geo|dong|water|rail|road|old|vendor)\/)/;
 const KEEP = "hanjeom-v1", SHELL = "hanjeom-shell-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
