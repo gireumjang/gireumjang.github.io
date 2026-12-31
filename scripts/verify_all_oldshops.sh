@@ -11,6 +11,16 @@ if [ "$1" = home ]; then ORDER="gyeonggi gyeongnam gyeongbuk busan gangwon chung
 else ORDER="sejong gwangju jeju ulsan daejeon incheon daegu jeonbuk chungbuk jeonnam chungnam gangwon busan gyeongbuk gyeongnam gyeonggi"; fi
 # 시·도 이름을 넘기면 회사 순서에서 그곳부터 (예: sh scripts/verify_all_oldshops.sh daejeon). 끝난 곳은 건너뛰므로 두 번 들어가도 됨
 case " $ORDER " in *" $1 "*) ORDER="$1 $ORDER";; esac
+# 올리기. 두 PC가 각자 시·도를 끝내면 index.json 만 충돌함(12-30 경기) → 받은 것을 바탕으로 다시 만들어 이어 감. 다른 파일이 충돌하면 되돌리고 멈춤
+put_up() {
+  git push -q origin main && return 0
+  if ! git pull -q --rebase --autostash origin main; then
+    if [ "$(git diff --name-only --diff-filter=U)" = app/old/index.json ] && git checkout --ours -- app/old/index.json \
+      && "$PY" -I -X utf8 scripts/verify_oldshops.py "$1" --apply && git add app/old/index.json "app/old/$1.json" \
+      && GIT_EDITOR=true git rebase --continue; then :; else git rebase --abort; return 1; fi
+  fi
+  git push -q origin main
+}
 for s in $ORDER; do
   git pull -q --rebase --autostash origin main; (cd data && git pull -q --rebase --autostash) 2>/dev/null
   if [ "$s" = seoul ] && [ ! -e data/old_naver/seoul.retried ]; then
@@ -21,9 +31,9 @@ for s in $ORDER; do
   "$PY" -I -X utf8 scripts/verify_oldshops.py "$s" >> "data/old_naver/$s.log" 2>&1 || { echo "$s 실패"; exit 1; }
   "$PY" -I -X utf8 scripts/verify_oldshops.py "$s" --apply || { echo "$s 반영 실패"; exit 1; }
   [ "$s" = seoul ] && touch data/old_naver/seoul.retried
-  (cd data && git add "old_naver/$s.jsonl" && git commit -q -m "노포 확인 결과: $s" && git push -q) 2>/dev/null
+  (cd data && git add "old_naver/$s.jsonl" && git commit -q -m "노포 확인 결과: $s" && { git push -q || { git pull -q --rebase --autostash && git push -q; }; }) 2>/dev/null
   git commit -q -m "노포 네이버 확인 반영: $s (상호 바뀐 곳·네이버에 없는 곳 빼고 가게 번호)" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" -- "app/old/$s.json" app/old/index.json
   # 그사이 폰 동기화가 올린 커밋이 있으면 그 위에 얹음
-  git push -q origin main || { git pull -q --rebase --autostash && git push -q origin main; } || { echo "$s push 실패"; exit 1; }
+  put_up "$s" || { echo "$s push 실패"; exit 1; }
 done
 touch data/old_naver/ALLDONE; echo "전국 끝"
