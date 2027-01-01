@@ -2130,24 +2130,25 @@ const dongGroups = (f) => Object.entries(countBy(places.filter((p) => p.region =
 function renderChips() {
   const f = state.focus;
   const base = places.filter((p) => matchQ(p) && passType(p) && passToggles(p));  // 지역 빼고 나머지 조건
+  const oldAll = state.old && !state.q && !state.type && !state.grade, cnt = (n) => (n || !oldAll ? `<b>${n || 0}</b>` : "");   // 노포 찾기: 먹어 본 노포가 없는 지역도 눌러 볼 수 있게 (숫자는 뺌, 2027-01-01)
   let html = "";
   if (f.type === "home") {
     // 가게 많은 순 (2026-12-14). 넓은 화면은 한 줄에 안 들어가는 지역을 '그 외 ▾'로 접음(fitRegions), 폰은 옆으로 넘김
     const c = countBy(base, (p) => p.region), all = countBy(places, (p) => p.region);
-    html = Object.keys(all).sort((a, b) => all[b] - all[a]).filter((r) => c[r])   // 0곳인 지역은 안 보임 (2026-12-18)
-      .map((r) => `<button class="chip region ${c[r] ? "" : "disabled"}" data-prov="${r}">${r}<b>${c[r] || 0}</b></button>`).join("");
+    html = Object.keys(all).sort((a, b) => all[b] - all[a]).filter((r) => c[r] || (oldAll && r !== "기타"))   // 0곳인 지역은 안 보임 (2026-12-18)
+      .map((r) => `<button class="chip region" data-prov="${r}">${r}${cnt(c[r])}</button>`).join("");
   } else if (f.type === "area" && dongGroups(f).length > 1) {
     // 시·군·구 안: 동으로 좁혀 보기
     const inArea = base.filter((p) => p.region === f.prov && p.area === f.area), c = countBy(inArea, (p) => dongGroup(p.dong));
     const at = `data-prov="${f.prov}" data-area="${esc(f.area)}"`;
     html = `<button class="chip region ${f.dong ? "" : "on"}" ${at}>${esc(f.area)} 전체<b>${inArea.length}</b></button><span class="vsep"></span>` +
-      dongGroups(f).filter((g) => c[g] || f.dong === g).map((g) => `<button class="chip region ${f.dong === g ? "on" : ""} ${c[g] ? "" : "disabled"}" ${at} data-dong="${esc(g)}">${esc(g)}<b>${c[g] || 0}</b></button>`).join("");
+      dongGroups(f).filter((g) => c[g] || oldAll || f.dong === g).map((g) => `<button class="chip region ${f.dong === g ? "on" : ""} ${c[g] || oldAll ? "" : "disabled"}" ${at} data-dong="${esc(g)}">${esc(g)}${cnt(c[g])}</button>`).join("");
   } else {
     const inProv = base.filter((p) => p.region === f.prov);
     const c = countBy(inProv, (p) => p.area);
     const all = Object.entries(countBy(places.filter((p) => p.region === f.prov), (p) => p.area)).sort((a, b) => b[1] - a[1]);
     html = `<button class="chip region ${f.type === "prov" ? "on" : ""}" data-prov="${f.prov}">${f.prov} 전체<b>${inProv.length}</b></button><span class="vsep"></span>` +
-      all.filter(([a]) => c[a] || (f.type === "area" && f.area === a)).map(([a]) => `<button class="chip region ${f.type === "area" && f.area === a ? "on" : ""} ${c[a] ? "" : "disabled"}" data-prov="${f.prov}" data-area="${esc(a)}">${esc(a)}<b>${c[a] || 0}</b></button>`).join("");
+      all.filter(([a]) => c[a] || oldAll || (f.type === "area" && f.area === a)).map(([a]) => `<button class="chip region ${f.type === "area" && f.area === a ? "on" : ""} ${c[a] || oldAll ? "" : "disabled"}" data-prov="${f.prov}" data-area="${esc(a)}">${esc(a)}${cnt(c[a])}</button>`).join("");
   }
   if (f.type !== "home") html = `<button class="chip upchip" data-back aria-label="한 단계 위로">‹ ${esc(f.dong ? f.area : f.type === "area" ? f.prov : "전국")}</button>` + html;
   const rc = $("#regionChips"), rk = f.type === "home" ? "" : f.type === "prov" ? f.prov : `${f.prov}:${f.area}`;
@@ -2187,7 +2188,7 @@ function fitRegions(home) {
   while (rc.scrollWidth > rc.clientWidth + 1 && chips.length > 1) {
     const ch = chips.pop(); rest.unshift(ch); ch.remove();
     if (!more.isConnected) rc.appendChild(more);
-    more.innerHTML = `그 외<b>${rest.reduce((a, b) => a + +b.querySelector("b").textContent, 0)}</b> ▾`;
+    more.innerHTML = `그 외<b>${rest.reduce((a, b) => a + +(b.querySelector("b") || { textContent: 0 }).textContent, 0)}</b> ▾`;
   }
   box.innerHTML = ""; rest.forEach((x) => box.appendChild(x));
   box.classList.toggle("on", regionMore && rest.length > 0);
@@ -2216,7 +2217,7 @@ $("#typeChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
   if (b.dataset.typeopen !== undefined) { typeOpen = !typeOpen; renderChips(); return; }
   if (b.dataset.toggle) { const k = b.dataset.toggle; state[k] = !state[k]; if (state[k]) state[k === "old" ? "season" : "old"] = false; if (!state.season) state.food = null; listLimit = 20;
-    if (k === "old" && state.old && !state.q) setTimeout(() => $("#q").focus(), 0);
+    if (k === "old" && state.old && !state.q && state.focus.type === "home") setTimeout(() => $("#q").focus(), 0);
     if (k === "old" && state.old && !store.get("oldTipDone")) setTimeout(() => { const c = document.querySelector(".oldchip"); if (c) showTip(c, "동네나 역 이름을 같이 찾아보세요 · 예) 을지로 노포<br>빈 동그라미는 기름장도 아직 안 가 본 노포예요", true); }, 120); }   // 노포를 켜면 바로 동네를 칠 수 있게
   if (b.dataset.type) state.type = state.type === b.dataset.type ? null : b.dataset.type;
   if (b.dataset.gradeF) state.grade = state.grade === b.dataset.gradeF ? null : b.dataset.gradeF;
@@ -2300,10 +2301,14 @@ $("#q").addEventListener("input", (e) => {
 // ---------- 아직 안 가 본 노포 (2026-12-17, 서울 → 같은 날 전국) ----------
 // old/{시도}.json = 일반음식점 인허가 자료에서 '영업 중 + 2000년 전 인허가'만 (scripts/build_oldshops.py, 체인·카페·요즘 이름·내 저장 가게 뺌)
 // old/index.json(늘 새로 받음, 시·도 파일마다 내용 버전 v → ?v=) = 시·도마다 동네 이름·범위 → 검색어에 맞는 시·도 파일만 받음 ('성남' → 경기, 역이면 그 위치가 든 시·도)
-let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null, oldPick = null;
+let OLD = [], OLDIDX = null, oldIdxLoading = false, oldHits = [], oldLimit = 20, oldSel = null, oldPick = null, oldRk = "";
 const oldFiles = {}, oldEls = [];
 const oldBase = (w) => w.replace(/\d+가?\d*동$/, "").replace(/[동구시군읍면]$/, "");   // '자양3동'·'자양동' → '자양', '광진구' → '광진', '성남시' → '성남'
+// 검색어 없이 지역 탭(서울 → 광진구 → 자양동)만 골라도 그 지역 노포를 보여 줌 (2027-01-01). 종류·등급을 고르면 안 가 본 곳은 가릴 수 없어 뺌
+const oldRegion = () => state.old && !state.q && state.focus.type !== "home" && !state.type && !state.grade;
+const oldOn = () => state.old && (!!state.q || oldRegion());
 function oldNeed() {
+  if (OLDIDX && oldRegion()) return Object.keys(OLDIDX.files).filter((f) => OLDIDX.files[f].sido === state.focus.prov);
   if (!OLDIDX || !state.q) return [];
   const ws = state.q.split(/\s+/).filter(Boolean), nr = state.near && state.near.q === state.q ? state.near : null, need = new Set();
   for (const [f, v] of Object.entries(OLDIDX.files)) {
@@ -2358,7 +2363,11 @@ function oldIsPlace(w) {
   return (oldPlaceCache[w] = !!OLDIDX && Object.values(OLDIDX.files).some((v) => (PROV_ALIAS[v.sido] || []).includes(w) || v.names.some((n) => n === w || (b.length >= 2 && n.startsWith(b)))));
 }
 function oldHitsFor() {
-  if (!state.old || !state.q || !OLD.length) return [];
+  if (!oldOn() || !OLD.length) return [];
+  if (!state.q) {
+    const f = state.focus, d = f.dong && dongBase(f.dong);
+    return OLD.filter((o) => o.sido === f.prov && (f.type !== "area" || o.gu.split(" ")[0] === f.area) && (!d || dongBase(o.dong) === d)).sort((a, b) => a.yr - b.yr);
+  }
   const nr = state.near && state.near.q === state.q ? state.near : null;
   const ws = state.q.split(/\s+/).filter(Boolean);
   return (nr ? OLD.filter((o) => km(nr, o) <= NEAR_KM) : OLD.filter((o) => ws.every((w) => oldMatch(o, w)))).sort((a, b) => a.yr - b.yr);
@@ -3761,7 +3770,7 @@ function renderList() {
   if (!state.q && !state.old && foods.some((x) => x.n)) {
     h += `<div class="ghead">${state.month}월 제철 음식 · 눌러서 가게 보기</div><div class="fgrid">${foods.filter((x) => x.n).slice(0, foodAll ? 99 : 10).map(foodChip).join("")}</div>${foods.filter((x) => x.n).length > 10 ? `<button class="fmore" id="foodAll">${foodAll ? "접기 ▴" : `전체 ${foods.filter((x) => x.n).length}종 보기 ▾`}</button>` : ""}`;
   }
-  if (state.old && !state.q) h += `<div class="oldhint">동네 이름을 같이 검색하면 가볼 만한 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
+  if (state.old && !state.q && f.type === "home") h += `<div class="oldhint">지역을 고르거나 동네를 검색하면 가볼 만한 노포도 보여요<div>${["자양동 노포", "을지로 노포", "강남역 노포"].map((t) => `<button data-oldq="${t}">${t}</button>`).join("")}</div></div>`;
   if (!state.q && !state.old && !state.type && !state.grade && !state.food && state.sort === "default") {
     const pk = pickList(scope);
     if (pk.length >= 3) h += `<div class="ghead">기름장 픽 · 직접 먹어 보고 S·A 준 곳</div><div class="pickstrip">${pk.slice(0, 12).map(pickCard).join("")}${pk.length > 12 ? `<button class="pkall" data-pickall>S등급<br>모두 보기</button>` : ""}</div>`;
@@ -3775,19 +3784,21 @@ function renderList() {
     if (rest.length > listLimit) h += `<button class="more" id="more">${Math.min(20, rest.length - listLimit)}곳 더 보기 <small>· 남은 ${rest.length - listLimit}곳</small></button>`;
     h += `</div>`;
   }
-  if (state.old && state.q) loadOld();
+  const ok = [f.type, f.prov, f.area, f.dong].join("|"); if (ok !== oldRk) { oldRk = ok; oldLimit = 20; }   // 다른 지역이면 '더 보기'를 처음부터
+  if (oldOn()) loadOld();
   const ohAll = oldHitsFor(), ogs = oldGroups(ohAll);
   if (oldPick && !ogs.some((g) => g.k === oldPick)) oldPick = null;
   const oh = (oldHits = oldPick ? ohAll.filter((o) => oldKey(o) === oldPick) : ohAll);
-  if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `먹어 본 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `먹어 본 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : "이 조건에 맞는 곳이 없어요."}</div></div>`;
+  if (!scope.length) h += `<div class="group"><div class="empty">${state.q ? (state.old ? `먹어 본 노포 중엔 “${esc(state.q)}”에 맞는 곳이 없어요.` : `먹어 본 곳 중에 “${esc(state.q)}” 파는 곳이 없어요.`) : oldRegion() ? "이 지역엔 먹어 본 노포가 없어요." : "이 조건에 맞는 곳이 없어요."}</div></div>`;
   const pickG = oldPick && ogs.find((g) => g.k === oldPick);
   if (ogs.length) h += `<div class="oldhint">“${esc(ogs.word)}”${(ogs.word.charCodeAt(ogs.word.length - 1) - 0xac00) % 28 ? "이" : "가"} ${ogs.length}곳에 있어요<div>${ogs.map((g) => `<button data-oldpick="${esc(g.k)}" class="${g.k === oldPick ? "on" : ""}${g.n ? "" : " zero"}">${esc(g.name)} · ${g.n ? g.n + "곳" : "노포 없음"}</button>`).join("")}</div></div>`;
-  const ow = state.old && state.q && OLDIDX ? [...new Set(oldWait())] : [];
+  const ow = oldOn() && OLDIDX ? [...new Set(oldWait())] : [];
   if (ow.length) h += `<div class="oldhint">${ow.map(esc).join("·")} 노포는 아직 확인 중이에요 · 곧 열려요</div>`;
   if (state.old && state.q && oldReady() && !oh.length && !ow.length && (pickG || !scope.length)) {   // 노포가 하나도 없으면: 노포 빼고 보기
     const n = places.filter(matchQ).length;
     h += `<div class="oldhint">${pickG ? `${esc(pickG.name)} ` : ""}“${esc(state.q)}”엔 가볼 만한 노포가 없어요. <span>(2000년 전부터 영업 중인 곳 기준)</span>${n && !pickG ? `<div><button data-oldoff>노포 빼고 “${esc(state.q)}” ${n}곳 보기</button></div>` : ""}</div>`;
   }
+  if (oldRegion() && oldReady() && !oh.length && !ow.length) h += `<div class="oldhint">${esc(where)}엔 가볼 만한 노포가 없어요</div>`;
   if (oh.length) {
     h += `<div class="ghead">가볼 만한 노포 · ${oh.length}곳</div><div class="group">${oh.slice(0, oldLimit).map(oldRowHTML).join("")}`;
     if (oh.length > oldLimit) h += `<button class="more" id="oldMore">${Math.min(20, oh.length - oldLimit)}곳 더 보기 <small>· 남은 ${oh.length - oldLimit}곳</small></button>`;
