@@ -38,6 +38,7 @@ OUT = pathlib.Path(os.environ["OLD_NAVER_DIR"]) if os.environ.get("OLD_NAVER_DIR
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
       "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 MARK = "__APOLLO_STATE__ = "
+ADULT = "청소년에게 노출하기 부적합한 검색결과"   # 부산 '길촌식당'에서 하루 넘게 멈춰 있었음 (2027-01-02)
 
 
 def fetch(q):
@@ -50,7 +51,16 @@ def fetch(q):
 def blocked(html):
     """조용한 차단·보안문자 페이지: 제목이 ' :: 네이버 검색'이거나, 가게 자료 없이 작은 페이지
     (정상 페이지에도 'captcha' 글자는 설정값으로 들어 있어서 그걸로는 못 가림. 정상 결과 없음 페이지는 약 500KB)"""
+    if ADULT in html:
+        return False   # 연령 확인 화면: 차단이 아니라 그 검색어만 가려진 것 → 가게 자료 없음(none)으로 넘어감
     return " :: 네이버 검색" in html[:20000] or (MARK not in html and len(html) < 100_000)
+
+
+def only_this():
+    """막힌 것처럼 보일 때: 평범한 검색은 되는지 한 번 확인. 되면 차단이 아니라 그 가게 검색만 이상한 것"""
+    time.sleep(random.uniform(4, 7))
+    h = fetch("자양동 맛집")
+    return h is not None and not blocked(h) and MARK in h
 
 
 def places(html):
@@ -199,10 +209,15 @@ def main():
     stat = {}
     with f.open("a", encoding="utf-8", newline="\n") as w:
         for n, r in enumerate(todo, 1):
+            tries = 0
             while True:
                 html = fetch(f"{r['name']} {r['dong'] or r['gu']}")
                 if html is not None and not blocked(html):
                     break
+                tries += 1
+                if tries >= 2 and html is not None and only_this():   # 쉬고 와도 같은 가게만 안 되면 못 찾음으로 두고 다음으로
+                    print(f"  {time.strftime('%H:%M')} 이 가게만 안 됨 — 넘어감: {r['name']} ({r['addr']})", flush=True)
+                    html = ""; break
                 if quit_on_block:
                     print(f"  {time.strftime('%H:%M')} 막힘 — 끝냄 ({n - 1}곳 했음) {stat}", flush=True); return 3
                 print(f"  {time.strftime('%H:%M')} 막힘·실패 — 30분 쉼 ({n - 1}곳 했음)", flush=True)

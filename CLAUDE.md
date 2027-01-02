@@ -57,7 +57,7 @@ node scripts/test_settle.js; node scripts/test_drink.js; python -I -X utf8 scrip
 
 **노포 네이버 확인(진행 중, 12-22~)**
 - `sh scripts/verify_all_oldshops.sh`(회사: 작은 시·도부터) / `… home`(집: 큰 시·도부터, 끝에 서울 2차). 이어 하기 됨. 이미 도는지 python 프로세스를 먼저 보고, 없을 때만 백그라운드로 실행.
-- 진행은 `data/old_naver/{시도}.log`. '막힘·실패 — 30분 쉼'은 정상. 도는 중에는 `data/`에서 pull·커밋하지 않는다(파일이 잠김).
+- 진행은 `data/old_naver/{시도}.log`. '막힘·실패 — 30분 쉼'은 정상. 단, 같은 '(N곳 했음)'이 3번 넘게 이어지면 정상이 아니니 원인을 본다(2027-01-02 부산: 연령 확인 화면을 차단으로 착각해 28시간 멈춤, 고침). 도는 중에는 `data/`에서 pull·커밋하지 않는다(파일이 잠김).
 
 **지도 성능**
 - 무거운 건 계산이 아니라 칠하기(번짐·블러). 지도 위 새 효과는 `body.mapmoving`일 때 꺼지게, 애니메이션은 `body.idle`에서 멈추게.
